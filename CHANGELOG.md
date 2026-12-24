@@ -25,6 +25,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - CI de varredura de segredos (gitleaks), `SECURITY.md`, `CONTRIBUTING.md` e template de PR.
 
 ### Alterado
+- ADRs 0001 a 0005 aceitas (24/12/2026). Fase 0 concluída; `main` protegida (PR obrigatório com CI verde, sem force push).
 - Ações oficiais do GitHub atualizadas (checkout v7, setup-python v7); `HB_REDIS_URL` no `.env.example`.
 - Token `color.text.muted` do tema claro passa de `ink.500` para o novo `ink.550` (#5F6C80): 4,9:1 sobre `bg.subtle`, antes 4,3:1, abaixo do mínimo AA.
 - Ícones e textos das telas passam a usar tokens, para o tema escuro funcionar; dados de exemplo do Resumo alinhados às demais telas (coleta 12 dez 2026, Laboratório Vida Clara).

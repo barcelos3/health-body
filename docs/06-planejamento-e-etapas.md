@@ -34,9 +34,9 @@ F0 ─► F1 ─► F2 ─► F3 ─► F4 ─► F5 ─► F6 ─► F7 ─► 
 | 0.1 | Repositório e documentação | Repositório público, README, `docs/`, ADRs, vault |
 | 0.2 | Ambiente local | `docker-compose` com PostgreSQL, Redis, MinIO, ClamAV, Mailpit; `make up` |
 | 0.3 | Esqueleto dos apps | `apps/api` (FastAPI com `/health`), `apps/web` (Next.js), `apps/worker` (Celery) com lint, tipos e testes rodando. **Feito** (`make install lint typecheck test`) |
-| 0.4 | CI | Lint, testes, gitleaks, CodeQL, Trivy, Dependabot; proteção da `main`. **Feito**, exceto a proteção da `main` (ativar no GitHub) |
+| 0.4 | CI | Lint, testes, gitleaks, CodeQL, Trivy, Dependabot; proteção da `main`. **Feito:** proteção da `main` ativa (PR obrigatório, checks do CI, CodeQL e gitleaks; sem force push) |
 | 0.5 | Versões | Fixar versões das dependências após consulta às documentações oficiais; registrar em ADR. **Feito:** [ADR 0005](adr/0005-versoes-e-ferramentas.md) |
-| 0.6 | Dados sintéticos | Gerador de PDFs de laudos fictícios (vários layouts) para os testes. **Feito:** `scripts/synthetic/generate_lab_pdfs.py`, 3 layouts e 5 laudos com gabarito; falta um layout escaneado (imagem) para o OCR |
+| 0.6 | Dados sintéticos | Gerador de PDFs de laudos fictícios (vários layouts) para os testes. **Feito:** `scripts/synthetic/generate_lab_pdfs.py`, 3 layouts e 5 laudos com gabarito; o layout escaneado (imagem) para o OCR entra na Fase 3 |
 | 0.7 | Ambiente de design | Penpot local com MCP no Kiro, projeto e arquivo criados (**concluído em 24/12/2026**) |
 | 0.8 | Design system base | No Penpot: tokens (cor, tipografia, espaçamento, raio, sombra) em camadas primitiva, semântica e componente; modo claro e escuro; componentes base (botão, campo, cartão, selo de status, gráfico) com todos os estados; contraste WCAG AA |
 | 0.9 | Telas-chave | Cadastro, login e MFA, envio de PDFs, lista de documentos, dashboard (resumo, gráfico por analito, insights) em mobile e desktop; protótipo clicável do fluxo principal |
@@ -90,7 +90,7 @@ F0 ─► F1 ─► F2 ─► F3 ─► F4 ─► F5 ─► F6 ─► F7 ─► 
 |---|---|---|
 | 3.1 | Catálogo de analitos | ~150 analitos mais comuns com sinônimos em português, LOINC, unidade canônica, faixas por sexo e idade, limites críticos, intervalo plausível |
 | 3.2 | Extração de texto e tabelas | PyMuPDF e pdfplumber; detecção de PDFs só de imagem |
-| 3.3 | OCR de fallback | OCRmyPDF/Tesseract em português; nota de confiança |
+| 3.3 | OCR de fallback | OCRmyPDF/Tesseract em português; nota de confiança; laudos sintéticos escaneados (PDF só de imagem, com ruído e inclinação) no gerador |
 | 3.4 | Remoção de identificação | Regras e NER em português; testes com laudos sintéticos |
 | 3.5 | Extração estruturada com LLM | Interface de provedor; JSON Schema; prompts versionados; nova tentativa e escalonamento de modelo |
 | 3.6 | Normalização | Casamento com o catálogo, conversão de unidades, completar faixas |

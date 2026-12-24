@@ -1,6 +1,6 @@
 # ADR 0005 · Versões fixas e ferramentas de build
 
-- **Status:** proposta (2026-12-24), aguardando validação
+- **Status:** aceita em 2026-12-24 (proposta em 2026-12-24)
 - **Contexto:** a tarefa 0.5 pede versões fixas, escolhidas depois de consultar a documentação oficial, para que `make install && make test` dê o mesmo resultado em qualquer máquina e no CI. A máquina de desenvolvimento tem Node.js 22.23 e Python 3.12.
 - **Decisão:**
   - **Web:** Next.js 16.5.3 (App Router, Turbopack, `cacheComponents`), React 19.3.1, TypeScript 5.9.3, Tailwind CSS 4.3.3, ESLint 10 com `eslint-config-next`, Vitest 5.1.2 com jsdom 30.1.3 e Testing Library. Gerenciador: **npm** com `package-lock.json` e versões exatas no `package.json`. Node.js ≥ 22.22.2 (`.nvmrc`).

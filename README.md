@@ -9,12 +9,12 @@ Você se cadastra, envia vários PDFs de resultados e recebe um painel com os va
 
 ## Status do projeto
 
-**Fase atual: 0 · Fundação** (documentação, design, esqueleto dos três apps, CI e laudos sintéticos prontos; falta ativar a proteção da `main` e aceitar as ADRs).
+**Fase atual: 0 · Fundação concluída** (24/12/2026). Próxima: **Fase 1 · Identidade e cadastro**. ADRs 0001 a 0005 aceitas; a `main` só recebe mudanças por PR com o CI verde.
 
 | Fase | Entrega | Situação |
 |---|---|---|
-| 0 | Fundação: repositório, ambiente local, CI, documentação, **design system no Penpot** | Em andamento (tarefas 0.1 a 0.10 feitas; pendentes: proteção da `main` e aceite das ADRs 0001 a 0005) |
-| 1 | Cadastro, login com MFA, consentimentos, perfil | Planejada |
+| 0 | Fundação: repositório, ambiente local, CI, documentação, **design system no Penpot** | Concluída em 24/12/2026 (pendência menor: laudo escaneado para o OCR, movida para a Fase 3) |
+| 1 | Cadastro, login com MFA, consentimentos, perfil | Próxima |
 | 2 | Espaço privado por usuário e envio de vários PDFs | Planejada |
 | 3 | Extração dos resultados (texto/OCR + IA) e revisão assistida | Planejada |
 | 4 | Status, tendência por data, pontuação e insights | Planejada |
