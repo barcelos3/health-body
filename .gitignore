@@ -1,0 +1,47 @@
+# Segredos e ambiente
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Dados de saúde: NUNCA versionar
+*.pdf
+!tests/fixtures/pdfs/**/*.pdf
+uploads/
+storage/
+exports/
+*.dump
+*.sql.gz
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+
+# Node
+node_modules/
+.next/
+dist/
+coverage/
+playwright-report/
+test-results/
+
+# IDE e SO
+.idea/
+.vscode/
+.DS_Store
+*.log
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example

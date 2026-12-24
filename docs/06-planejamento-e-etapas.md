@@ -1,0 +1,213 @@
+# 06 · Planejamento e Etapas
+
+Estimativas em **semanas de esforço de uma pessoa** (dedicação integral). Com dedicação parcial, multiplique pelo fator de tempo disponível. O total do MVP é de cerca de **19 semanas**, mais 2 a 4 de folga para o que for descoberto no caminho.
+
+## Visão geral das fases
+
+| Fase | Nome | Semanas | Resultado |
+|---|---|---|---|
+| 0 | Fundação | 1 | Repositório, ambiente local, CI de segurança e documentação (**concluída na parte de documentação**) |
+| 1 | Identidade e cadastro | 2 | Usuário se cadastra, valida e-mail, entra com MFA e dá consentimentos |
+| 2 | Armazenamento e envio de PDFs | 2 | Espaço privado por usuário, envio de vários PDFs, antivírus, lista e exclusão |
+| 3 | Extração dos exames | 3 | PDF vira resultados estruturados, com revisão assistida |
+| 4 | Análise inteligente | 3 | Status, tendência por data, pontuação e insights da IA |
+| 5 | Dashboard | 2 | Painel com resumo, linha do tempo, gráficos e alertas |
+| 6 | Segurança e LGPD | 2 | Endurecimento, direitos do titular, auditoria, *pentest* |
+| 7 | Desempenho, observabilidade e infraestrutura | 2 | Produção em nuvem com GitOps, SLOs e testes de carga |
+| 8 | Beta fechado e lançamento | 2 | Usuários reais convidados, ajustes e lançamento controlado |
+
+```
+F0 ─► F1 ─► F2 ─► F3 ─► F4 ─► F5 ─► F6 ─► F7 ─► F8
+            │     └─ catálogo de analitos (em paralelo desde F2)
+            └─ infraestrutura básica de nuvem (em paralelo desde F4)
+```
+**Caminho crítico:** F2 → F3 → F4. A qualidade da extração (F3) define a qualidade de tudo depois.
+
+---
+
+## Fase 0 · Fundação (1 semana)
+
+**Objetivo:** ter o terreno pronto para construir com segurança e ritmo.
+
+| # | Tarefa | Detalhe |
+|---|---|---|
+| 0.1 | Repositório e documentação | Repositório público, README, `docs/`, ADRs, vault |
+| 0.2 | Ambiente local | `docker-compose` com PostgreSQL, Redis, MinIO, ClamAV, Mailpit; `make up` |
+| 0.3 | Esqueleto dos apps | `apps/api` (FastAPI com `/health`), `apps/web` (Next.js), `apps/worker` (Celery) com lint, tipos e testes rodando |
+| 0.4 | CI | Lint, testes, gitleaks, CodeQL, Trivy, Dependabot; proteção da `main` |
+| 0.5 | Versões | Fixar versões das dependências após consulta às documentações oficiais; registrar em ADR |
+| 0.6 | Dados sintéticos | Gerador de PDFs de laudos fictícios (vários layouts) para os testes |
+
+**Definição de pronto:** `make up && make test` funciona do zero em máquina limpa; CI verde; nenhum segredo no repositório; ADRs 0001 a 0003 aceitas.
+**Riscos:** excesso de ferramentas no início. Mitigação: começar com o mínimo e crescer por fase.
+
+## Fase 1 · Identidade e cadastro (2 semanas)
+
+**Objetivo:** usuário seguro e consentimento registrado.
+
+| # | Tarefa | Detalhe |
+|---|---|---|
+| 1.1 | Modelo e migrações | `users`, `profiles`, `consents`, `audit_logs`; RLS base |
+| 1.2 | Cadastro e verificação | `POST /v1/auth/register`, e-mail de verificação (Mailpit em dev), proteção contra enumeração de usuário |
+| 1.3 | Login e sessão | argon2id; JWT curto; refresh rotativo com detecção de reuso; logout e revogação |
+| 1.4 | MFA | TOTP com códigos de recuperação; ativação e desativação |
+| 1.5 | Recuperação de senha | Token de uso único e curto |
+| 1.6 | Consentimentos | Termos, dados de saúde e IA, versionados; tela de revogação |
+| 1.7 | Perfil de saúde | Data de nascimento, sexo biológico, altura, peso |
+| 1.8 | Telas | Cadastro, login, MFA, perfil, em Next.js com acessibilidade |
+| 1.9 | Limites | *Rate limiting* e bloqueio progressivo por IP e conta |
+
+**Definição de pronto:** testes de autorização (usuário A não acessa dados do B) passando; testes de fluxo e2e do cadastro ao login com MFA; cabeçalhos de segurança verificados; ASVS V2 (autenticação) e V3 (sessão) conferidos.
+**Riscos:** complexidade de sessão. Mitigação: seguir bibliotecas maduras e não inventar criptografia.
+
+## Fase 2 · Armazenamento e envio de PDFs (2 semanas)
+
+**Objetivo:** cada usuário tem um espaço privado e envia vários PDFs com segurança.
+
+| # | Tarefa | Detalhe |
+|---|---|---|
+| 2.1 | Armazenamento | Bucket privado; prefixo por usuário; criptografia em repouso; chave por usuário (envelope) |
+| 2.2 | Registro do envio | `POST /v1/documents` (nome, tamanho, SHA-256), cota por usuário, URL pré-assinada de 5 min |
+| 2.3 | Envio direto | Componente de envio múltiplo com barra de progresso, retomada e cancelamento |
+| 2.4 | Confirmação e fila | `POST /v1/documents/{id}/complete`, deduplicação por hash, enfileiramento |
+| 2.5 | Validação e antivírus | Worker baixa em ambiente isolado, confere assinatura `%PDF`, tamanho, páginas, ClamAV |
+| 2.6 | Progresso em tempo real | `processing_events` e SSE para o navegador |
+| 2.7 | Gestão de arquivos | Lista, visualização segura (URL curta), download, exclusão (remove objeto e metadados) |
+| 2.8 | Cotas e limites | Tamanho, quantidade, taxa de envio |
+
+**Definição de pronto:** envio de 20 PDFs simultâneos sem passar binário pela API; arquivo de teste EICAR é rejeitado; URL pré-assinada expira; usuário B não acessa o objeto do A (teste automatizado); exclusão apaga objeto e linhas.
+**Riscos:** PDFs maliciosos. Mitigação: validação, antivírus e contêiner sem rede e sem privilégios.
+
+## Fase 3 · Extração dos exames (3 semanas)
+
+**Objetivo:** transformar o PDF em resultados estruturados confiáveis.
+
+| # | Tarefa | Detalhe |
+|---|---|---|
+| 3.1 | Catálogo de analitos | ~150 analitos mais comuns com sinônimos em português, LOINC, unidade canônica, faixas por sexo e idade, limites críticos, intervalo plausível |
+| 3.2 | Extração de texto e tabelas | PyMuPDF e pdfplumber; detecção de PDFs só de imagem |
+| 3.3 | OCR de fallback | OCRmyPDF/Tesseract em português; nota de confiança |
+| 3.4 | Remoção de identificação | Regras e NER em português; testes com laudos sintéticos |
+| 3.5 | Extração estruturada com LLM | Interface de provedor; JSON Schema; prompts versionados; nova tentativa e escalonamento de modelo |
+| 3.6 | Normalização | Casamento com o catálogo, conversão de unidades, completar faixas |
+| 3.7 | Validação de plausibilidade | Regras por analito; marcação de baixa confiança |
+| 3.8 | Revisão assistida | Tela para confirmar ou corrigir valores com o PDF ao lado |
+| 3.9 | Conjunto de avaliação | 60 ou mais PDFs sintéticos com gabarito; métrica F1 por campo na CI |
+| 3.10 | Custos e cache | Cache por hash; limites de tokens; painel de custo por documento |
+
+**Definição de pronto:** F1 ≥ 98% nos campos numéricos do conjunto sintético; 100% dos resultados de baixa confiança vão para revisão; nenhum dado de identificação chega ao provedor (teste automatizado); custo médio por documento medido.
+**Riscos:** variedade de layouts de laboratórios. Mitigação: começar por 3 a 5 laboratórios comuns, crescer o conjunto de teste e manter a revisão assistida como rede de segurança.
+
+## Fase 4 · Análise inteligente (3 semanas)
+
+**Objetivo:** status, tendência por data, pontuação e insights.
+
+| # | Tarefa | Detalhe |
+|---|---|---|
+| 4.1 | Status por regra | Normal, atenção, alterado, crítico; configuração versionada |
+| 4.2 | Série temporal | Ordenação por data de coleta; visões `analyte_series` |
+| 4.3 | Tendência | Variação, inclinação robusta (Theil–Sen), direção em relação à faixa |
+| 4.4 | Pontuação | Nota por resultado, por categoria e geral; peso por tempo e cobertura |
+| 4.5 | Alertas fixos | Valores críticos geram aviso "procure atendimento", por regra |
+| 4.6 | Insights com IA | Prompt versionado, saída em JSON, evidências obrigatórias |
+| 4.7 | Guardrails | Validador de evidência, conferência de números e datas, bloqueio de diagnóstico e prescrição |
+| 4.8 | Trilha de auditoria da IA | `analysis_runs` com modelo, versão do prompt e hash da entrada |
+| 4.9 | Revisão clínica | Profissional de saúde revisa limiares, pesos e amostras de insights |
+| 4.10 | Reprocessamento | Reavaliar tudo quando o catálogo ou a fórmula mudar |
+
+**Definição de pronto:** testes de borda e de propriedades do status e do score; conjunto dourado de insights passa nos guardrails; 0 insights sem evidência; revisão clínica registrada.
+**Riscos:** insight alarmista ou incorreto. Mitigação: regras decidem, linguagem controlada, revisão humana e rodapé permanente.
+
+## Fase 5 · Dashboard (2 semanas)
+
+**Objetivo:** painel que conta a história da saúde do usuário.
+
+| # | Tarefa | Detalhe |
+|---|---|---|
+| 5.1 | Resumo | Pontuação geral e por categoria, cobertura, últimos exames |
+| 5.2 | Linha do tempo | Exames por data com filtros |
+| 5.3 | Gráfico por analito | Série temporal com faixa de referência sombreada e marcadores de status |
+| 5.4 | Comparação | Dois períodos ou dois exames lado a lado |
+| 5.5 | Insights e alertas | Cartões com evidências clicáveis |
+| 5.6 | Estados vazios e carregamento | Esqueletos, mensagens claras quando faltam dados |
+| 5.7 | Acessibilidade | Contraste, teclado, alternativa textual dos gráficos |
+| 5.8 | Relatório | Exportação em PDF e JSON |
+| 5.9 | Desempenho | Cache de leitura, carregamento tardio dos gráficos |
+
+**Definição de pronto:** LCP < 2,5 s em 4G simulado; navegação por teclado completa; auditoria de acessibilidade sem erros críticos; relatório exportado confere com os dados.
+
+## Fase 6 · Segurança e LGPD (2 semanas)
+
+**Objetivo:** estar pronto para dados reais.
+
+| # | Tarefa | Detalhe |
+|---|---|---|
+| 6.1 | Direitos do titular | Exportação completa, exclusão com *crypto-shredding*, revogação de consentimentos |
+| 6.2 | Auditoria visível | Tela com acessos e downloads |
+| 6.3 | Endurecimento | CSP estrita, revisão de CORS, cookies, cabeçalhos, limites, SSRF |
+| 6.4 | Revisão ASVS 2 | Checklist completo com evidências |
+| 6.5 | Testes de segurança | DAST (ZAP), *pentest* externo ou interno, testes de autorização por objeto |
+| 6.6 | Backups | Backup criptografado e **teste de restauração** documentado |
+| 6.7 | Resposta a incidentes | Plano, contatos, simulação |
+| 6.8 | Jurídico e regulatório | RIPD, política de privacidade, termos, enquadramento SaMD, contratos de operadores |
+
+**Definição de pronto:** sem vulnerabilidades altas ou críticas abertas; restauração testada; RIPD e textos aprovados; encarregado nomeado.
+
+## Fase 7 · Desempenho, observabilidade e infraestrutura (2 semanas)
+
+**Objetivo:** produção estável, medida e reproduzível.
+
+| # | Tarefa | Detalhe |
+|---|---|---|
+| 7.1 | Infraestrutura como código | Terraform: rede privada, banco gerenciado, armazenamento, KMS, Key Vault |
+| 7.2 | GitOps | Helm, Argo CD, ambientes staging e produção, promoção por PR |
+| 7.3 | Observabilidade | OpenTelemetry, painéis e monitores no Datadog, SLOs, alertas |
+| 7.4 | Carga | Testes k6 (API, envio, dashboard); metas de [RNF](01-visao-e-requisitos.md#requisitos-não-funcionais) |
+| 7.5 | Escala | Autoescala de API e workers por fila; limites de recursos |
+| 7.6 | Custos | Orçamento e alerta de custo por serviço e por documento |
+| 7.7 | Imagens | Mínimas, sem root, assinadas, com SBOM |
+
+**Definição de pronto:** SLOs medidos por 1 semana em staging; teste de carga dentro das metas; *rollback* ensaiado; deploy de produção por Argo CD sem passo manual.
+
+## Fase 8 · Beta fechado e lançamento (2 semanas)
+
+**Objetivo:** validar com pessoas reais e lançar de forma controlada.
+
+| # | Tarefa | Detalhe |
+|---|---|---|
+| 8.1 | Beta convidado | 10 a 30 usuários, com consentimento e canal de suporte |
+| 8.2 | Métricas de produto | Taxa de extração correta, tempo de processamento, uso do dashboard, satisfação |
+| 8.3 | Qualidade da extração | Registrar novos layouts e ampliar o catálogo |
+| 8.4 | Correções | Backlog priorizado por impacto |
+| 8.5 | Lançamento controlado | Abertura gradual, termos finais, suporte |
+
+**Definição de pronto:** metas de qualidade atingidas no beta; zero incidente de privacidade; checklist de lançamento aprovado.
+
+---
+
+## Pós-MVP (roadmap)
+
+| Item | Valor |
+|---|---|
+| Aplicativo móvel e notificações | Lembretes de novos exames e alertas |
+| Integração com wearables | Cruzar exames com sono, atividade e frequência cardíaca |
+| Dependentes e cuidador | Acompanhar a família com consentimento |
+| Compartilhar com o médico | Link temporário somente leitura, relatório clínico |
+| FHIR e portabilidade | Exportar e importar em padrão de interoperabilidade |
+| Sugestão de exames e metas | Com validação clínica e regulatória |
+| Modelo local para privacidade máxima | Extração e insights sem sair do ambiente |
+
+## Backlog em épicos (referência)
+
+`E1 Identidade` · `E2 Armazenamento` · `E3 Extração` · `E4 Análise` · `E5 Dashboard` · `E6 Segurança e LGPD` · `E7 Plataforma e observabilidade` · `E8 Qualidade e conjunto dourado` · `E9 Produto e beta`.
+
+## Decisões pendentes
+
+| Decisão | Opções | Quando |
+|---|---|---|
+| Licença do repositório | MIT, Apache-2.0 ou proprietária | Antes da Fase 1 |
+| Nuvem de produção | Azure (AKS ou Container Apps) ou outra | Fase 7 |
+| Provedor de IA e região | Azure OpenAI (Brasil), outro com DPA | Fase 3 |
+| IdP próprio ou gerenciado | Autenticação própria ou OIDC gerenciado | Fase 1 |
+| Revisor clínico | Profissional de saúde parceiro | Fase 4 |
+| Nome de domínio e marca | — | Fase 7 |

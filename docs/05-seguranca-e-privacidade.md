@@ -1,0 +1,52 @@
+# 05 · Segurança e Privacidade
+
+Dado de saúde é **dado pessoal sensível** (LGPD, art. 11). O projeto adota *security by design* e *privacy by design* desde a Fase 0. Meta de aderência: **OWASP ASVS nível 2**.
+
+> Este repositório é público. **Nunca** versionar dados reais, PDFs de exames, segredos ou prints com dados pessoais. Testes usam apenas arquivos sintéticos.
+
+## Modelo de ameaças (STRIDE resumido)
+
+| Ameaça | Exemplo | Controle |
+|---|---|---|
+| **S**poofing | Roubo de credenciais | argon2id, MFA, bloqueio progressivo, detecção de *credential stuffing*, passkeys (futuro) |
+| **T**ampering | Alterar resultado de outro usuário | RLS no banco, autorização por objeto em cada rota, hash SHA-256 dos arquivos |
+| **R**epudiation | "Eu não acessei esse arquivo" | `audit_logs` imutável com ator, ação e recurso |
+| **I**nformation disclosure | Vazamento do armazenamento ou do banco | Criptografia em repouso (chave por usuário), TLS 1.3, URLs pré-assinadas curtas, rede privada, nada de PII em logs |
+| **D**enial of service | Envio massivo de PDFs | Cotas e limites por usuário, *rate limiting*, tamanho e páginas máximos, filas com prioridade |
+| **E**levation of privilege | IDOR, injeção, SSRF | ORM parametrizado, validação Pydantic, bloqueio de SSRF no processamento, privilégio mínimo nas identidades |
+
+Ameaças específicas do app:
+- **PDF malicioso:** validação de assinatura, antivírus, processamento em contêiner isolado, sem rede, sem privilégios, com limites de CPU/memória/tempo.
+- **Injeção de prompt vinda do PDF:** o texto do laudo é tratado como dado, não como instrução; o modelo só devolve JSON validado; ferramentas e rede não são expostas ao modelo.
+- **Vazamento para o provedor de IA:** remoção de identificação, contrato de não retenção, registro do que foi enviado (hash).
+
+## Controles por camada
+
+| Camada | Controle |
+|---|---|
+| **Identidade** | argon2id; JWT de acesso de 10 a 15 min; refresh rotativo com detecção de reuso; cookies `HttpOnly`, `Secure`, `SameSite=Strict`; TOTP; política de senha por comprimento e lista de senhas vazadas; revogação de sessões |
+| **API** | Autorização por objeto; validação de entrada; limites de payload; CORS restrito; cabeçalhos de segurança (HSTS, CSP estrita, `X-Content-Type-Options`, `Referrer-Policy`); proteção CSRF; erros sem detalhes internos |
+| **Dados** | RLS por usuário; criptografia de colunas sensíveis; backups criptografados; separação de papéis do banco (aplicação, migração, leitura) |
+| **Arquivos** | Bucket privado, sem acesso público, URLs pré-assinadas de 5 min, SSE-KMS com **chave por usuário** (envelope), versionamento; *crypto-shredding* na exclusão |
+| **Rede** | WAF, TLS 1.3, rede privada para banco e armazenamento, egress restrito do worker (só provedor de IA) |
+| **Segredos** | Key Vault/KMS; nunca em variável de ambiente de imagem; rotação programada |
+| **Software** | gitleaks, CodeQL, Trivy, `pip-audit`, `npm audit`, Dependabot, SBOM, imagens mínimas sem root, assinatura de imagem |
+| **Operação** | Logs estruturados sem dados pessoais; alertas de acesso anômalo; backup e teste de restauração; plano de resposta a incidentes |
+
+## LGPD
+
+| Tema | Como atendemos |
+|---|---|
+| **Base legal** | Consentimento específico e destacado para dados de saúde (art. 11, I), separado do aceite de termos; consentimento adicional e revogável para uso de IA |
+| **Minimização** | Só os campos necessários; remoção de identificação antes da IA; retenção definida |
+| **Direitos do titular** | Acesso e portabilidade (exportação JSON/PDF), correção (edição de resultados), eliminação (exclusão da conta com *crypto-shredding*), revogação de consentimento, informação sobre compartilhamento |
+| **Transparência** | Política de privacidade clara, lista de operadores (nuvem, IA), trilha de acesso visível |
+| **Governança** | Encarregado (DPO) nomeado, **RIPD** antes do lançamento, registro das operações de tratamento |
+| **Incidentes** | Plano de resposta, notificação à ANPD e aos titulares conforme o regulamento vigente |
+| **Transferência internacional** | Preferir região no Brasil; se houver processamento fora, cláusulas e base legal específicas |
+
+Pontos que dependem de **assessoria jurídica e regulatória** antes do lançamento público: enquadramento (SaMD/ANVISA), textos de consentimento, contratos com operadores e prazos de retenção.
+
+## Checklist de segurança por fase
+
+Cada fase do [planejamento](06-planejamento-e-etapas.md) tem critérios de segurança na sua *Definição de pronto*. Em resumo: a cada merge rodam SAST, SCA, varredura de segredos e testes de autorização; antes do beta há *pentest* e teste de restauração de backup.

@@ -1,0 +1,123 @@
+{
+ "tipo": "sequencia",
+ "tema": "escuro",
+ "largura": 1800,
+ "altura": 1020,
+ "duracao": 28,
+ "saida": "health-body-envio-ao-insight.svg",
+ "titulo": "Health Body · Do envio do PDF ao insight",
+ "subtitulo": "O arquivo vai direto ao armazenamento; a API só orquestra e o processamento é assíncrono.",
+ "descricao": "Sequência: o usuário seleciona PDFs, a web registra os documentos na API, recebe URLs pré-assinadas, envia direto ao armazenamento, confirma, a API enfileira, o worker valida, extrai, chama o LLM sem identificação, grava no banco e a web recebe o progresso por SSE.",
+ "participantes": [
+  {
+   "nome": "Usuário",
+   "sub": "navegador",
+   "cor": "ciano"
+  },
+  {
+   "nome": "Web",
+   "sub": "Next.js",
+   "cor": "ciano"
+  },
+  {
+   "nome": "API",
+   "sub": "FastAPI",
+   "cor": "ciano"
+  },
+  {
+   "nome": "Armazenamento",
+   "sub": "PDFs criptografados",
+   "cor": "violeta"
+  },
+  {
+   "nome": "Fila",
+   "sub": "Redis",
+   "cor": "ambar"
+  },
+  {
+   "nome": "Worker",
+   "sub": "IA e regras",
+   "cor": "ambar"
+  },
+  {
+   "nome": "LLM",
+   "sub": "sem identificação",
+   "cor": "violeta"
+  },
+  {
+   "nome": "PostgreSQL",
+   "sub": "RLS",
+   "cor": "verde"
+  }
+ ],
+ "mensagens": [
+  {
+   "de": "Usuário",
+   "para": "Web",
+   "rotulo": "seleciona vários PDFs"
+  },
+  {
+   "de": "Web",
+   "para": "API",
+   "rotulo": "POST /documents (nome, tamanho, SHA-256)"
+  },
+  {
+   "de": "API",
+   "para": "PostgreSQL",
+   "rotulo": "cria documento (pending)"
+  },
+  {
+   "de": "API",
+   "para": "Web",
+   "rotulo": "URL pré-assinada (5 min)",
+   "tipo": "res"
+  },
+  {
+   "de": "Web",
+   "para": "Armazenamento",
+   "rotulo": "PUT direto do PDF"
+  },
+  {
+   "de": "Web",
+   "para": "API",
+   "rotulo": "confirma o envio"
+  },
+  {
+   "de": "API",
+   "para": "Fila",
+   "rotulo": "enfileira o processamento"
+  },
+  {
+   "de": "Fila",
+   "para": "Worker",
+   "rotulo": "entrega o job"
+  },
+  {
+   "de": "Worker",
+   "para": "Armazenamento",
+   "rotulo": "baixa o PDF"
+  },
+  {
+   "de": "Worker",
+   "para": "Worker",
+   "rotulo": "antivírus, texto/OCR, remove identificação"
+  },
+  {
+   "de": "Worker",
+   "para": "LLM",
+   "rotulo": "extrai e explica (dados sem identificação)"
+  },
+  {
+   "de": "Worker",
+   "para": "PostgreSQL",
+   "rotulo": "grava resultados, status, score e insights"
+  },
+  {
+   "de": "API",
+   "para": "Web",
+   "rotulo": "progresso e conclusão (SSE)",
+   "tipo": "res"
+  }
+ ],
+ "passo_linha": 52
+}

@@ -1,0 +1,454 @@
+{
+ "tipo": "fluxo",
+ "tema": "escuro",
+ "largura": 1800,
+ "altura": 900,
+ "duracao": 24,
+ "saida": "health-body-arquitetura.svg",
+ "titulo": "Health Body · Arquitetura de referência",
+ "subtitulo": "Envio direto ao armazenamento, processamento assíncrono e IA só com dados sem identificação.",
+ "descricao": "O usuário acessa pelo WAF e CDN, a interface Next.js chama a API FastAPI, que grava no PostgreSQL com RLS, entrega URLs pré-assinadas do armazenamento de objetos e enfileira o processamento no Redis. O worker de IA lê o PDF, extrai os dados e chama o provedor de LLM apenas com dados sem identificação.",
+ "grupos": [
+  {
+   "x": 330,
+   "y": 140,
+   "w": 500,
+   "h": 470,
+   "titulo": "Aplicação · Kubernetes",
+   "cor": "ciano"
+  },
+  {
+   "x": 940,
+   "y": 140,
+   "w": 440,
+   "h": 470,
+   "titulo": "Dados e fila · rede privada",
+   "cor": "violeta"
+  }
+ ],
+ "nos": [
+  {
+   "id": "user",
+   "x": 40,
+   "y": 190,
+   "w": 250,
+   "h": 96,
+   "titulo": "Usuário",
+   "sub": [
+    "PWA no navegador",
+    "senha + MFA (TOTP)"
+   ]
+  },
+  {
+   "id": "waf",
+   "x": 370,
+   "y": 190,
+   "w": 420,
+   "h": 84,
+   "numero": 1,
+   "titulo": "WAF + CDN",
+   "sub": [
+    "TLS 1.3 · rate limit · estáticos"
+   ]
+  },
+  {
+   "id": "web",
+   "x": 370,
+   "y": 320,
+   "w": 420,
+   "h": 84,
+   "numero": 2,
+   "titulo": "Web · Next.js",
+   "sub": [
+    "React + TypeScript · dashboard"
+   ]
+  },
+  {
+   "id": "api",
+   "x": 370,
+   "y": 450,
+   "w": 420,
+   "h": 96,
+   "numero": 3,
+   "titulo": "API · FastAPI",
+   "sub": [
+    "auth, autorização por objeto",
+    "URLs pré-assinadas"
+   ]
+  },
+  {
+   "id": "pg",
+   "x": 980,
+   "y": 180,
+   "w": 360,
+   "h": 100,
+   "forma": "cilindro",
+   "numero": 4,
+   "titulo": "PostgreSQL 16",
+   "sub": [
+    "RLS por usuário",
+    "colunas criptografadas"
+   ]
+  },
+  {
+   "id": "store",
+   "x": 980,
+   "y": 320,
+   "w": 360,
+   "h": 100,
+   "forma": "cilindro",
+   "numero": 5,
+   "titulo": "Armazenamento",
+   "sub": [
+    "PDFs · SSE-KMS por usuário"
+   ],
+   "cor": "violeta"
+  },
+  {
+   "id": "redis",
+   "x": 980,
+   "y": 470,
+   "w": 360,
+   "h": 84,
+   "numero": 6,
+   "titulo": "Fila · Redis",
+   "sub": [
+    "jobs, cache, rate limit"
+   ]
+  },
+  {
+   "id": "worker",
+   "x": 1430,
+   "y": 470,
+   "w": 330,
+   "h": 96,
+   "numero": 7,
+   "titulo": "Worker de IA",
+   "sub": [
+    "antivírus, OCR, extração",
+    "status, score, insights"
+   ],
+   "cor": "ambar"
+  },
+  {
+   "id": "llm",
+   "x": 1430,
+   "y": 270,
+   "w": 330,
+   "h": 96,
+   "numero": 8,
+   "titulo": "Provedor de LLM",
+   "sub": [
+    "saída em JSON Schema",
+    "dados sem identificação"
+   ],
+   "cor": "violeta"
+  },
+  {
+   "id": "kv",
+   "x": 980,
+   "y": 680,
+   "w": 360,
+   "h": 84,
+   "titulo": "Key Vault / KMS",
+   "sub": [
+    "chaves e segredos"
+   ],
+   "cor": "violeta",
+   "tracejado": true
+  },
+  {
+   "id": "obs",
+   "x": 1430,
+   "y": 680,
+   "w": 330,
+   "h": 84,
+   "titulo": "Observabilidade",
+   "sub": [
+    "OpenTelemetry · Datadog"
+   ],
+   "cor": "cinza",
+   "tracejado": true
+  }
+ ],
+ "setas": [
+  {
+   "id": "s_user_waf",
+   "de": "user",
+   "para": "waf",
+   "cor": "ciano",
+   "rotulo": "HTTPS"
+  },
+  {
+   "id": "s_waf_web",
+   "de": "waf",
+   "para": "web",
+   "lado_de": "baixo",
+   "lado_para": "cima",
+   "cor": "ciano"
+  },
+  {
+   "id": "s_web_api",
+   "de": "web",
+   "para": "api",
+   "lado_de": "baixo",
+   "lado_para": "cima",
+   "cor": "ciano",
+   "rotulo": "/v1"
+  },
+  {
+   "id": "s_api_pg",
+   "de": "api",
+   "para": "pg",
+   "cor": "ciano",
+   "meio": 860,
+   "rotulo": {
+    "texto": "SQL",
+    "x": 885,
+    "y": 215
+   },
+   "desloc_de": -30
+  },
+  {
+   "id": "s_api_store",
+   "de": "api",
+   "para": "store",
+   "cor": "violeta",
+   "meio": 900,
+   "desloc_de": 0
+  },
+  {
+   "id": "s_api_redis",
+   "de": "api",
+   "para": "redis",
+   "cor": "ciano",
+   "rotulo": {
+    "texto": "enfileira",
+    "x": 950,
+    "y": 500
+   },
+   "desloc_de": 30,
+   "meio": 930
+  },
+  {
+   "id": "s_redis_worker",
+   "de": "redis",
+   "para": "worker",
+   "cor": "ciano",
+   "rotulo": {
+    "texto": "consome",
+    "x": 1385,
+    "y": 500
+   }
+  },
+  {
+   "id": "s_worker_llm",
+   "de": "worker",
+   "para": "llm",
+   "lado_de": "cima",
+   "lado_para": "baixo",
+   "cor": "violeta",
+   "rotulo": {
+    "texto": "só dados sem identificação",
+    "x": 1690,
+    "y": 425
+   }
+  },
+  {
+   "id": "s_worker_store",
+   "pontos": [
+    [
+     1480,
+     470
+    ],
+    [
+     1480,
+     440
+    ],
+    [
+     1385,
+     440
+    ],
+    [
+     1385,
+     370
+    ],
+    [
+     1340,
+     370
+    ]
+   ],
+   "cor": "verde",
+   "rotulo": {
+    "texto": "lê o PDF",
+    "x": 1420,
+    "y": 432
+   }
+  }
+ ],
+ "passos": [
+  {
+   "nos": [
+    "user",
+    "waf"
+   ],
+   "fluxos": [
+    {
+     "seta": "s_user_waf",
+     "sentido": "ida",
+     "cor": "ciano"
+    }
+   ]
+  },
+  {
+   "nos": [
+    "waf",
+    "web"
+   ],
+   "fluxos": [
+    {
+     "seta": "s_waf_web",
+     "sentido": "ida",
+     "cor": "ciano"
+    }
+   ]
+  },
+  {
+   "nos": [
+    "web",
+    "api"
+   ],
+   "fluxos": [
+    {
+     "seta": "s_web_api",
+     "sentido": "ida",
+     "cor": "ciano"
+    }
+   ]
+  },
+  {
+   "peso": 1.3,
+   "nos": [
+    "api",
+    "pg",
+    "store"
+   ],
+   "fluxos": [
+    {
+     "seta": "s_api_pg",
+     "sentido": "ida",
+     "cor": "ciano",
+     "em": [
+      0.05,
+      0.5
+     ]
+    },
+    {
+     "seta": "s_api_store",
+     "sentido": "ida",
+     "cor": "violeta",
+     "em": [
+      0.5,
+      0.95
+     ]
+    }
+   ]
+  },
+  {
+   "nos": [
+    "api",
+    "redis"
+   ],
+   "fluxos": [
+    {
+     "seta": "s_api_redis",
+     "sentido": "ida",
+     "cor": "ciano"
+    }
+   ]
+  },
+  {
+   "nos": [
+    "redis",
+    "worker"
+   ],
+   "fluxos": [
+    {
+     "seta": "s_redis_worker",
+     "sentido": "ida",
+     "cor": "ciano"
+    }
+   ]
+  },
+  {
+   "peso": 1.3,
+   "nos": [
+    "worker",
+    "store",
+    "llm"
+   ],
+   "fluxos": [
+    {
+     "seta": "s_worker_store",
+     "sentido": "ida",
+     "cor": "verde",
+     "em": [
+      0.05,
+      0.45
+     ]
+    },
+    {
+     "seta": "s_worker_llm",
+     "sentido": "ida",
+     "cor": "violeta",
+     "em": [
+      0.5,
+      0.95
+     ]
+    }
+   ]
+  }
+ ],
+ "notas": [
+  {
+   "x": 40,
+   "y": 840,
+   "texto": "O navegador envia o PDF por URL pré-assinada direto ao armazenamento. O PDF original nunca vai ao provedor de IA; o worker grava observações, score e insights no PostgreSQL e invalida o cache.",
+   "cor": "cinza",
+   "tam": 16,
+   "ancora": "start"
+  }
+ ],
+ "legenda": {
+  "x": 40,
+  "y": 360,
+  "w": 250,
+  "titulo": "Legenda",
+  "itens": [
+   [
+    "ciano",
+    "requisição e fila"
+   ],
+   [
+    "violeta",
+    "dados sensíveis e segredos"
+   ],
+   [
+    "verde",
+    "leitura do PDF"
+   ],
+   [
+    "ambar",
+    "processamento de IA"
+   ]
+  ],
+  "selo": {
+   "titulo": "Segurança",
+   "linhas": [
+    "RLS + chave por usuário",
+    "URLs pré-assinadas curtas"
+   ],
+   "cor": "verde"
+  }
+ }
+}

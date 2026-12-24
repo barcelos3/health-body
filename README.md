@@ -1,0 +1,108 @@
+# Health Body
+
+Acompanhamento inteligente de saúde a partir dos **seus exames em PDF**.
+
+Você se cadastra, envia vários PDFs de resultados e recebe um painel com os valores organizados por data, status de cada resultado, tendências, **pontuação de saúde** e **insights da IA** em linguagem simples.
+
+> **Informativo, não diagnóstico.** O Health Body não substitui avaliação médica.
+> **Privacidade:** dado de saúde é dado sensível. Este repositório é público e **não contém dados reais**; os testes usam apenas PDFs sintéticos.
+
+## Status do projeto
+
+**Fase atual: 0 · Fundação** (documentação e estrutura concluídas; código dos apps ainda não iniciado).
+
+| Fase | Entrega | Situação |
+|---|---|---|
+| 0 | Fundação: repositório, ambiente local, CI, documentação | Em andamento (documentação, infraestrutura local e CI de segredos prontas; esqueleto dos apps pendente) |
+| 1 | Cadastro, login com MFA, consentimentos, perfil | Planejada |
+| 2 | Espaço privado por usuário e envio de vários PDFs | Planejada |
+| 3 | Extração dos resultados (texto/OCR + IA) e revisão assistida | Planejada |
+| 4 | Status, tendência por data, pontuação e insights | Planejada |
+| 5 | Dashboard de acompanhamento | Planejada |
+| 6 | Segurança e LGPD (direitos do titular, *pentest*) | Planejada |
+| 7 | Desempenho, observabilidade e infraestrutura (GitOps) | Planejada |
+| 8 | Beta fechado e lançamento | Planejada |
+
+Detalhes, tarefas e critérios de pronto de cada fase: [docs/06-planejamento-e-etapas.md](docs/06-planejamento-e-etapas.md).
+
+## Como funciona
+
+![Arquitetura do Health Body](docs/diagrams/health-body-arquitetura.svg)
+
+1. O PDF vai **direto ao armazenamento** por URL pré-assinada; a API só orquestra.
+2. Um **worker** valida, passa antivírus, extrai o texto (OCR se preciso) e remove a identificação.
+3. O modelo de linguagem **extrai e explica**; **regras determinísticas decidem** status e pontuação.
+4. O dashboard mostra a evolução por data, a pontuação por categoria e os insights, sempre ligados às evidências.
+
+Sequência completa: [docs/diagrams/health-body-envio-ao-insight.svg](docs/diagrams/health-body-envio-ao-insight.svg).
+
+## Stack de referência
+
+| Camada | Tecnologia |
+|---|---|
+| Web | Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, Recharts |
+| API | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic |
+| Jobs | Celery + Redis |
+| Dados | PostgreSQL 16 (Row-Level Security), armazenamento S3-compatível com chave por usuário |
+| IA | Provedor de LLM por interface (Azure OpenAI como padrão), PyMuPDF, pdfplumber, OCRmyPDF/Tesseract |
+| Segurança | argon2id, MFA TOTP, JWT curto com refresh rotativo, CSP estrita, ClamAV, gitleaks, CodeQL, Trivy |
+| Infra | Docker, Terraform, Kubernetes, Argo CD, OpenTelemetry e Datadog |
+
+Justificativas e alternativas: [docs/02-arquitetura.md](docs/02-arquitetura.md) e [docs/adr](docs/adr).
+
+## Estrutura
+
+```
+apps/        web (Next.js) · api (FastAPI) · worker (Celery)
+packages/    contratos OpenAPI e tipos
+catalog/     catálogo de analitos (sinônimos, unidades, faixas)
+infra/       terraform · k8s · argocd
+tests/       PDFs sintéticos e testes e2e
+docs/        documentação, ADRs e diagramas
+```
+Árvore completa e convenções: [docs/07-estrutura-do-projeto.md](docs/07-estrutura-do-projeto.md).
+
+## Como rodar (ambiente local)
+
+Pré-requisitos: Docker com Compose.
+
+```bash
+cp .env.example .env     # valores de desenvolvimento
+make up                  # PostgreSQL, Redis, MinIO, ClamAV e Mailpit
+make ps                  # estado dos serviços
+make down                # para tudo
+```
+
+| Serviço | Endereço local |
+|---|---|
+| PostgreSQL | `127.0.0.1:5432` |
+| Redis | `127.0.0.1:6379` |
+| MinIO (API / console) | `127.0.0.1:9000` / `127.0.0.1:9001` |
+| Mailpit (e-mails de teste) | `http://127.0.0.1:8025` |
+| ClamAV | `127.0.0.1:3310` |
+
+Os aplicativos (`apps/*`) ainda não foram iniciados; os comandos para executá-los serão adicionados aqui quando existirem.
+
+## Documentação
+
+| Documento | Conteúdo |
+|---|---|
+| [01 · Visão e requisitos](docs/01-visao-e-requisitos.md) | Produto, requisitos funcionais e não funcionais, riscos |
+| [02 · Arquitetura](docs/02-arquitetura.md) | Componentes, fluxos, stack e desempenho |
+| [03 · Modelo de dados](docs/03-modelo-de-dados.md) | Tabelas, RLS e convenções |
+| [04 · Pipeline de IA](docs/04-pipeline-de-ia.md) | Extração, status, pontuação, insights e guardrails |
+| [05 · Segurança e privacidade](docs/05-seguranca-e-privacidade.md) | Ameaças, controles e LGPD |
+| [06 · Planejamento e etapas](docs/06-planejamento-e-etapas.md) | Fases, tarefas, critérios de pronto e riscos |
+| [07 · Estrutura do projeto](docs/07-estrutura-do-projeto.md) | Pastas, convenções e CI/CD |
+
+## Segurança
+
+Para reportar vulnerabilidades, veja [SECURITY.md](SECURITY.md). Nunca envie dados reais de saúde em issues ou PRs.
+
+## Contribuindo
+
+Veja [CONTRIBUTING.md](CONTRIBUTING.md). Toda mudança atualiza este README, a documentação e o [CHANGELOG](CHANGELOG.md).
+
+## Licença
+
+A definir (decisão pendente, registrada no planejamento).
