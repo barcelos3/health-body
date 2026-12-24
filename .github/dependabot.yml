@@ -9,6 +9,16 @@ updates:
         patterns: ["next", "react", "react-dom", "eslint-config-next", "@types/react*"]
       test:
         patterns: ["vitest", "vite", "@vitejs/*", "jsdom", "@testing-library/*"]
+      tailwind:
+        patterns: ["tailwindcss", "@tailwindcss/*"]
+    ignore:
+      # Majors que dependem de outra decisão (ver ADR 0005): Node 24, TypeScript 7.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "jsdom"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: uv
     directory: /apps/api
     schedule:
@@ -25,3 +35,9 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # Major de banco e cache muda com ADR (PostgreSQL 16 está na ADR 0001).
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "redis"
+        update-types: ["version-update:semver-major"]
