@@ -161,7 +161,8 @@ def main() -> int:
     problems = check_contrast(data)
 
     if args.check:
-        stale = [p.name for p, c in ((OUT_CSS, tokens_css), (OUT_TW, tailwind_css)) if not p.exists() or p.read_text(encoding="utf-8") != c]
+        outputs = ((OUT_CSS, tokens_css), (OUT_TW, tailwind_css))
+        stale = [p.name for p, c in outputs if not p.exists() or p.read_text(encoding="utf-8") != c]
         for name in stale:
             print(f"desatualizado: design/tokens/{name} (rode scripts/design/build_tokens.py)")
         for p in problems:

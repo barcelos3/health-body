@@ -1,0 +1,27 @@
+@import "tailwindcss";
+/* Tokens do design system, exportados do Penpot (ver design/README.md). Não defina cores aqui. */
+@import "../../../../design/tokens/tokens.css";
+@import "../../../../design/tokens/tailwind.css";
+
+@theme inline {
+  /* A fonte vem do next/font (variável definida no layout). */
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background: var(--hb-color-bg-canvas);
+  color: var(--hb-color-text-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--hb-color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

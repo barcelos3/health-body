@@ -5,6 +5,11 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Esqueleto dos três apps: `apps/web` (Next.js 16, React 19, Tailwind v4 com os tokens do design system, componente `StatusChip`, Vitest), `apps/api` (FastAPI com `GET /health`, ruff, mypy estrito, pytest) e `apps/worker` (Celery com Redis, tarefa `health_body.ping`).
+- `make install`, `lint`, `typecheck`, `test`, `fixtures` e `fixtures-check`.
+- CI: workflow `ci.yml` (web, api, worker, laudos sintéticos e Trivy), `codeql.yml` (JS/TS, Python e Actions) e Dependabot (npm, uv, GitHub Actions, docker compose).
+- Gerador de laudos sintéticos `scripts/synthetic/generate_lab_pdfs.py` e 5 laudos fictícios com gabarito em `tests/fixtures/pdfs/`.
+- ADR 0005: versões fixas e ferramentas de build.
 - Tokens para o código: `design/tokens/health-body.tokens.json` (exportado do Penpot), `tokens.css` e `tailwind.css` gerados por `scripts/design/build_tokens.py`; alvos `make tokens` e `make tokens-check`; workflow `design.yml` que confere saídas e contraste AA.
 - Design no Penpot: telas mobile de Cadastro, MFA e Revisão assistida; hover no protótipo desktop; selos de status das telas como instâncias do componente.
 - Design no Penpot: telas de Cadastro, MFA e Revisão assistida; páginas Fundamentos e Componentes (8 conjuntos de variantes); ligações do protótipo para cadastro, MFA e revisão.
@@ -20,6 +25,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - CI de varredura de segredos (gitleaks), `SECURITY.md`, `CONTRIBUTING.md` e template de PR.
 
 ### Alterado
+- Ações oficiais do GitHub atualizadas (checkout v7, setup-python v7); `HB_REDIS_URL` no `.env.example`.
 - Token `color.text.muted` do tema claro passa de `ink.500` para o novo `ink.550` (#5F6C80): 4,9:1 sobre `bg.subtle`, antes 4,3:1, abaixo do mínimo AA.
 - Ícones e textos das telas passam a usar tokens, para o tema escuro funcionar; dados de exemplo do Resumo alinhados às demais telas (coleta 12 dez 2026, Laboratório Vida Clara).
 - Portas padrão do ambiente local: PostgreSQL 5433, console do MinIO 9101 e Mailpit 8125, para não colidir com um PostgreSQL local nem com o Penpot (9001 e 8025).

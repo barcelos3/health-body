@@ -1,0 +1,80 @@
+{
+  "synthetic": true,
+  "layout": "blocos",
+  "laboratory": "Diagnósticos Horizonte",
+  "laboratory_unit": "Unidade Jardins",
+  "patient": "João Pereira",
+  "collected_at": "2026-09-20",
+  "results": [
+    {
+      "analyte": "Hemoglobina",
+      "value_text": "20,0",
+      "value": 20.0,
+      "unit": "g/dL",
+      "reference_text": "12,0 a 16,0",
+      "section": "Hemograma",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Plaquetas",
+      "value_text": "135",
+      "value": 135.0,
+      "unit": "mil/µL",
+      "reference_text": "150 a 450",
+      "section": "Hemograma",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Hematócrito",
+      "value_text": "45,7",
+      "value": 45.7,
+      "unit": "%",
+      "reference_text": "36,0 a 46,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Hemoglobina glicada (HbA1c)",
+      "value_text": "6,6",
+      "value": 6.6,
+      "unit": "%",
+      "reference_text": "Inferior a 5,7",
+      "section": "Bioquímica",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Triglicérides",
+      "value_text": "181",
+      "value": 181.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 150",
+      "section": "Lipídios",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "TSH",
+      "value_text": "0,34",
+      "value": 0.34,
+      "unit": "µUI/mL",
+      "reference_text": "0,40 a 4,00",
+      "section": "Tireoide",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Vitamina B12",
+      "value_text": "763",
+      "value": 763.0,
+      "unit": "pg/mL",
+      "reference_text": "200 a 900",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    }
+  ]
+}

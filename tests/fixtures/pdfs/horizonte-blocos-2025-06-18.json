@@ -1,0 +1,70 @@
+{
+  "synthetic": true,
+  "layout": "blocos",
+  "laboratory": "Diagnósticos Horizonte",
+  "laboratory_unit": "Unidade Jardins",
+  "patient": "Marina Alves",
+  "collected_at": "2025-06-18",
+  "results": [
+    {
+      "analyte": "Hemoglobina glicada (HbA1c)",
+      "value_text": "7,7",
+      "value": 7.7,
+      "unit": "%",
+      "reference_text": "Inferior a 5,7",
+      "section": "Bioquímica",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Glicose em jejum",
+      "value_text": "97",
+      "value": 97.0,
+      "unit": "mg/dL",
+      "reference_text": "70 a 99",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Creatinina",
+      "value_text": "0,93",
+      "value": 0.93,
+      "unit": "mg/dL",
+      "reference_text": "0,50 a 1,10",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "TSH",
+      "value_text": "0,35",
+      "value": 0.35,
+      "unit": "µUI/mL",
+      "reference_text": "0,40 a 4,00",
+      "section": "Tireoide",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Vitamina B12",
+      "value_text": "151",
+      "value": 151.0,
+      "unit": "pg/mL",
+      "reference_text": "200 a 900",
+      "section": "Vitaminas",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Proteína C reativa",
+      "value_text": "3,2",
+      "value": 3.2,
+      "unit": "mg/L",
+      "reference_text": "Inferior a 5,0",
+      "section": "Inflamação",
+      "flag": "",
+      "page": 1
+    }
+  ]
+}

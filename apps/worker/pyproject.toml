@@ -1,0 +1,48 @@
+[project]
+name = "health-body-worker"
+version = "0.1.0"
+description = "Worker do Health Body (Celery): pipeline de leitura dos PDFs e geração de insights."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "celery[redis]==5.7.0",
+    "pydantic-settings==2.16.4",
+]
+
+[dependency-groups]
+dev = [
+    "mypy==2.5.0",
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/health_body_worker"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "N", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+packages = ["health_body_worker"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["celery", "celery.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

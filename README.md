@@ -9,11 +9,11 @@ Você se cadastra, envia vários PDFs de resultados e recebe um painel com os va
 
 ## Status do projeto
 
-**Fase atual: 0 · Fundação** (documentação e estrutura concluídas; código dos apps ainda não iniciado).
+**Fase atual: 0 · Fundação** (documentação, design, esqueleto dos três apps, CI e laudos sintéticos prontos; falta ativar a proteção da `main` e aceitar as ADRs).
 
 | Fase | Entrega | Situação |
 |---|---|---|
-| 0 | Fundação: repositório, ambiente local, CI, documentação, **design system no Penpot** | Em andamento (documentação, infraestrutura local, CI de segredos e ambiente de design prontos; esqueleto dos apps e tokens/telas base pendentes) |
+| 0 | Fundação: repositório, ambiente local, CI, documentação, **design system no Penpot** | Em andamento (tarefas 0.1 a 0.10 feitas; pendentes: proteção da `main` e aceite das ADRs 0001 a 0005) |
 | 1 | Cadastro, login com MFA, consentimentos, perfil | Planejada |
 | 2 | Espaço privado por usuário e envio de vários PDFs | Planejada |
 | 3 | Extração dos resultados (texto/OCR + IA) e revisão assistida | Planejada |
@@ -85,7 +85,26 @@ make down                # para tudo
 
 Se o contexto padrão do Docker for o Docker Desktop e ele estiver parado, use `DOCKER_CONTEXT=default make up`. As portas diferem das padrão de propósito, para não colidir com um PostgreSQL local nem com o Penpot.
 
-Os aplicativos (`apps/*`) ainda não foram iniciados; os comandos para executá-los serão adicionados aqui quando existirem.
+### Aplicativos
+
+Pré-requisitos: Node.js 22.22.2 ou mais novo e [uv](https://docs.astral.sh/uv/) (instala o Python 3.12 sozinho).
+
+```bash
+make install     # npm ci no web, uv sync --frozen na API e no worker
+make lint        # eslint, ruff
+make typecheck   # tsc, mypy estrito
+make test        # vitest, pytest, tokens e laudos sintéticos
+```
+
+| App | Rodar localmente | Endereço |
+|---|---|---|
+| Web | `cd apps/web && npm run dev` | `http://localhost:3000` |
+| API | `cd apps/api && uv run uvicorn health_body_api.main:app --reload` | `http://localhost:8000/health` e `/docs` |
+| Worker | `cd apps/worker && uv run celery -A health_body_worker.celery_app worker -l info` | precisa do Redis do `make up` |
+
+Laudos sintéticos para testes: `make fixtures` gera PDFs fictícios de três layouts, com gabarito em JSON, em `tests/fixtures/pdfs/`.
+
+O CI (`.github/workflows`) roda lint, tipos, testes e build dos três apps, a checagem de tokens e de laudos sintéticos, gitleaks, CodeQL e Trivy. O Dependabot abre PRs semanais de atualização. Versões e motivos: [ADR 0005](docs/adr/0005-versoes-e-ferramentas.md).
 
 ## Design
 

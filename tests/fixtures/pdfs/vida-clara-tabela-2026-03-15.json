@@ -1,0 +1,90 @@
+{
+  "synthetic": true,
+  "layout": "tabela",
+  "laboratory": "Laboratório Vida Clara",
+  "laboratory_unit": "Unidade Centro",
+  "patient": "Marina Alves",
+  "collected_at": "2026-03-15",
+  "results": [
+    {
+      "analyte": "Plaquetas",
+      "value_text": "351",
+      "value": 351.0,
+      "unit": "mil/µL",
+      "reference_text": "150 a 450",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Leucócitos",
+      "value_text": "3.319",
+      "value": 3319.0,
+      "unit": "/µL",
+      "reference_text": "4.000 a 11.000",
+      "section": "Hemograma",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Hemoglobina",
+      "value_text": "12,3",
+      "value": 12.3,
+      "unit": "g/dL",
+      "reference_text": "12,0 a 16,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Colesterol total",
+      "value_text": "212",
+      "value": 212.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 190",
+      "section": "Lipídios",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "LDL colesterol",
+      "value_text": "144",
+      "value": 144.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 130",
+      "section": "Lipídios",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "TGO (AST)",
+      "value_text": "19",
+      "value": 19.0,
+      "unit": "U/L",
+      "reference_text": "Até 32",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ferritina",
+      "value_text": "189",
+      "value": 189.0,
+      "unit": "ng/mL",
+      "reference_text": "15 a 150",
+      "section": "Vitaminas",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Vitamina B12",
+      "value_text": "429",
+      "value": 429.0,
+      "unit": "pg/mL",
+      "reference_text": "200 a 900",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    }
+  ]
+}
