@@ -91,6 +91,19 @@ Os aplicativos (`apps/*`) ainda não foram iniciados; os comandos para executá-
 
 O design system e as telas são feitos no **[Penpot](https://penpot.app)** (open source, *self-hosted*), conectado ao Kiro por MCP. Projeto **Health Body**, arquivo **Health Body - Design System e Telas**. Tokens e assets exportados ficam em [`design/`](design/). Decisão: [ADR 0004](docs/adr/0004-penpot-como-ferramenta-de-design.md).
 
+Andamento (tarefas 0.8 e 0.9):
+
+| Item | Estado |
+|------|--------|
+| Tokens: `core` (77), `semantic-light` e `semantic-dark` (28 cada), temas Claro e Escuro | Pronto |
+| Tela Resumo (dashboard) desktop: nota geral, categorias, gráfico de LDL com faixa de referência, insights e últimos resultados | Pronto |
+| Tela Login desktop | Pronto |
+| Tela Documentos desktop: área de envio e lista com estados concluído, processando, revisar e falhou | Pronto |
+| Telas mobile, cadastro, MFA, detalhe do analito, revisão assistida | Pendente |
+| Páginas Fundamentos e Componentes (variantes e estados) | Pendente |
+
+Direção visual: cartões em grade (*bento*), números grandes, selos de status sempre com ícone e texto, fonte Plus Jakarta Sans, verde-azulado como cor da marca. Dados de exemplo fictícios.
+
 ## Documentação
 
 | Documento | Conteúdo |
