@@ -5,6 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Design no Penpot: telas de Cadastro, MFA e Revisão assistida; páginas Fundamentos e Componentes (8 conjuntos de variantes); ligações do protótipo para cadastro, MFA e revisão.
 - Design no Penpot: telas mobile (Login, Resumo, Exames, Detalhe do analito, Documentos, Tendências) e protótipos clicáveis desktop e mobile, com transições de 200 ms (fade) e deslize para telas de detalhe.
 - Design no Penpot: telas desktop de Exames, Detalhe do analito (LDL) e Tendências; coluna Laboratório em Documentos; requisito RF-15 (laboratório de origem visível e faixa de referência por laudo).
 - Design no Penpot: tokens com temas Claro e Escuro e telas desktop de Resumo (dashboard), Login e Documentos (envio e lista com estados de processamento), com dados fictícios.
@@ -17,5 +18,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 - CI de varredura de segredos (gitleaks), `SECURITY.md`, `CONTRIBUTING.md` e template de PR.
 
 ### Alterado
+- Token `color.text.muted` do tema claro passa de `ink.500` para o novo `ink.550` (#5F6C80): 4,9:1 sobre `bg.subtle`, antes 4,3:1, abaixo do mínimo AA.
+- Ícones e textos das telas passam a usar tokens, para o tema escuro funcionar; dados de exemplo do Resumo alinhados às demais telas (coleta 12 dez 2026, Laboratório Vida Clara).
 - Portas padrão do ambiente local: PostgreSQL 5433, console do MinIO 9101 e Mailpit 8125, para não colidir com um PostgreSQL local nem com o Penpot (9001 e 8025).
 - Fase 0 passa a 1,5 semana e o MVP a cerca de 20 semanas.

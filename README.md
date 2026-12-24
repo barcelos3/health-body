@@ -104,7 +104,11 @@ Andamento (tarefas 0.8 e 0.9):
 | Tela Tendências desktop: evolução da nota, mudanças desde a última coleta, atenção à direção e comparação de analitos | Pronto |
 | Telas mobile (390 × 844): Login, Resumo, Exames, Detalhe do analito, Documentos e Tendências, com barra de abas e botão central de envio | Pronto |
 | Protótipos clicáveis: fluxos "Fluxo principal · Desktop" e "Fluxo principal · Mobile", começando no Login | Pronto |
-| Cadastro, MFA, revisão assistida, tema escuro conferido | Pendente |
+| Telas desktop de Cadastro (força da senha e consentimento LGPD para dados de saúde), MFA (código de 6 dígitos) e Revisão assistida (laudo com trecho destacado, confiança da leitura e confirmação valor a valor) | Pronto |
+| Página Fundamentos: paletas, contraste dos pares semânticos nos dois temas (todos ≥ 4,5:1), tipografia, espaçamento, raio e sombra | Pronto |
+| Página Componentes: Button (Type × State), Status Chip, Input, Checkbox, Nav Item, Segment, List Row e Category Tile, com variantes de estado | Pronto |
+| Tema escuro conferido; ícones e textos ligados a tokens para trocar de tema | Pronto |
+| Trocar as peças das telas por instâncias dos componentes (hover no protótipo); versões mobile de Cadastro, MFA e Revisão | Pendente |
 | Páginas Fundamentos e Componentes (variantes e estados) | Pendente |
 
 Direção visual: cartões em grade (*bento*), números grandes, selos de status sempre com ícone e texto, fonte Plus Jakarta Sans, verde-azulado como cor da marca. Dados de exemplo fictícios.
