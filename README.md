@@ -102,7 +102,9 @@ Andamento (tarefas 0.8 e 0.9):
 | Tela Exames desktop: filtros, resumo por estado, lista por categoria com faixa de referência e mini-gráfico | Pronto |
 | Tela Detalhe do analito (LDL) desktop: evolução com troca de laboratório, explicação, faixas do laudo e histórico | Pronto |
 | Tela Tendências desktop: evolução da nota, mudanças desde a última coleta, atenção à direção e comparação de analitos | Pronto |
-| Telas mobile, cadastro, MFA, revisão assistida | Pendente |
+| Telas mobile (390 × 844): Login, Resumo, Exames, Detalhe do analito, Documentos e Tendências, com barra de abas e botão central de envio | Pronto |
+| Protótipos clicáveis: fluxos "Fluxo principal · Desktop" e "Fluxo principal · Mobile", começando no Login | Pronto |
+| Cadastro, MFA, revisão assistida, tema escuro conferido | Pendente |
 | Páginas Fundamentos e Componentes (variantes e estados) | Pendente |
 
 Direção visual: cartões em grade (*bento*), números grandes, selos de status sempre com ícone e texto, fonte Plus Jakarta Sans, verde-azulado como cor da marca. Dados de exemplo fictícios.
