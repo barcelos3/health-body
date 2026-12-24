@@ -5,6 +5,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Tokens para o código: `design/tokens/health-body.tokens.json` (exportado do Penpot), `tokens.css` e `tailwind.css` gerados por `scripts/design/build_tokens.py`; alvos `make tokens` e `make tokens-check`; workflow `design.yml` que confere saídas e contraste AA.
+- Design no Penpot: telas mobile de Cadastro, MFA e Revisão assistida; hover no protótipo desktop; selos de status das telas como instâncias do componente.
 - Design no Penpot: telas de Cadastro, MFA e Revisão assistida; páginas Fundamentos e Componentes (8 conjuntos de variantes); ligações do protótipo para cadastro, MFA e revisão.
 - Design no Penpot: telas mobile (Login, Resumo, Exames, Detalhe do analito, Documentos, Tendências) e protótipos clicáveis desktop e mobile, com transições de 200 ms (fade) e deslize para telas de detalhe.
 - Design no Penpot: telas desktop de Exames, Detalhe do analito (LDL) e Tendências; coluna Laboratório em Documentos; requisito RF-15 (laboratório de origem visível e faixa de referência por laudo).

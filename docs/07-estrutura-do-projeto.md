@@ -26,7 +26,7 @@ health-body/
 ├── tests/
 │   ├── fixtures/pdfs/         # PDFs SINTÉTICOS de exemplo
 │   └── e2e/                   # Playwright
-├── scripts/                   # utilitários de desenvolvimento
+├── scripts/                   # utilitários de desenvolvimento (design/build_tokens.py gera os tokens)
 ├── docs/
 │   ├── 01..07-*.md            # documentação do projeto
 │   ├── adr/                   # decisões de arquitetura

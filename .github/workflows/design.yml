@@ -1,0 +1,22 @@
+name: design
+
+on:
+  push:
+    branches: [main]
+    paths: ["design/tokens/**", "scripts/design/**"]
+  pull_request:
+    paths: ["design/tokens/**", "scripts/design/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  tokens:
+    name: Tokens atualizados e contraste AA
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 scripts/design/build_tokens.py --check

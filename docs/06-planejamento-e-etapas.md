@@ -40,7 +40,7 @@ F0 ─► F1 ─► F2 ─► F3 ─► F4 ─► F5 ─► F6 ─► F7 ─► 
 | 0.7 | Ambiente de design | Penpot local com MCP no Kiro, projeto e arquivo criados (**concluído em 24/12/2026**) |
 | 0.8 | Design system base | No Penpot: tokens (cor, tipografia, espaçamento, raio, sombra) em camadas primitiva, semântica e componente; modo claro e escuro; componentes base (botão, campo, cartão, selo de status, gráfico) com todos os estados; contraste WCAG AA |
 | 0.9 | Telas-chave | Cadastro, login e MFA, envio de PDFs, lista de documentos, dashboard (resumo, gráfico por analito, insights) em mobile e desktop; protótipo clicável do fluxo principal |
-| 0.10 | Tokens para o código | Exportar os tokens para CSS variables e Tailwind em `design/` e validar no esqueleto do `apps/web` |
+| 0.10 | Tokens para o código | Exportar os tokens para CSS variables e Tailwind em `design/` e validar no esqueleto do `apps/web`. **Feito:** `design/tokens/` gerado por `make tokens`, conferido no CI; compilação com Tailwind v4 testada. Falta ligar no `apps/web` quando o esqueleto existir |
 
 **Definição de pronto:** `make up && make test` funciona do zero em máquina limpa; CI verde; nenhum segredo no repositório; ADRs 0001 a 0004 aceitas; design system base e telas-chave revisados no Penpot, com tokens exportados e usados pelo `apps/web`.
 **Riscos:** excesso de ferramentas no início. Mitigação: começar com o mínimo e crescer por fase.

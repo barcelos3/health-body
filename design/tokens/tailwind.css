@@ -1,0 +1,56 @@
+/* Gerado por scripts/design/build_tokens.py a partir de design/tokens/health-body.tokens.json. Não edite à mão. */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-canvas: var(--hb-color-bg-canvas);
+  --color-surface: var(--hb-color-bg-surface);
+  --color-subtle: var(--hb-color-bg-subtle);
+  --color-fg: var(--hb-color-text-primary);
+  --color-fg-secondary: var(--hb-color-text-secondary);
+  --color-fg-muted: var(--hb-color-text-muted);
+  --color-fg-on-brand: var(--hb-color-text-on-brand);
+  --color-line: var(--hb-color-border-default);
+  --color-line-strong: var(--hb-color-border-strong);
+  --color-brand: var(--hb-color-brand-default);
+  --color-brand-hover: var(--hb-color-brand-hover);
+  --color-brand-subtle: var(--hb-color-brand-subtle);
+  --color-brand-accent: var(--hb-color-brand-accent);
+  --color-focus: var(--hb-color-focus-ring);
+  --color-info: var(--hb-color-info-default);
+  --color-info-subtle: var(--hb-color-info-subtle);
+  --color-normal-fg: var(--hb-color-status-normal-fg);
+  --color-normal-bg: var(--hb-color-status-normal-bg);
+  --color-normal-solid: var(--hb-color-status-normal-solid);
+  --color-attention-fg: var(--hb-color-status-attention-fg);
+  --color-attention-bg: var(--hb-color-status-attention-bg);
+  --color-attention-solid: var(--hb-color-status-attention-solid);
+  --color-abnormal-fg: var(--hb-color-status-abnormal-fg);
+  --color-abnormal-bg: var(--hb-color-status-abnormal-bg);
+  --color-abnormal-solid: var(--hb-color-status-abnormal-solid);
+  --color-critical-fg: var(--hb-color-status-critical-fg);
+  --color-critical-bg: var(--hb-color-status-critical-bg);
+  --color-critical-solid: var(--hb-color-status-critical-solid);
+  --radius-sm: var(--hb-radius-sm);
+  --radius-md: var(--hb-radius-md);
+  --radius-lg: var(--hb-radius-lg);
+  --radius-xl: var(--hb-radius-xl);
+  --radius-2xl: var(--hb-radius-2xl);
+  --radius-full: var(--hb-radius-full);
+  --text-xs: var(--hb-font-size-xs);
+  --text-sm: var(--hb-font-size-sm);
+  --text-md: var(--hb-font-size-md);
+  --text-lg: var(--hb-font-size-lg);
+  --text-xl: var(--hb-font-size-xl);
+  --text-2xl: var(--hb-font-size-2xl);
+  --text-3xl: var(--hb-font-size-3xl);
+  --text-4xl: var(--hb-font-size-4xl);
+  --text-5xl: var(--hb-font-size-5xl);
+  --font-weight-regular: var(--hb-font-weight-regular);
+  --font-weight-medium: var(--hb-font-weight-medium);
+  --font-weight-semibold: var(--hb-font-weight-semibold);
+  --font-weight-bold: var(--hb-font-weight-bold);
+  --font-weight-extrabold: var(--hb-font-weight-extrabold);
+  --font-sans: var(--hb-font-family-base);
+  --spacing-touch: var(--hb-size-touch);
+}

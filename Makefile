@@ -1,4 +1,4 @@
-.PHONY: help up down logs ps config
+.PHONY: help up down logs ps config tokens tokens-check
 
 help: ## Lista os comandos
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -19,3 +19,9 @@ ps: ## Mostra o estado dos serviços
 config: ## Valida o docker-compose.yml
 	@test -f .env || cp .env.example .env
 	docker compose config -q && echo "docker-compose.yml válido"
+
+tokens: ## Gera CSS variables e tema do Tailwind a partir dos tokens do Penpot
+	python3 scripts/design/build_tokens.py
+
+tokens-check: ## Confere se as saídas dos tokens estão atualizadas e o contraste AA
+	python3 scripts/design/build_tokens.py --check

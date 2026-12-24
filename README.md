@@ -108,7 +108,10 @@ Andamento (tarefas 0.8 e 0.9):
 | Página Fundamentos: paletas, contraste dos pares semânticos nos dois temas (todos ≥ 4,5:1), tipografia, espaçamento, raio e sombra | Pronto |
 | Página Componentes: Button (Type × State), Status Chip, Input, Checkbox, Nav Item, Segment, List Row e Category Tile, com variantes de estado | Pronto |
 | Tema escuro conferido; ícones e textos ligados a tokens para trocar de tema | Pronto |
-| Trocar as peças das telas por instâncias dos componentes (hover no protótipo); versões mobile de Cadastro, MFA e Revisão | Pendente |
+| Selos de status das telas trocados por instâncias do componente Status Chip; hover no protótipo desktop (menu lateral e "Enviar exames") | Pronto |
+| Telas mobile de Cadastro, MFA e Revisão assistida, ligadas ao protótipo | Pronto |
+| Tokens para o código: `design/tokens/` (CSS variables e Tailwind v4), `make tokens` e `make tokens-check` no CI | Pronto |
+| Usar os tokens no esqueleto do `apps/web` | Pendente (fase do esqueleto) |
 | Páginas Fundamentos e Componentes (variantes e estados) | Pendente |
 
 Direção visual: cartões em grade (*bento*), números grandes, selos de status sempre com ícone e texto, fonte Plus Jakarta Sans, verde-azulado como cor da marca. Dados de exemplo fictícios.
