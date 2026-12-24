@@ -5,6 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Design no Penpot: telas desktop de Exames, Detalhe do analito (LDL) e Tendências; coluna Laboratório em Documentos; requisito RF-15 (laboratório de origem visível e faixa de referência por laudo).
 - Design no Penpot: tokens com temas Claro e Escuro e telas desktop de Resumo (dashboard), Login e Documentos (envio e lista com estados de processamento), com dados fictícios.
 - Design: Penpot como ferramenta de design (ADR 0004), pasta `design/`, tarefas 0.7 a 0.10 no planejamento (design system base, telas-chave e exportação de tokens) e seção Design no README.
 - Documentação inicial do projeto: visão e requisitos, arquitetura, modelo de dados, pipeline de IA, segurança e privacidade, planejamento em 9 fases e estrutura do projeto (`docs/01` a `docs/07`).

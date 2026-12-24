@@ -37,6 +37,7 @@
 | RF-12 | Dashboard: resumo, linha do tempo, gráficos por analito, categorias e alertas |
 | RF-13 | Exportar os dados (JSON e PDF do relatório) e excluir a conta com todos os dados |
 | RF-14 | Trilha de auditoria visível ao usuário (acessos e downloads dos próprios dados) |
+| RF-15 | **Laboratório de origem** visível em documentos, resultados e histórico; gráficos marcam a troca de laboratório e cada ponto usa a faixa de referência do próprio laudo |
 
 ### Fora do MVP (roadmap)
 - Aplicativo móvel nativo e notificações push; integração com wearables e Apple Saúde/Google Fit.

@@ -98,8 +98,11 @@ Andamento (tarefas 0.8 e 0.9):
 | Tokens: `core` (77), `semantic-light` e `semantic-dark` (28 cada), temas Claro e Escuro | Pronto |
 | Tela Resumo (dashboard) desktop: nota geral, categorias, gráfico de LDL com faixa de referência, insights e últimos resultados | Pronto |
 | Tela Login desktop | Pronto |
-| Tela Documentos desktop: área de envio e lista com estados concluído, processando, revisar e falhou | Pronto |
-| Telas mobile, cadastro, MFA, detalhe do analito, revisão assistida | Pendente |
+| Tela Documentos desktop: área de envio e lista com laboratório e estados concluído, processando, revisar e falhou | Pronto |
+| Tela Exames desktop: filtros, resumo por estado, lista por categoria com faixa de referência e mini-gráfico | Pronto |
+| Tela Detalhe do analito (LDL) desktop: evolução com troca de laboratório, explicação, faixas do laudo e histórico | Pronto |
+| Tela Tendências desktop: evolução da nota, mudanças desde a última coleta, atenção à direção e comparação de analitos | Pronto |
+| Telas mobile, cadastro, MFA, revisão assistida | Pendente |
 | Páginas Fundamentos e Componentes (variantes e estados) | Pendente |
 
 Direção visual: cartões em grade (*bento*), números grandes, selos de status sempre com ícone e texto, fonte Plus Jakarta Sans, verde-azulado como cor da marca. Dados de exemplo fictícios.
