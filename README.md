@@ -13,7 +13,7 @@ Você se cadastra, envia vários PDFs de resultados e recebe um painel com os va
 
 | Fase | Entrega | Situação |
 |---|---|---|
-| 0 | Fundação: repositório, ambiente local, CI, documentação | Em andamento (documentação, infraestrutura local e CI de segredos prontas; esqueleto dos apps pendente) |
+| 0 | Fundação: repositório, ambiente local, CI, documentação, **design system no Penpot** | Em andamento (documentação, infraestrutura local, CI de segredos e ambiente de design prontos; esqueleto dos apps e tokens/telas base pendentes) |
 | 1 | Cadastro, login com MFA, consentimentos, perfil | Planejada |
 | 2 | Espaço privado por usuário e envio de vários PDFs | Planejada |
 | 3 | Extração dos resultados (texto/OCR + IA) e revisão assistida | Planejada |
@@ -46,6 +46,7 @@ Sequência completa: [docs/diagrams/health-body-envio-ao-insight.svg](docs/diagr
 | Dados | PostgreSQL 16 (Row-Level Security), armazenamento S3-compatível com chave por usuário |
 | IA | Provedor de LLM por interface (Azure OpenAI como padrão), PyMuPDF, pdfplumber, OCRmyPDF/Tesseract |
 | Segurança | argon2id, MFA TOTP, JWT curto com refresh rotativo, CSP estrita, ClamAV, gitleaks, CodeQL, Trivy |
+| Design | Penpot (self-hosted) + MCP, tokens exportados para CSS/Tailwind |
 | Infra | Docker, Terraform, Kubernetes, Argo CD, OpenTelemetry e Datadog |
 
 Justificativas e alternativas: [docs/02-arquitetura.md](docs/02-arquitetura.md) e [docs/adr](docs/adr).
@@ -56,6 +57,7 @@ Justificativas e alternativas: [docs/02-arquitetura.md](docs/02-arquitetura.md) 
 apps/        web (Next.js) · api (FastAPI) · worker (Celery)
 packages/    contratos OpenAPI e tipos
 catalog/     catálogo de analitos (sinônimos, unidades, faixas)
+design/      tokens e exports do Penpot
 infra/       terraform · k8s · argocd
 tests/       PDFs sintéticos e testes e2e
 docs/        documentação, ADRs e diagramas
@@ -75,13 +77,19 @@ make down                # para tudo
 
 | Serviço | Endereço local |
 |---|---|
-| PostgreSQL | `127.0.0.1:5432` |
+| PostgreSQL | `127.0.0.1:5433` |
 | Redis | `127.0.0.1:6379` |
-| MinIO (API / console) | `127.0.0.1:9000` / `127.0.0.1:9001` |
-| Mailpit (e-mails de teste) | `http://127.0.0.1:8025` |
+| MinIO (API / console) | `127.0.0.1:9000` / `127.0.0.1:9101` |
+| Mailpit (e-mails de teste) | `http://127.0.0.1:8125` |
 | ClamAV | `127.0.0.1:3310` |
 
+Se o contexto padrão do Docker for o Docker Desktop e ele estiver parado, use `DOCKER_CONTEXT=default make up`. As portas diferem das padrão de propósito, para não colidir com um PostgreSQL local nem com o Penpot.
+
 Os aplicativos (`apps/*`) ainda não foram iniciados; os comandos para executá-los serão adicionados aqui quando existirem.
+
+## Design
+
+O design system e as telas são feitos no **[Penpot](https://penpot.app)** (open source, *self-hosted*), conectado ao Kiro por MCP. Projeto **Health Body**, arquivo **Health Body - Design System e Telas**. Tokens e assets exportados ficam em [`design/`](design/). Decisão: [ADR 0004](docs/adr/0004-penpot-como-ferramenta-de-design.md).
 
 ## Documentação
 

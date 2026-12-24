@@ -34,6 +34,7 @@
 | PDF e OCR | PyMuPDF e pdfplumber (camada de texto e tabelas); **OCRmyPDF/Tesseract (pt)** como fallback; Azure Document Intelligence opcional | A maioria dos laudos tem camada de texto; OCR só quando necessário | OCR em tudo (lento e caro) |
 | IA | Interface própria de provedor (compatível com LiteLLM): **Azure OpenAI** como padrão, saída estruturada em JSON Schema; modelo local (Ollama) para desenvolvimento | Contrato de dados e região adequados, saída validável, troca de provedor sem reescrita | Chamada direta a um único fornecedor |
 | Autenticação | Senha com **argon2id**, JWT de acesso curto + refresh rotativo em cookie `HttpOnly`, **TOTP** e depois passkeys (WebAuthn) | Padrões atuais; sem token em `localStorage` | Provedor OIDC gerenciado (Entra External ID, Keycloak): avaliar se o escopo de identidade crescer |
+| Design | **Penpot** (self-hosted) com servidor MCP; tokens exportados para CSS variables e Tailwind | Open source, dados sob controle, integra com o agente por MCP e permite design system com tokens | Figma (SaaS, sem integração no fluxo atual) |
 | Infra | **Docker**, **Terraform**, **Kubernetes (AKS) + Argo CD**; ambiente local por `docker compose` | Alinhado ao padrão de entrega que já usamos (GitOps) | Azure Container Apps (opção simples para o MVP) |
 | CI/CD | **GitHub Actions** com gitleaks, CodeQL, Trivy, pip-audit/npm audit, Dependabot, SBOM | Segurança na esteira desde o primeiro commit | — |
 | Observabilidade | **OpenTelemetry → Datadog**, Sentry opcional | Já é o padrão do time | — |

@@ -18,6 +18,7 @@ health-body/
 ├── packages/
 │   └── contracts/             # OpenAPI e tipos gerados, compartilhados
 ├── catalog/                   # catálogo de analitos, sinônimos e faixas (versionado)
+├── design/                    # tokens e exports do Penpot (o arquivo de design vive no Penpot)
 ├── infra/
 │   ├── terraform/             # nuvem (rede, banco, armazenamento, KMS)
 │   ├── k8s/                   # manifestos/Helm do app
@@ -45,6 +46,7 @@ health-body/
 | **Código** | Python: `ruff` + `mypy` (estrito) + `pytest`; TypeScript: `eslint` + `tsc --noEmit` + `vitest`; formatação automática |
 | **API** | OpenAPI como contrato; tipos do frontend gerados a partir dele; versão na URL (`/v1`) |
 | **Testes** | Pirâmide: unitário (regras, catálogo, score), integração (API + banco + MinIO), e2e (Playwright); cobertura mínima 80% nas regras de negócio |
+| **Design** | Design system e telas no Penpot; tokens exportados para `design/` e consumidos pelo `apps/web`; mudança de token entra por PR |
 | **Dados de teste** | Apenas sintéticos; nunca PDFs reais |
 | **Documentação** | Toda mudança de comportamento atualiza `README.md`, `docs/` e `CHANGELOG.md` no mesmo PR |
 

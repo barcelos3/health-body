@@ -1,12 +1,12 @@
 # 06 · Planejamento e Etapas
 
-Estimativas em **semanas de esforço de uma pessoa** (dedicação integral). Com dedicação parcial, multiplique pelo fator de tempo disponível. O total do MVP é de cerca de **19 semanas**, mais 2 a 4 de folga para o que for descoberto no caminho.
+Estimativas em **semanas de esforço de uma pessoa** (dedicação integral). Com dedicação parcial, multiplique pelo fator de tempo disponível. O total do MVP é de cerca de **20 semanas**, mais 2 a 4 de folga para o que for descoberto no caminho.
 
 ## Visão geral das fases
 
 | Fase | Nome | Semanas | Resultado |
 |---|---|---|---|
-| 0 | Fundação | 1 | Repositório, ambiente local, CI de segurança e documentação (**concluída na parte de documentação**) |
+| 0 | Fundação | 1,5 | Repositório, ambiente local, CI de segurança, documentação e **design system base no Penpot** (documentação e ambiente de design concluídos) |
 | 1 | Identidade e cadastro | 2 | Usuário se cadastra, valida e-mail, entra com MFA e dá consentimentos |
 | 2 | Armazenamento e envio de PDFs | 2 | Espaço privado por usuário, envio de vários PDFs, antivírus, lista e exclusão |
 | 3 | Extração dos exames | 3 | PDF vira resultados estruturados, com revisão assistida |
@@ -25,7 +25,7 @@ F0 ─► F1 ─► F2 ─► F3 ─► F4 ─► F5 ─► F6 ─► F7 ─► 
 
 ---
 
-## Fase 0 · Fundação (1 semana)
+## Fase 0 · Fundação (1,5 semana)
 
 **Objetivo:** ter o terreno pronto para construir com segurança e ritmo.
 
@@ -37,8 +37,12 @@ F0 ─► F1 ─► F2 ─► F3 ─► F4 ─► F5 ─► F6 ─► F7 ─► 
 | 0.4 | CI | Lint, testes, gitleaks, CodeQL, Trivy, Dependabot; proteção da `main` |
 | 0.5 | Versões | Fixar versões das dependências após consulta às documentações oficiais; registrar em ADR |
 | 0.6 | Dados sintéticos | Gerador de PDFs de laudos fictícios (vários layouts) para os testes |
+| 0.7 | Ambiente de design | Penpot local com MCP no Kiro, projeto e arquivo criados (**concluído em 24/12/2026**) |
+| 0.8 | Design system base | No Penpot: tokens (cor, tipografia, espaçamento, raio, sombra) em camadas primitiva, semântica e componente; modo claro e escuro; componentes base (botão, campo, cartão, selo de status, gráfico) com todos os estados; contraste WCAG AA |
+| 0.9 | Telas-chave | Cadastro, login e MFA, envio de PDFs, lista de documentos, dashboard (resumo, gráfico por analito, insights) em mobile e desktop; protótipo clicável do fluxo principal |
+| 0.10 | Tokens para o código | Exportar os tokens para CSS variables e Tailwind em `design/` e validar no esqueleto do `apps/web` |
 
-**Definição de pronto:** `make up && make test` funciona do zero em máquina limpa; CI verde; nenhum segredo no repositório; ADRs 0001 a 0003 aceitas.
+**Definição de pronto:** `make up && make test` funciona do zero em máquina limpa; CI verde; nenhum segredo no repositório; ADRs 0001 a 0004 aceitas; design system base e telas-chave revisados no Penpot, com tokens exportados e usados pelo `apps/web`.
 **Riscos:** excesso de ferramentas no início. Mitigação: começar com o mínimo e crescer por fase.
 
 ## Fase 1 · Identidade e cadastro (2 semanas)
