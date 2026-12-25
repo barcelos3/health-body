@@ -61,6 +61,7 @@ F0 ─► F1 ─► F2 ─► F3 ─► F4 ─► F5 ─► F6 ─► F7 ─► 
 | 1.8 | Telas | Cadastro, login, MFA, perfil, em Next.js com acessibilidade |
 | 1.9 | Limites | *Rate limiting* e bloqueio progressivo por IP e conta |
 
+**Plano detalhado:** [Fase 1 · Identidade e cadastro](plans/fase-1-identidade-e-cadastro.md) (decisões pendentes, desenho de sessão e MFA, 11 PRs e testes).
 **Definição de pronto:** testes de autorização (usuário A não acessa dados do B) passando; testes de fluxo e2e do cadastro ao login com MFA; cabeçalhos de segurança verificados; ASVS V2 (autenticação) e V3 (sessão) conferidos.
 **Riscos:** complexidade de sessão. Mitigação: seguir bibliotecas maduras e não inventar criptografia.
 
@@ -209,9 +210,9 @@ F0 ─► F1 ─► F2 ─► F3 ─► F4 ─► F5 ─► F6 ─► F7 ─► 
 
 | Decisão | Opções | Quando |
 |---|---|---|
-| Licença do repositório | MIT, Apache-2.0 ou proprietária | Antes da Fase 1 |
+| Licença do repositório | MIT, Apache-2.0 ou proprietária | Antes da Fase 1 (D1 do [plano da Fase 1](plans/fase-1-identidade-e-cadastro.md)) |
 | Nuvem de produção | Azure (AKS ou Container Apps) ou outra | Fase 7 |
 | Provedor de IA e região | Azure OpenAI (Brasil), outro com DPA | Fase 3 |
-| IdP próprio ou gerenciado | Autenticação própria ou OIDC gerenciado | Fase 1 |
+| IdP próprio ou gerenciado | Autenticação própria ou OIDC gerenciado | Fase 1 (D2 do [plano da Fase 1](plans/fase-1-identidade-e-cadastro.md)) |
 | Revisor clínico | Profissional de saúde parceiro | Fase 4 |
 | Nome de domínio e marca | — | Fase 7 |

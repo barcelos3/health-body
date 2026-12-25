@@ -5,6 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Plano da Fase 1 (identidade e cadastro): `docs/plans/fase-1-identidade-e-cadastro.md`, com decisões pendentes, desenho de sessão, MFA, RLS e limites, 11 PRs e critérios de pronto.
 - Esqueleto dos três apps: `apps/web` (Next.js 16, React 19, Tailwind v4 com os tokens do design system, componente `StatusChip`, Vitest), `apps/api` (FastAPI com `GET /health`, ruff, mypy estrito, pytest) e `apps/worker` (Celery com Redis, tarefa `health_body.ping`).
 - `make install`, `lint`, `typecheck`, `test`, `fixtures` e `fixtures-check`.
 - CI: workflow `ci.yml` (web, api, worker, laudos sintéticos e Trivy), `codeql.yml` (JS/TS, Python e Actions) e Dependabot (npm, uv, GitHub Actions, docker compose).
