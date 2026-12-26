@@ -3,6 +3,7 @@ name = "health-body-api"
 version = "0.1.0"
 description = "API do Health Body (FastAPI): autenticação, regras de negócio e consulta ao dashboard."
 readme = "README.md"
+license = "Apache-2.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi==0.168.4",

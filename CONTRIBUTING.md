@@ -15,6 +15,10 @@ Em todo PR que muda comportamento, stack ou estrutura, atualize **no mesmo PR**:
 - `docs/` (e uma ADR em `docs/adr/` se a decisão de arquitetura mudou);
 - `CHANGELOG.md`.
 
+## Licença das contribuições
+
+O projeto usa a [Apache License 2.0](LICENSE). Ao enviar um PR, você concorda que sua contribuição é licenciada sob os mesmos termos (seção 5 da licença).
+
 ## Dados
 
 Nunca use dados reais de saúde. Use os PDFs sintéticos de `tests/fixtures/pdfs` ou gere novos com os scripts de `scripts/`.

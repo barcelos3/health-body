@@ -1,20 +1,20 @@
 # Plano · Fase 1 · Identidade e cadastro
 
-- **Status:** proposta (2026-12-24), aguardando as decisões da seção 1
+- **Status:** aprovado em 2026-12-24 (decisões D1 a D4 tomadas, seção 1)
 - **Base:** [06 · Planejamento](../06-planejamento-e-etapas.md) (tarefas 1.1 a 1.9), [02 · Arquitetura](../02-arquitetura.md), [05 · Segurança e privacidade](../05-seguranca-e-privacidade.md), [03 · Modelo de dados](../03-modelo-de-dados.md)
 - **Objetivo:** usuário seguro e consentimento registrado, do cadastro ao login com MFA, com os dados de cada pessoa isolados no banco.
 - **Duração:** 2 semanas, em 11 PRs pequenos. Cada PR passa no CI e atualiza README, docs e CHANGELOG.
 
-## 1. Decisões que preciso de você
+## 1. Decisões (tomadas em 24/12/2026)
 
-| # | Decisão | Minha recomendação | Se não responder |
-|---|---|---|---|
-| D1 | **Licença do repositório** (estava marcada "antes da Fase 1"). Hoje não há arquivo `LICENSE`: um repositório público sem licença é "todos os direitos reservados", e ninguém pode legalmente usar o código | Se pretende comercializar: manter proprietário e dizer isso num `LICENSE` ("todos os direitos reservados"). Se é portfólio e aprendizado: Apache-2.0 (inclui concessão de patentes) | Sigo sem licença aberta e registro "todos os direitos reservados" |
-| D2 | **Identidade própria ou gerenciada** (Entra External ID, Keycloak) | Própria, atrás de uma interface (`IdentityProvider`) para trocar depois. É o que a ADR 0001 e o documento 02 já descrevem, e a Fase 1 inteira é desenhada assim | Sigo com a própria |
-| D3 | **Revogar o consentimento de dados de saúde**: o que acontece com o que já foi enviado | Bloquear novos envios e análises, manter os dados por 30 dias e oferecer "excluir tudo agora" (eliminação por *crypto-shredding* chega na Fase 6) | Sigo com a recomendação |
-| D4 | **E-mail verificado antes do primeiro login?** | Sim: sem verificação não há sessão. Evita contas com e-mail de terceiros | Sigo com sim |
+| # | Decisão | Resultado |
+|---|---|---|
+| D1 | **Licença** | **Apache-2.0**: arquivo `LICENSE` e `NOTICE` na raiz, campo de licença nos três apps, README e CONTRIBUTING atualizados |
+| D2 | **Identidade** | **Própria**, atrás de uma interface `IdentityProvider`, para poder trocar por um provedor gerenciado depois. O candidato gratuito e de código aberto para um segundo adaptador é o **Keycloak** (autohospedado), sem custo de licença; não entra na Fase 1 |
+| D3 | **Revogar consentimento de dados de saúde** | Bloquear novos envios e análises, manter os dados por 30 dias e oferecer "excluir tudo agora" (a eliminação por *crypto-shredding* chega na Fase 6) |
+| D4 | **E-mail verificado antes do primeiro login** | Sim: sem verificação não há sessão |
 
-Premissas que adoto sem perguntar (me diga se discordar): senha com 12 caracteres ou mais e checagem de força local, sem consulta externa a serviço de senhas vazadas (isso entra depois como opção, para não criar saída de rede); textos de consentimento e de termos entram como **rascunho** marcado "pendente de revisão jurídica", como já diz o documento 05; fuso e idioma `pt-BR` por padrão.
+Premissas adotadas: senha com 12 caracteres ou mais e checagem de força local, sem consulta externa a serviço de senhas vazadas (isso entra depois como opção, para não criar saída de rede); textos de consentimento e de termos entram como **rascunho** marcado "pendente de revisão jurídica", como já diz o documento 05; fuso e idioma `pt-BR` por padrão.
 
 ## 2. Desenho técnico
 
