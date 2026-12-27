@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 2, PR 6: progresso em tempo real. API e worker publicam cada evento de `processing_events` no canal Redis da pessoa depois do commit (só ids, etapa e estado); `GET /v1/documents/events` em SSE com retomada pelo `Last-Event-ID`, sinal de vida a cada 15 s com conferência da sessão e fim em 5 min. O proxy do web repassa `Last-Event-ID` e dá 6 min ao fluxo. 5 testes novos na API (inclusive evento chegando durante a conexão e sessão encerrada), publicação conferida no worker, 1 teste no web.
+
+### Adicionado
 - Fase 2, PR 5: ver e baixar PDFs por link de uso único (`POST /v1/documents/{id}/link`, 60 s, uma vez, preso ao documento, à pessoa e ao modo; só o hash no Redis) e `GET /v1/documents/{id}/content`, que decifra e entrega com `nosniff`, `no-store`, `Referrer-Policy: no-referrer` e CSP `default-src 'none'` (sem `sandbox`, que faz o Chrome recusar o PDF), auditando `document_viewed` ou `document_downloaded`. `GET /v1/documents/usage` com o uso e os limites. O proxy do web repassa os cabeçalhos do PDF e dá 60 s para o download. ADR 0007 ajustada. 7 testes novos na API e 1 no web.
 
 ### Adicionado

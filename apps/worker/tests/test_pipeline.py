@@ -33,6 +33,14 @@ class FakeScanner:
         return ScanResult(False, "Eicar-Test-Signature") if data in self.infected else ScanResult(True)
 
 
+class FakePublisher:
+    def __init__(self) -> None:
+        self.sent: list[tuple[uuid.UUID, dict[str, Any]]] = []
+
+    async def __call__(self, user: uuid.UUID, messages: list[dict[str, Any]]) -> None:
+        self.sent.extend((user, m) for m in messages)
+
+
 @pytest.fixture
 def deps(worker_db: Database, api_settings: ApiSettings) -> Deps:
     async def inspector(data: bytes) -> Verdict:
@@ -45,6 +53,7 @@ def deps(worker_db: Database, api_settings: ApiSettings) -> Deps:
         inspect=inspector,
         scan=FakeScanner(),
         api=api_settings,
+        publish=FakePublisher(),
     )
 
 
@@ -70,6 +79,12 @@ async def test_laudo_valido_e_guardado_cifrado_e_sai_da_quarentena(deps: Deps, m
     assert await _plain(deps, person, doc) == data
     assert await deps.store.size_of(deps.store.quarantine, row.quarantine_key) is None
     assert await person.events(doc) == [("scan", "started"), ("store", "done")]
+    sent = deps.publish.sent  # type: ignore[attr-defined]
+    assert [(u, m["stage"], m["status"], m["document_id"]) for u, m in sent] == [
+        (person.id, "scan", "started", str(doc)),
+        (person.id, "store", "done", str(doc)),
+    ]
+    assert sent[0][1]["id"] < sent[1][1]["id"] and "laudo" not in str(sent)
     # Rodar de novo (fila entregou duas vezes) não faz nada.
     assert await process(deps, person.id, doc) == "skipped"
 
@@ -94,6 +109,7 @@ async def test_arquivo_invalido_e_recusado_e_apagado(
     assert await deps.store.size_of(deps.store.quarantine, row.quarantine_key) is None
     assert await deps.store.size_of(deps.store.documents, document_key(person.id, doc)) is None
     assert await person.events(doc) == [("scan", "started"), ("scan", "rejected")]
+    assert [m["status"] for _, m in deps.publish.sent] == ["started", "rejected"]  # type: ignore[attr-defined]
 
 
 async def test_virus_e_recusado_com_o_nome_da_assinatura(deps: Deps, make_person: Callable[..., Any]) -> None:

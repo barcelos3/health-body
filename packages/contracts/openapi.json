@@ -2206,6 +2206,85 @@
         ]
       }
     },
+    "/v1/documents/events": {
+      "get": {
+        "description": "Progresso dos documentos da pessoa em *Server-Sent Events*.\n\nSem `Last-Event-ID` (ou `after`), só eventos novos. Com ele, primeiro o que faltou, do banco. Sinal de vida a cada\n`HB_EVENTS_HEARTBEAT_SECONDS`, quando a sessão também é conferida (encerrada, o fluxo termina); a conexão fecha\nem `HB_EVENTS_MAX_SECONDS` com `event: end`, e a tela reconecta. Lido pela página com `fetch`, porque o\n`EventSource` não manda o cabeçalho `Authorization`.",
+        "operationId": "document_events_v1_documents_events_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "in": "header",
+            "name": "last-event-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {}
+            },
+            "description": "Fluxo de eventos (SSE)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Document Events",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/v1/documents/usage": {
       "get": {
         "description": "Quanto do espaço está em uso e os limites, para a tela mostrar \"12 de 500 documentos · 48 MB de 2 GB\".",

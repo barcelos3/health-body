@@ -7,6 +7,7 @@ from typing import Annotated
 from urllib.parse import urlsplit
 
 from fastapi import Depends, Header, Request
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.exceptions import HTTPException
 
@@ -89,6 +90,13 @@ def get_tickets(request: Request) -> DownloadTickets:
     if tickets is None:
         raise HTTPException(503, "Links de download não configurados")
     return tickets
+
+
+def get_redis(request: Request) -> Redis:
+    redis: Redis | None = request.app.state.redis
+    if redis is None:
+        raise HTTPException(503, "Redis não configurado")
+    return redis
 
 
 def get_limiter(request: Request) -> RateLimiter:
