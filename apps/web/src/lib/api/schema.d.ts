@@ -396,7 +396,10 @@ export interface paths {
         put?: never;
         /**
          * Change Password
-         * @description Troca a senha com a sessão aberta. Pede a senha atual; as outras sessões são encerradas e esta continua.
+         * @description Troca a senha com a sessão aberta. Pede a senha atual.
+         *
+         *     Todas as sessões são encerradas, inclusive a atual, e uma sessão nova é emitida para quem trocou (ASVS 7.2.4,
+         *     decisão D8): um token de sessão obtido antes da troca deixa de valer.
          */
         post: operations["change_password_v1_me_password_post"];
         delete?: never;
@@ -693,6 +696,10 @@ export interface components {
         };
         /** PasswordChanged */
         PasswordChanged: {
+            /** Access Token */
+            access_token: string;
+            /** Expires In */
+            expires_in: number;
             /** Sessions Ended */
             sessions_ended: number;
             /**
@@ -700,6 +707,12 @@ export interface components {
              * @constant
              */
             status: "password_changed";
+            /**
+             * Token Type
+             * @default bearer
+             * @constant
+             */
+            token_type: "bearer";
         };
         /** PasswordResetDone */
         PasswordResetDone: {

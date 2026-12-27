@@ -185,6 +185,7 @@ F0 ─► F1 ─► F2 ─► F3 ─► F4 ─► F5 ─► F6 ─► F7 ─► 
 | 8.3 | Qualidade da extração | Registrar novos layouts e ampliar o catálogo |
 | 8.4 | Correções | Backlog priorizado por impacto |
 | 8.5 | Lançamento controlado | Abertura gradual, termos finais, suporte |
+| 8.6 | Pendências do ASVS | MFA obrigatório para todas as contas (D1) e processo de suporte para quem perdeu o celular e os códigos de recuperação (D6) |
 
 **Definição de pronto:** metas de qualidade atingidas no beta; zero incidente de privacidade; checklist de lançamento aprovado.
 
@@ -216,4 +217,4 @@ F0 ─► F1 ─► F2 ─► F3 ─► F4 ─► F5 ─► F6 ─► F7 ─► 
 | IdP próprio ou gerenciado | **Própria**, atrás de interface; Keycloak como alternativa gratuita futura (decidida em 24/12/2026) | Resolvida |
 | Revisor clínico | Profissional de saúde parceiro | Fase 4 |
 | Nome de domínio e marca | — | Fase 7 |
-| MFA obrigatório, senhas vazadas, duração da sessão e outras do ASVS | Ver as decisões D1 a D8 em [`security/asvs-5-autenticacao-e-sessao.md`](security/asvs-5-autenticacao-e-sessao.md) | Antes da Fase 8 (D1, D2 e D6); demais quando o Diego decidir |
+| MFA obrigatório, senhas vazadas, duração da sessão e outras do ASVS | Recomendações D1 a D8 aceitas em 27/12/2026 ([`security/asvs-5-autenticacao-e-sessao.md`](security/asvs-5-autenticacao-e-sessao.md)). Faltam: MFA obrigatório (D1) e processo de suporte para quem perdeu celular e códigos (D6) | Fase 8 |

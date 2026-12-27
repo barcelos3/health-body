@@ -45,6 +45,7 @@ const FIELD_MESSAGES: Record<string, Record<string, string>> = {
     password_too_long: "Use no máximo 128 caracteres.",
     password_too_weak: "Essa senha é fácil de adivinhar. Use uma frase com várias palavras.",
     password_contains_email: "Não use o início do seu e-mail na senha.",
+    password_breached: "Essa senha já apareceu em vazamentos de outros sites. Escolha outra.",
   },
   birth_date: {
     underage: "É preciso ter 18 anos ou mais para criar uma conta.",

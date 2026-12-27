@@ -13,6 +13,7 @@ from argon2.exceptions import InvalidHashError, VerificationError
 from zxcvbn import zxcvbn
 
 from health_body_api.config import Settings
+from health_body_api.security.breaches import BreachChecker
 
 # Palavras do contexto do app que não ajudam uma senha (ASVS 6.1.2 e 6.2.11). O mesmo conjunto vai ao medidor do web
 # (apps/web/src/lib/password/strength.ts); o início do e-mail da pessoa entra junto em cada checagem.
@@ -63,7 +64,7 @@ class PasswordPolicy:
 
 
 class PasswordService:
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, breaches: BreachChecker | None = None) -> None:
         self._hasher = PasswordHasher(
             time_cost=settings.argon2_time_cost,
             memory_cost=settings.argon2_memory_kib,
@@ -76,6 +77,14 @@ class PasswordService:
             min_score=settings.password_min_zxcvbn_score,
         )
         self._dummy: str | None = None
+        self._breaches = breaches
+
+    async def violations(self, password: str, *, email: str) -> list[str]:
+        """Regras locais e, se passarem, a consulta a vazamentos. Recebe a senha já normalizada."""
+        problems = self.policy.violations(password, email=email)
+        if not problems and self._breaches is not None and await self._breaches.is_breached(password):
+            problems.append("password_breached")
+        return problems
 
     async def hash(self, password: str) -> str:
         async with self._slots:

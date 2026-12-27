@@ -16,6 +16,7 @@ import {
   type SessionItem,
 } from "@/lib/api/account";
 import { fieldMessage, formatWait, genericMessage } from "@/lib/api/problems";
+import { setSession } from "@/lib/api/session";
 import { formatDate, timeAgo } from "@/lib/format";
 import { MIN_LENGTH } from "@/lib/password/strength";
 
@@ -57,6 +58,8 @@ function PasswordCard() {
     const result = await changePassword(current, next);
     setBusy(false);
     if (result.ok) {
+      // A troca encerra todas as sessões, inclusive esta; a API devolve a sessão nova (o refresh vem no cookie).
+      setSession(result.data.access_token, result.data.expires_in);
       const n = result.data.sessions_ended;
       close();
       await reload();

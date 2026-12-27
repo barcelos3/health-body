@@ -44,6 +44,8 @@ export default defineConfig({
         HB_WEB_BASE_URL: WEB_URL,
         HB_REFRESH_COOKIE_PATH: "/api/v1/auth",
         HB_TRUSTED_PROXY_COUNT: "0",
+        // Sem consulta de senhas vazadas: o e2e não depende de serviço externo (a regra tem testes na API).
+        HB_PWNED_PASSWORDS_URL: "",
         // Todos os testes vêm do mesmo IP: limites por IP e por endereço folgados, contadores isolados por execução.
         HB_REGISTER_IP_LIMIT: "1000",
         HB_RESEND_IP_LIMIT: "1000",

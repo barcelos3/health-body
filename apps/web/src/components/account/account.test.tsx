@@ -170,10 +170,18 @@ describe("segurança", () => {
       });
   });
 
-  it("troca a senha e informa quantos dispositivos saíram", async () => {
+  it("troca a senha, passa a usar a sessão nova e informa quantos dispositivos saíram", async () => {
+    const seen: string[] = [];
+    routes["GET /api/v1/me"] = (_body, request) => (seen.push(request.headers.get("authorization") ?? ""), json(200, ME));
     routes["POST /api/v1/me/password"] = (body) =>
       (body as { current_password: string }).current_password === PASSWORD_FIXTURE
-        ? json(200, { status: "password_changed", sessions_ended: 2 })
+        ? json(200, {
+            status: "password_changed",
+            sessions_ended: 2,
+            access_token: "token-da-sessao-nova",
+            token_type: "bearer",
+            expires_in: 600,
+          })
         : json(400, { code: "invalid_current_password" });
     inShell(<SecurityPage />);
     fireEvent.click(await screen.findByRole("button", { name: "Alterar senha" }));
@@ -187,6 +195,23 @@ describe("segurança", () => {
     type("Senha atual", PASSWORD_FIXTURE);
     fireEvent.click(screen.getByRole("button", { name: "Salvar nova senha" }));
     expect(await screen.findByText("Senha alterada. 2 outros dispositivos saíram da conta.")).toBeInTheDocument();
+    // A recarga depois da troca já vai com o token da sessão nova.
+    expect(seen.at(-1)).toBe("Bearer token-da-sessao-nova");
+  }, 20_000);
+
+  it("recusa senha nova que apareceu em vazamentos", async () => {
+    routes["POST /api/v1/me/password"] = () =>
+      json(422, { title: "Dados inválidos", errors: [{ field: "new_password", code: "password_breached" }] });
+    inShell(<SecurityPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Alterar senha" }));
+    type("Senha atual", PASSWORD_FIXTURE);
+    type("Nova senha", "outra-frase-bem-longa-e-unica-42");
+    type("Confirmar nova senha", "outra-frase-bem-longa-e-unica-42");
+    expect(await screen.findByText(/Senha (forte|muito forte)/, {}, { timeout: 15_000 })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Salvar nova senha" }));
+    expect(
+      await screen.findByText("Essa senha já apareceu em vazamentos de outros sites. Escolha outra."),
+    ).toBeInTheDocument();
   }, 20_000);
 
   it("encerra uma sessão e sai dos outros dispositivos", async () => {

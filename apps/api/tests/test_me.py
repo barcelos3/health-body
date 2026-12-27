@@ -356,24 +356,39 @@ async def test_me_mostra_e_muda_o_nome_de_exibicao(api: Api) -> None:
 NEW_PHRASE = "outra-frase-bem-longa-e-unica-42"
 
 
-async def test_trocar_a_senha_mantem_esta_sessao_e_encerra_as_outras(api: Api) -> None:
+async def test_trocar_a_senha_encerra_todas_as_sessoes_e_emite_uma_nova(api: Api) -> None:
+    """ASVS 7.2.4 (decisão D8): nenhum token anterior à troca continua valendo, nem o desta sessão."""
     from conftest import PASSWORD
 
     email, h = await user(api)
     other = await api.login_ok(email)
     before = (await api.http.get("/v1/me", headers=h)).json()["password_changed_at"]
+    api.http.cookies.clear()
     r = await api.http.post(
         "/v1/me/password", json={"current_password": PASSWORD, "new_password": NEW_PHRASE}, headers=h
     )
-    assert r.status_code == 200 and r.json() == {"status": "password_changed", "sessions_ended": 1}
-    assert (await api.http.get("/v1/me", headers=h)).status_code == 200
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert (body["status"], body["sessions_ended"], body["token_type"]) == ("password_changed", 1, "bearer")
+    assert body["expires_in"] == api.settings.access_ttl_seconds
+    cookie = r.headers["set-cookie"]
+    assert api.settings.refresh_cookie_name in cookie and "HttpOnly" in cookie and "samesite=strict" in cookie.lower()
+
+    fresh = api.bearer(body["access_token"])
+    assert (await api.http.get("/v1/me", headers=h)).status_code == 401
     assert (await api.http.get("/v1/me", headers=api.bearer(other))).status_code == 401
+    assert (await api.http.get("/v1/me", headers=fresh)).status_code == 200
+    # O refresh novo (do cookie) renova a sessão nova.
+    assert (await api.http.post("/v1/auth/refresh")).status_code == 200
+    sessions = (await api.http.get("/v1/me/sessions", headers=fresh)).json()["sessions"]
+    assert len(sessions) == 1 and sessions[0]["current"] is True
+
     assert (await api.login(email, PASSWORD)).status_code == 401
     assert (await api.login(email, NEW_PHRASE)).status_code == 200
-    after = (await api.http.get("/v1/me", headers=h)).json()["password_changed_at"]
+    after = (await api.http.get("/v1/me", headers=fresh)).json()["password_changed_at"]
     assert after > before
     assert any("alterada" in str(m["Subject"]) for m in api.mailer.to(email))
-    actions = [e["action"] for e in (await api.http.get("/v1/me/audit", headers=h)).json()["items"]]
+    actions = [e["action"] for e in (await api.http.get("/v1/me/audit", headers=fresh)).json()["items"]]
     assert "password_changed" in actions
 
 
