@@ -1,0 +1,315 @@
+"""Consentimentos, perfil de saúde, sessões e auditoria da própria conta."""
+
+import uuid
+from datetime import date, datetime, timedelta
+
+import pytest
+from conftest import CHROME_LINUX, Api
+
+from health_body_api.consent import CURRENT_VERSIONS
+
+pytestmark = pytest.mark.db
+
+V = CURRENT_VERSIONS["health_data"]
+PROFILE = {
+    "birth_date": "1985-03-14",
+    "sex_at_birth": "female",
+    "height_cm": 168,
+    "weight_kg": "64.50",
+    "timezone": "America/Recife",
+}
+
+
+async def user(api: Api) -> tuple[str, dict[str, str]]:
+    email = await api.make_user()
+    return email, api.bearer(await api.login_ok(email))
+
+
+def state(body: dict, kind: str) -> dict:  # type: ignore[type-arg]
+    return next(c for c in body["consents"] if c["type"] == kind)
+
+
+async def test_rotas_exigem_autenticacao(api: Api) -> None:
+    for method, path in (
+        ("GET", "/v1/me/consents"),
+        ("POST", "/v1/me/consents"),
+        ("DELETE", "/v1/me/consents/health_data"),
+        ("GET", "/v1/me/profile"),
+        ("PUT", "/v1/me/profile"),
+        ("GET", "/v1/me/sessions"),
+        ("DELETE", f"/v1/me/sessions/{uuid.uuid4()}"),
+        ("GET", "/v1/me/audit"),
+    ):
+        r = await api.http.request(method, path, json={})
+        assert r.status_code == 401, (method, path)
+
+
+# --- consentimentos ---
+
+
+async def test_cadastro_deixa_termos_e_saude_ativos_e_ia_pendente(api: Api) -> None:
+    _, h = await user(api)
+    r = await api.http.get("/v1/me/consents", headers=h)
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+    body = r.json()
+    assert state(body, "terms")["active"] and not state(body, "terms")["revocable"]
+    assert state(body, "health_data") | {"granted_at": None} == {
+        "type": "health_data",
+        "current_version": V,
+        "active": True,
+        "version": V,
+        "granted_at": None,
+        "revoked_at": None,
+        "needs_reaccept": False,
+        "revocable": True,
+    }
+    ai = state(body, "ai_processing")
+    assert not ai["active"] and ai["needs_reaccept"] and ai["version"] is None
+    assert len(body["history"]) == 2 and body["health_data_retained_until"] is None
+
+
+async def test_aceitar_ia_e_idempotente(api: Api) -> None:
+    _, h = await user(api)
+    for _ in range(2):
+        r = await api.http.post("/v1/me/consents", json={"type": "ai_processing", "version": V}, headers=h)
+        assert r.status_code == 200 and state(r.json(), "ai_processing")["active"]
+    assert len(r.json()["history"]) == 3  # o segundo aceite não duplicou
+
+
+async def test_versao_desatualizada_ou_tipo_desconhecido(api: Api) -> None:
+    _, h = await user(api)
+    r = await api.http.post("/v1/me/consents", json={"type": "ai_processing", "version": "2020-01"}, headers=h)
+    assert (r.status_code, r.json()["code"]) == (409, "consent_version_outdated")
+    r = await api.http.post("/v1/me/consents", json={"type": "marketing", "version": V}, headers=h)
+    assert r.status_code == 422
+    assert (await api.http.delete("/v1/me/consents/marketing", headers=h)).status_code == 404
+
+
+async def test_termos_nao_se_revogam_por_aqui(api: Api) -> None:
+    _, h = await user(api)
+    r = await api.http.delete("/v1/me/consents/terms", headers=h)
+    assert (r.status_code, r.json()["code"]) == (409, "terms_not_revocable")
+    assert state((await api.http.get("/v1/me/consents", headers=h)).json(), "terms")["active"]
+
+
+async def test_revogar_saude_revoga_ia_bloqueia_o_perfil_e_mostra_a_retencao(api: Api) -> None:
+    email, h = await user(api)
+    await api.http.post("/v1/me/consents", json={"type": "ai_processing", "version": V}, headers=h)
+    assert (await api.http.put("/v1/me/profile", json=PROFILE, headers=h)).status_code == 200
+    r = await api.http.delete("/v1/me/consents/health_data", headers=h)
+    assert r.status_code == 200
+    body = r.json()
+    assert not state(body, "health_data")["active"] and not state(body, "ai_processing")["active"]
+    revoked_at = datetime.fromisoformat(state(body, "health_data")["revoked_at"])
+    retained = datetime.fromisoformat(body["health_data_retained_until"])
+    assert retained - revoked_at == timedelta(days=30)
+    assert all(rec["revoked_at"] for rec in body["history"] if rec["type"] != "terms")
+    # Os dados continuam visíveis, mas não se grava mais nada novo.
+    assert (await api.http.get("/v1/me/profile", headers=h)).json()["height_cm"] == 168
+    blocked = await api.http.put("/v1/me/profile", json=PROFILE, headers=h)
+    assert (blocked.status_code, blocked.json()["code"]) == (403, "consent_required")
+    # IA exige o de saúde.
+    ai = await api.http.post("/v1/me/consents", json={"type": "ai_processing", "version": V}, headers=h)
+    assert (ai.status_code, ai.json()["code"], ai.json()["requires"]) == (409, "consent_required", "health_data")
+    # A revogação fica registrada e visível na auditoria.
+    audit = (await api.http.get("/v1/me/audit", headers=h)).json()["items"]
+    revokes = [e["detail"] for e in audit if e["action"] == "consent_revoked"]
+    assert sorted(revokes) == sorted([f"health_data@{V}", f"ai_processing@{V}"])
+    # Revogar de novo não muda nada nem duplica a auditoria.
+    await api.http.delete("/v1/me/consents/health_data", headers=h)
+    again = (await api.http.get("/v1/me/audit", headers=h)).json()["items"]
+    assert len([e for e in again if e["action"] == "consent_revoked"]) == 2
+    uid = await api.user_id(email)
+    rows = await api.admin_exec("SELECT count(*) AS n FROM profiles WHERE user_id = :u", uid, u=uid)
+    assert rows[0].n == 1  # type: ignore[attr-defined]  # a revogação não apaga (D3: 30 dias)
+
+
+async def test_reaceitar_saude_depois_de_revogar(api: Api) -> None:
+    _, h = await user(api)
+    await api.http.delete("/v1/me/consents/health_data", headers=h)
+    r = await api.http.post("/v1/me/consents", json={"type": "health_data", "version": V}, headers=h)
+    body = r.json()
+    assert state(body, "health_data")["active"] and body["health_data_retained_until"] is None
+    assert len([x for x in body["history"] if x["type"] == "health_data"]) == 2
+
+
+async def test_versao_nova_pede_reaceite_e_o_reaceite_encerra_o_registro_antigo(api: Api) -> None:
+    email, h = await user(api)
+    uid = await api.user_id(email)
+    await api.admin_exec("UPDATE consents SET version = '2025-01' WHERE type = 'health_data'", uid)
+    st = state((await api.http.get("/v1/me/consents", headers=h)).json(), "health_data")
+    assert st["active"] and st["needs_reaccept"] and st["version"] == "2025-01"
+    body = (await api.http.post("/v1/me/consents", json={"type": "health_data", "version": V}, headers=h)).json()
+    assert state(body, "health_data") | {"granted_at": None} == state(body, "health_data") | {
+        "granted_at": None,
+        "active": True,
+        "version": V,
+        "needs_reaccept": False,
+    }
+    old = [x for x in body["history"] if x["version"] == "2025-01"]
+    assert len(old) == 1 and old[0]["revoked_at"] is not None
+
+
+async def test_aceites_simultaneos_nao_duplicam(api: Api) -> None:
+    import asyncio
+
+    _, h = await user(api)
+    rs = await asyncio.gather(
+        *[api.http.post("/v1/me/consents", json={"type": "ai_processing", "version": V}, headers=h) for _ in range(5)]
+    )
+    assert {r.status_code for r in rs} == {200}
+    body = (await api.http.get("/v1/me/consents", headers=h)).json()
+    assert len([x for x in body["history"] if x["type"] == "ai_processing"]) == 1
+
+
+# --- perfil ---
+
+
+async def test_perfil_vazio_gravar_e_ler(api: Api) -> None:
+    email, h = await user(api)
+    empty = (await api.http.get("/v1/me/profile", headers=h)).json()
+    assert empty == {
+        "birth_date": None,
+        "sex_at_birth": None,
+        "height_cm": None,
+        "weight_kg": None,
+        "timezone": "America/Sao_Paulo",
+    }
+    r = await api.http.put("/v1/me/profile", json=PROFILE, headers=h)
+    assert r.status_code == 200 and r.json() == PROFILE
+    assert (await api.http.get("/v1/me/profile", headers=h)).json() == PROFILE
+    # PUT substitui tudo: campo ausente fica vazio.
+    r = await api.http.put("/v1/me/profile", json={"height_cm": 170}, headers=h)
+    assert r.json() == {**empty, "height_cm": 170}
+    uid = await api.user_id(email)
+    actions = [a.action for a in await api.admin_exec("SELECT action FROM audit_logs WHERE user_id = :u", uid, u=uid)]  # type: ignore[attr-defined]
+    assert actions.count("profile_updated") == 2
+
+
+async def test_data_de_nascimento_fica_cifrada_e_presa_ao_usuario(api: Api) -> None:
+    email, h = await user(api)
+    await api.http.put("/v1/me/profile", json=PROFILE, headers=h)
+    uid = await api.user_id(email)
+    row = (await api.admin_exec("SELECT birth_date_enc FROM profiles WHERE user_id = :u", uid, u=uid))[0]
+    blob = bytes(row.birth_date_enc)  # type: ignore[attr-defined]
+    assert b"1985" not in blob and b"03-14" not in blob
+    # Copiada para o perfil de outra pessoa, não decifra: a API falha em vez de mostrar dado alheio.
+    other_email, oh = await user(api)
+    await api.http.put("/v1/me/profile", json={"height_cm": 150}, headers=oh)
+    other = await api.user_id(other_email)
+    await api.admin_exec("UPDATE profiles SET birth_date_enc = :b WHERE user_id = :o", other, b=blob, o=other)
+    assert (await api.http.get("/v1/me/profile", headers=oh)).status_code == 500
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "code"),
+    [
+        ("birth_date", (date.today() + timedelta(days=2)).isoformat(), "out_of_range"),
+        ("birth_date", "1899-12-31", "out_of_range"),
+        ("timezone", "Marte/Olympus", "invalid_timezone"),
+        ("height_cm", 30, "greater_than_equal"),
+        ("height_cm", 251, "less_than_equal"),
+        ("weight_kg", "9.99", "greater_than_equal"),
+        ("weight_kg", "60.123", "decimal_max_places"),
+        ("sex_at_birth", "outro", "literal_error"),
+        ("birth_date", "14/03/1985", "date_from_datetime_parsing"),
+        ("birth_date", "1985-02-30", "date_from_datetime_parsing"),
+    ],
+)
+async def test_perfil_valida_os_campos(api: Api, field: str, value: object, code: str) -> None:
+    _, h = await user(api)
+    r = await api.http.put("/v1/me/profile", json={field: value}, headers=h)
+    assert r.status_code == 422
+    errors = r.json()["errors"]
+    assert errors[0]["field"] == field
+    assert errors[0]["code"].startswith(code.split("_")[0])
+    assert f'"{value}"' not in r.text  # o valor enviado não volta
+
+
+async def test_perfil_recusa_campos_extras(api: Api) -> None:
+    _, h = await user(api)
+    r = await api.http.put("/v1/me/profile", json={**PROFILE, "user_id": str(uuid.uuid4())}, headers=h)
+    assert r.status_code == 422
+
+
+async def test_um_usuario_nao_ve_o_perfil_do_outro(api: Api) -> None:
+    _, ha = await user(api)
+    _, hb = await user(api)
+    await api.http.put("/v1/me/profile", json=PROFILE, headers=ha)
+    assert (await api.http.get("/v1/me/profile", headers=hb)).json()["height_cm"] is None
+
+
+# --- sessões ---
+
+
+async def test_lista_as_sessoes_ativas_e_marca_a_atual(api: Api) -> None:
+    email, h = await user(api)
+    other = await api.login_ok(email)
+    r = await api.http.get("/v1/me/sessions", headers=h)
+    items = r.json()["sessions"]
+    assert len(items) == 2 and [i["current"] for i in items].count(True) == 1
+    assert all(i["device"] == "Chrome no Linux" for i in items)
+    assert CHROME_LINUX not in r.text and "ip" not in r.text
+    await api.http.post("/v1/auth/logout-all", headers=api.bearer(other))
+    assert (await api.http.get("/v1/me/sessions", headers=h)).status_code == 401
+
+
+async def test_encerrar_uma_sessao_derruba_so_ela(api: Api) -> None:
+    email, h = await user(api)
+    other_token = await api.login_ok(email)
+    sessions = (await api.http.get("/v1/me/sessions", headers=h)).json()["sessions"]
+    target = next(s for s in sessions if not s["current"])
+    assert (await api.http.delete(f"/v1/me/sessions/{target['id']}", headers=h)).status_code == 204
+    assert (await api.http.get("/v1/me", headers=api.bearer(other_token))).status_code == 401
+    assert (await api.http.get("/v1/me", headers=h)).status_code == 200
+    again = await api.http.delete(f"/v1/me/sessions/{target['id']}", headers=h)
+    assert again.status_code == 404
+    left = (await api.http.get("/v1/me/sessions", headers=h)).json()["sessions"]
+    assert [x["id"] for x in left] == [next(s["id"] for s in sessions if s["current"])]
+    audit = (await api.http.get("/v1/me/audit", headers=h)).json()["items"]
+    assert any(e["action"] == "session_ended" for e in audit)
+
+
+async def test_nao_encerra_sessao_de_outra_pessoa(api: Api) -> None:
+    _, ha = await user(api)
+    _, hb = await user(api)
+    b_session = (await api.http.get("/v1/me/sessions", headers=hb)).json()["sessions"][0]["id"]
+    assert (await api.http.delete(f"/v1/me/sessions/{b_session}", headers=ha)).status_code == 404
+    assert (await api.http.get("/v1/me", headers=hb)).status_code == 200
+    assert (await api.http.delete("/v1/me/sessions/nao-e-uuid", headers=ha)).status_code == 422
+
+
+# --- auditoria ---
+
+
+async def test_auditoria_pagina_do_mais_novo_ao_mais_antigo_sem_ip(api: Api) -> None:
+    email, h = await user(api)
+    for _ in range(3):
+        await api.login_ok(email)
+    first = (await api.http.get("/v1/me/audit?limit=2", headers=h)).json()
+    assert len(first["items"]) == 2 and first["next_before"] == first["items"][-1]["id"]
+    ids = [e["id"] for e in first["items"]]
+    assert ids == sorted(ids, reverse=True)
+    rest = (await api.http.get(f"/v1/me/audit?limit=100&before={first['next_before']}", headers=h)).json()
+    all_actions = [e["action"] for e in first["items"] + rest["items"]]
+    assert rest["next_before"] is None
+    assert all_actions[-1] == "register" and all_actions.count("login") == 4
+    assert "ip_hash" not in str(rest) and all(e["detail"] is None for e in rest["items"] if e["action"] == "login")
+    assert (await api.http.get("/v1/me/audit?limit=0", headers=h)).status_code == 422
+    assert (await api.http.get("/v1/me/audit?limit=101", headers=h)).status_code == 422
+
+
+async def test_auditoria_nao_mostra_eventos_de_outro_usuario(api: Api) -> None:
+    _, ha = await user(api)
+    email_b, _ = await user(api)
+    uid_b = await api.user_id(email_b)
+    mine = (await api.http.get("/v1/me/audit?limit=100", headers=ha)).json()["items"]
+    rows_b = await api.admin_exec("SELECT id FROM audit_logs WHERE user_id = :u", uid_b, u=uid_b)
+    assert not {e["id"] for e in mine} & {r.id for r in rows_b}  # type: ignore[attr-defined]
+
+
+async def test_eventos_de_conta_inexistente_nao_aparecem_para_ninguem(api: Api) -> None:
+    _, h = await user(api)
+    await api.login("ninguem-aqui@example.com")
+    items = (await api.http.get("/v1/me/audit?limit=100", headers=h)).json()["items"]
+    assert all(e["actor"] != "anonymous" for e in items)

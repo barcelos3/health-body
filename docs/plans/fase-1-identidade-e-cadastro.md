@@ -106,8 +106,9 @@ Ordem de dependência: 0 e 1 em paralelo; 2 depende de 1; 3 a 7 dependem de 2; 8
 | 3 · Cadastro e verificação de e-mail | Feito (PR #15) |
 | 4 · Login, sessão e limites | Feito (PR #17) |
 | 5 · MFA TOTP e códigos de recuperação | Feito (PR #18) |
-| 6 · Recuperação de senha | Em revisão |
-| 7 a 10 | A fazer |
+| 6 · Recuperação de senha | Feito (PR #19) |
+| 7 · Consentimentos, perfil de saúde, sessões e auditoria | Em revisão. Sem idade mínima no cadastro: decisão pendente da revisão jurídica |
+| 8 a 10 | A fazer |
 
 ## 8. Fora do escopo
 

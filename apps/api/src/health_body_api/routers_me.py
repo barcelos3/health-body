@@ -1,23 +1,56 @@
-"""Dados da própria conta (o restante do perfil entra no PR 7)."""
+"""Dados da própria conta: conta, consentimentos, perfil de saúde, sessões e trilha de auditoria.
 
+Todas as rotas exigem `Authorization: Bearer` (sem cookie, então sem risco de CSRF) e respondem `no-store`.
+A RLS garante que cada consulta só enxerga as linhas do usuário autenticado.
+"""
+
+import uuid
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
+from zoneinfo import ZoneInfo, available_timezones
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.exceptions import HTTPException
 
-from health_body_api.deps import Authed, get_authed
-from health_body_api.schemas import MeOut
-
-router = APIRouter(prefix="/v1", tags=["me"])
+from health_body_api import audit, consent, sessions
+from health_body_api.config import Settings, get_settings
+from health_body_api.deps import Authed, get_authed, get_cipher
+from health_body_api.errors import problem
+from health_body_api.schemas import (
+    AuditEntry,
+    AuditOut,
+    ConsentIn,
+    ConsentRecord,
+    ConsentsOut,
+    ConsentState,
+    MeOut,
+    ProfileIn,
+    ProfileOut,
+    SessionOut,
+    SessionsOut,
+)
+from health_body_api.security.crypto import ColumnCipher, CryptoError
+from health_body_api.security.net import ip_hash
 
 
 def _no_store(response: Response) -> None:
     response.headers["Cache-Control"] = "no-store"
 
 
-@router.get("/me", response_model=MeOut, dependencies=[Depends(_no_store)])
-async def me(auth: Annotated[Authed, Depends(get_authed)]) -> MeOut:
+router = APIRouter(prefix="/v1/me", tags=["me"], dependencies=[Depends(_no_store)])
+
+AuthedDep = Annotated[Authed, Depends(get_authed)]
+SettingsDep = Annotated[Settings, Depends(get_settings)]
+CipherDep = Annotated[ColumnCipher, Depends(get_cipher)]
+
+_TIMEZONES = frozenset(available_timezones())
+_OLDEST_BIRTH = date(1900, 1, 1)
+
+
+@router.get("", response_model=MeOut)
+async def me(auth: AuthedDep) -> MeOut:
     row = (
         await auth.db.execute(text("SELECT id, email, email_verified_at, mfa_enabled_at FROM users"))
     ).first()  # a RLS deixa só a linha do próprio usuário
@@ -29,3 +62,257 @@ async def me(auth: Annotated[Authed, Depends(get_authed)]) -> MeOut:
         email_verified=row.email_verified_at is not None,
         mfa_enabled=row.mfa_enabled_at is not None,
     )
+
+
+# --- consentimentos ---
+
+
+async def _consents(s: AsyncSession, settings: Settings) -> ConsentsOut:
+    rows = (
+        await s.execute(text("SELECT type, version, granted_at, revoked_at FROM consents ORDER BY granted_at, id"))
+    ).all()
+    history = [
+        ConsentRecord(type=r.type, version=r.version, granted_at=r.granted_at, revoked_at=r.revoked_at) for r in rows
+    ]
+    states: list[ConsentState] = []
+    for kind, current in consent.CURRENT_VERSIONS.items():
+        mine = [r for r in history if r.type == kind]
+        active = next((r for r in mine if r.revoked_at is None), None)
+        latest = active or (mine[-1] if mine else None)
+        states.append(
+            ConsentState(
+                type=kind,  # type: ignore[arg-type]
+                current_version=current,
+                active=active is not None,
+                version=latest.version if latest else None,
+                granted_at=latest.granted_at if latest else None,
+                revoked_at=latest.revoked_at if latest else None,
+                needs_reaccept=active is None or active.version != current,
+                revocable=kind in consent.REVOCABLE,
+            )
+        )
+    health = next(st for st in states if st.type == "health_data")
+    retained = (
+        health.revoked_at + timedelta(days=settings.health_data_retention_days)
+        if not health.active and health.revoked_at is not None
+        else None
+    )
+    return ConsentsOut(consents=states, history=history, health_data_retained_until=retained)
+
+
+@router.get("/consents", response_model=ConsentsOut)
+async def list_consents(auth: AuthedDep, settings: SettingsDep) -> ConsentsOut:
+    return await _consents(auth.db, settings)
+
+
+@router.post("/consents", response_model=ConsentsOut)
+async def grant_consent(
+    body: ConsentIn, auth: AuthedDep, settings: SettingsDep, request: Request
+) -> ConsentsOut | Response:
+    """Aceita (ou reaceita numa versão nova) um consentimento. Repetir o aceite da versão vigente não muda nada."""
+    if body.version != consent.CURRENT_VERSIONS[body.type]:
+        return problem(
+            409, "O texto de consentimento mudou. Recarregue a página e leia de novo.", code="consent_version_outdated"
+        )
+    if (required := consent.DEPENDS_ON.get(body.type)) and not await consent.has_active(auth.db, required):
+        return problem(409, "Aceite antes o uso dos dados de saúde.", code="consent_required", requires=required)
+    s = auth.db
+    # Ativo numa versão antiga: encerra aquele registro e grava o da versão nova (o histórico fica).
+    await s.execute(
+        text("UPDATE consents SET revoked_at = now() WHERE type = :t AND revoked_at IS NULL AND version <> :v"),
+        {"t": body.type, "v": body.version},
+    )
+    inserted = (
+        await s.execute(
+            text(
+                "INSERT INTO consents (user_id, type, version, ip_hash) VALUES (:u, :t, :v, :ip) "
+                "ON CONFLICT (user_id, type) WHERE revoked_at IS NULL DO NOTHING RETURNING id"
+            ),
+            {"u": auth.user_id, "t": body.type, "v": body.version, "ip": ip_hash(request, settings)},
+        )
+    ).first()
+    if inserted is not None:
+        await audit.record(
+            s,
+            action="consent_granted",
+            user_id=auth.user_id,
+            resource=f"{body.type}@{body.version}",
+            ip_hash=ip_hash(request, settings),
+        )
+    return await _consents(s, settings)
+
+
+@router.delete("/consents/{kind}", response_model=ConsentsOut)
+async def revoke_consent(kind: str, auth: AuthedDep, settings: SettingsDep, request: Request) -> ConsentsOut | Response:
+    """Revoga um consentimento (e os que dependem dele). Revogar de novo não muda nada."""
+    if kind == "terms":
+        return problem(409, "Para deixar de aceitar os termos, exclua a conta.", code="terms_not_revocable")
+    if kind not in consent.REVOCABLE:
+        return problem(404, "Consentimento desconhecido.")
+    kinds = [kind, *(k for k, dep in consent.DEPENDS_ON.items() if dep == kind)]
+    revoked = (
+        await auth.db.execute(
+            text(
+                "UPDATE consents SET revoked_at = now() WHERE type = ANY(:k) AND revoked_at IS NULL "
+                "RETURNING type, version"
+            ),
+            {"k": kinds},
+        )
+    ).all()
+    for row in revoked:
+        await audit.record(
+            auth.db,
+            action="consent_revoked",
+            user_id=auth.user_id,
+            resource=f"{row.type}@{row.version}",
+            ip_hash=ip_hash(request, settings),
+        )
+    return await _consents(auth.db, settings)
+
+
+# --- perfil de saúde ---
+
+
+async def _profile(s: AsyncSession, cipher: ColumnCipher, user_id: uuid.UUID) -> ProfileOut:
+    row = (
+        await s.execute(text("SELECT birth_date_enc, sex_at_birth, height_cm, weight_kg, timezone FROM profiles"))
+    ).first()
+    if row is None:
+        return ProfileOut(
+            birth_date=None, sex_at_birth=None, height_cm=None, weight_kg=None, timezone="America/Sao_Paulo"
+        )
+    birth: date | None = None
+    if row.birth_date_enc is not None:
+        try:
+            birth = date.fromisoformat(cipher.decrypt(bytes(row.birth_date_enc), user_id).decode())
+        except (CryptoError, ValueError):
+            raise HTTPException(500, "Erro interno") from None
+    return ProfileOut(
+        birth_date=birth,
+        sex_at_birth=row.sex_at_birth,
+        height_cm=row.height_cm,
+        weight_kg=row.weight_kg,
+        timezone=row.timezone,
+    )
+
+
+@router.get("/profile", response_model=ProfileOut)
+async def get_profile(auth: AuthedDep, cipher: CipherDep) -> ProfileOut:
+    """Sempre disponível, inclusive com o consentimento revogado (o titular pode ver os próprios dados)."""
+    return await _profile(auth.db, cipher, auth.user_id)
+
+
+@router.put("/profile", response_model=ProfileOut)
+async def put_profile(
+    body: ProfileIn, auth: AuthedDep, cipher: CipherDep, settings: SettingsDep, request: Request
+) -> ProfileOut | Response:
+    """Grava o perfil inteiro. Exige o consentimento de dados de saúde ativo. A data de nascimento vai cifrada."""
+    if not await consent.has_active(auth.db, "health_data"):
+        return problem(403, "Aceite o uso dos dados de saúde para preencher o perfil.", code="consent_required")
+    errors = []
+    valid_tz = body.timezone in _TIMEZONES
+    if not valid_tz:
+        errors.append({"field": "timezone", "code": "invalid_timezone"})
+    # "Hoje" no fuso da pessoa: quem está à frente do UTC pode nascer "amanhã" para o servidor.
+    today = datetime.now(ZoneInfo(body.timezone) if valid_tz else UTC).date()
+    if body.birth_date is not None and not (_OLDEST_BIRTH <= body.birth_date <= today):
+        errors.append({"field": "birth_date", "code": "out_of_range"})
+    if errors:
+        return problem(422, "Dados inválidos", errors=errors)
+    birth_enc = (
+        cipher.encrypt(body.birth_date.isoformat().encode(), auth.user_id) if body.birth_date is not None else None
+    )
+    await auth.db.execute(
+        text(
+            "INSERT INTO profiles (user_id, birth_date_enc, sex_at_birth, height_cm, weight_kg, timezone) "
+            "VALUES (:u, :b, :s, :h, :w, :tz) ON CONFLICT (user_id) DO UPDATE SET "
+            "birth_date_enc = EXCLUDED.birth_date_enc, sex_at_birth = EXCLUDED.sex_at_birth, "
+            "height_cm = EXCLUDED.height_cm, weight_kg = EXCLUDED.weight_kg, timezone = EXCLUDED.timezone, "
+            "updated_at = now()"
+        ),
+        {
+            "u": auth.user_id,
+            "b": birth_enc,
+            "s": body.sex_at_birth,
+            "h": body.height_cm,
+            "w": body.weight_kg,
+            "tz": body.timezone,
+        },
+    )
+    await audit.record(auth.db, action="profile_updated", user_id=auth.user_id, ip_hash=ip_hash(request, settings))
+    return await _profile(auth.db, cipher, auth.user_id)
+
+
+# --- sessões ---
+
+
+@router.get("/sessions", response_model=SessionsOut)
+async def list_sessions(auth: AuthedDep) -> SessionsOut:
+    rows = (
+        await auth.db.execute(
+            text(
+                "SELECT id, device_label, created_at, last_used_at FROM sessions "
+                "WHERE revoked_at IS NULL AND expires_at > now() ORDER BY last_used_at DESC, id"
+            )
+        )
+    ).all()
+    return SessionsOut(
+        sessions=[
+            SessionOut(
+                id=r.id,
+                device=r.device_label,
+                created_at=r.created_at,
+                last_used_at=r.last_used_at,
+                current=r.id == auth.session_id,
+            )
+            for r in rows
+        ]
+    )
+
+
+@router.delete("/sessions/{session_id}", status_code=204)
+async def end_session(session_id: uuid.UUID, auth: AuthedDep, settings: SettingsDep, request: Request) -> Response:
+    """Encerra uma sessão (por exemplo, a de um aparelho perdido). A de outra pessoa não existe para a RLS: 404."""
+    if not await sessions.is_active(auth.db, session_id):
+        return problem(404, "Sessão não encontrada.")
+    await sessions.revoke_session(auth.db, session_id, reason="ended_by_user")
+    await audit.record(
+        auth.db,
+        action="session_ended",
+        user_id=auth.user_id,
+        resource=str(session_id),
+        ip_hash=ip_hash(request, settings),
+    )
+    return Response(status_code=204)
+
+
+# --- auditoria ---
+
+
+@router.get("/audit", response_model=AuditOut)
+async def list_audit(
+    auth: AuthedDep,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    before: Annotated[int | None, Query(ge=1)] = None,
+) -> AuditOut:
+    """Eventos da conta, do mais recente para o mais antigo. Sem IP nem detalhes internos."""
+    rows = (
+        await auth.db.execute(
+            text(
+                "SELECT id, action, actor, at, resource FROM audit_logs "
+                "WHERE CAST(:before AS bigint) IS NULL OR id < CAST(:before AS bigint) ORDER BY id DESC LIMIT :n"
+            ),
+            {"before": before, "n": limit + 1},
+        )
+    ).all()
+    items = [
+        AuditEntry(
+            id=r.id,
+            action=r.action,
+            actor=r.actor,
+            at=r.at,
+            detail=r.resource if r.action.startswith("consent_") else None,
+        )
+        for r in rows[:limit]
+    ]
+    return AuditOut(items=items, next_before=items[-1].id if len(rows) > limit else None)
