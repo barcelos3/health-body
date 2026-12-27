@@ -1,0 +1,336 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { Card } from "@/components/account/account-shell";
+import { ConsentLink, consentVersion, type ConsentKind } from "@/components/consent/consent-text";
+import { Alert, Button } from "@/components/ui/controls";
+import { Icon } from "@/components/ui/icon";
+import { getAudit, getConsents, grantConsent, revokeConsent, type AuditItem, type Consents, type ConsentType } from "@/lib/api/account";
+import { genericMessage } from "@/lib/api/problems";
+import { formatDate, formatDayTime } from "@/lib/format";
+
+type Status = { tone: "success" | "error"; text: string } | null;
+
+const LABELS: Record<ConsentType, { title: string; purpose: string }> = {
+  terms: { title: "Termos de uso", purpose: "" },
+  health_data: { title: "Dados de saúde", purpose: "Guardar e analisar seus exames" },
+  ai_processing: { title: "Inteligência artificial", purpose: "Explicações geradas por IA" },
+};
+
+/** Nome de cada evento da auditoria na tela. Eventos sem nome aqui aparecem como "Outro evento de segurança". */
+export const AUDIT_LABELS: Record<string, string> = {
+  register: "Cadastro e consentimentos",
+  email_verified: "E-mail confirmado",
+  verification_resent: "Novo link de confirmação enviado",
+  login: "Login",
+  login_mfa_recovery: "Login com código de recuperação",
+  login_failed: "Tentativa de login com senha errada",
+  logout: "Saída da conta",
+  logout_all: "Saída de todos os dispositivos",
+  session_ended: "Sessão encerrada",
+  sessions_ended_others: "Saída dos outros dispositivos",
+  password_reset_requested: "Pedido de nova senha",
+  password_reset: "Senha redefinida pelo e-mail",
+  password_changed: "Senha alterada",
+  mfa_enroll_started: "Início da ativação da verificação em duas etapas",
+  mfa_enabled: "Verificação em duas etapas ativada",
+  mfa_disabled: "Verificação em duas etapas desativada",
+  mfa_failed: "Código de verificação incorreto",
+  mfa_recovery_regenerated: "Novos códigos de recuperação",
+  consent_granted: "Consentimento aceito",
+  consent_revoked: "Consentimento revogado",
+  profile_updated: "Perfil de saúde atualizado",
+  display_name_changed: "Nome alterado",
+};
+
+function auditLabel(item: AuditItem): string {
+  const base = AUDIT_LABELS[item.action] ?? "Outro evento de segurança";
+  if (item.detail) {
+    const kind = item.detail.split("@")[0] as ConsentType;
+    if (LABELS[kind]) return `${base} · ${LABELS[kind].title}`;
+  }
+  return item.device ? `${base} · ${item.device}` : base;
+}
+
+/** Diálogo de revogação (Penpot: Revogar consentimento). Dados de saúde mostram os efeitos e o prazo de 30 dias. */
+function RevokeDialog({
+  kind,
+  onCancel,
+  onConfirm,
+  busy,
+}: {
+  kind: ConsentType | null;
+  onCancel: () => void;
+  onConfirm: () => void;
+  busy: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (kind && !ref.current?.open) ref.current?.showModal();
+    if (!kind && ref.current?.open) ref.current.close();
+  }, [kind]);
+  const health = kind === "health_data";
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="revogar-titulo"
+      onCancel={onCancel}
+      className="m-auto w-[min(480px,calc(100vw-2rem))] rounded-2xl bg-surface p-6 text-fg shadow-xl backdrop:bg-[var(--hb-color-ink-950)]/60"
+    >
+      {kind && (
+        <div className="flex flex-col gap-4">
+          <span className="grid size-12 place-items-center rounded-xl bg-critical-bg text-critical-fg">
+            <Icon name="octagon-alert" size={24} />
+          </span>
+          <h2 id="revogar-titulo" className="text-xl font-bold">
+            Revogar o consentimento de {health ? "dados de saúde" : "inteligência artificial"}?
+          </h2>
+          <ul className="flex flex-col gap-2 text-sm text-fg-secondary">
+            {health ? (
+              <>
+                <li className="flex gap-2">
+                  <Icon name="circle-x" size={16} className="mt-0.5 text-critical-fg" />
+                  Você não poderá enviar nem analisar novos exames, e o consentimento de IA também será revogado.
+                </li>
+                <li className="flex gap-2">
+                  <Icon name="info" size={16} className="mt-0.5" />
+                  Seus dados ficam guardados por 30 dias. Se você aceitar de novo nesse prazo, tudo volta.
+                </li>
+                <li className="flex gap-2">
+                  <Icon name="trash-2" size={16} className="mt-0.5" />
+                  Depois de 30 dias, exames e resultados são excluídos para sempre.
+                </li>
+              </>
+            ) : (
+              <li className="flex gap-2">
+                <Icon name="info" size={16} className="mt-0.5" />
+                As explicações geradas por IA deixam de ser criadas. Seus exames e resultados continuam disponíveis.
+              </li>
+            )}
+          </ul>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="outline" onClick={onCancel}>
+              Cancelar
+            </Button>
+            <Button variant="danger-solid" onClick={onConfirm} loading={busy}>
+              {health ? "Revogar e manter por 30 dias" : "Revogar"}
+            </Button>
+          </div>
+          {health && (
+            <p className="text-center text-xs text-fg-muted">
+              “Excluir tudo agora” chega com a exclusão de conta, na próxima etapa do app.
+            </p>
+          )}
+        </div>
+      )}
+    </dialog>
+  );
+}
+
+function ConsentsCard({ onChange }: { onChange: () => void }) {
+  const [consents, setConsents] = useState<Consents | null>(null);
+  const [status, setStatus] = useState<Status>(null);
+  const [revoking, setRevoking] = useState<ConsentType | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    getConsents().then((r) => (r.ok ? setConsents(r.data) : setStatus({ tone: "error", text: genericMessage(r.problem) })));
+  }, []);
+
+  async function accept(kind: ConsentType) {
+    setBusy(kind);
+    const r = await grantConsent(kind, consentVersion(kind as ConsentKind));
+    setBusy(null);
+    if (r.ok) {
+      setConsents(r.data);
+      onChange();
+      return setStatus({ tone: "success", text: `Consentimento de ${LABELS[kind].title.toLowerCase()} aceito.` });
+    }
+    setStatus({
+      tone: "error",
+      text: r.problem.code === "consent_required" ? "Aceite antes o uso dos dados de saúde." : genericMessage(r.problem),
+    });
+  }
+
+  async function confirmRevoke() {
+    if (!revoking) return;
+    setBusy("revoke");
+    const r = await revokeConsent(revoking);
+    setBusy(null);
+    const kind = revoking;
+    setRevoking(null);
+    if (r.ok) {
+      setConsents(r.data);
+      onChange();
+      return setStatus({ tone: "success", text: `Consentimento de ${LABELS[kind].title.toLowerCase()} revogado.` });
+    }
+    setStatus({ tone: "error", text: genericMessage(r.problem) });
+  }
+
+  return (
+    <Card title="Consentimentos" description="Você escolhe o que o Health Body pode fazer com seus dados. Pode mudar quando quiser.">
+      {status && <Alert tone={status.tone}>{status.text}</Alert>}
+      {!consents ? (
+        <p role="status" className="text-sm text-fg-secondary">
+          Carregando…
+        </p>
+      ) : (
+        <ul className="flex flex-col border-t border-line">
+          {consents.consents.map((c) => {
+            const label = LABELS[c.type];
+            const when = c.granted_at ? formatDate(c.granted_at) : null;
+            const line = c.active
+              ? c.type === "terms"
+                ? `Aceito em ${when} · versão ${c.version}`
+                : `${label.purpose} · aceito em ${when}`
+              : c.revoked_at
+                ? `${label.purpose} · revogado em ${formatDate(c.revoked_at)}`
+                : `${label.purpose} · ainda não aceito`;
+            return (
+              <li
+                key={c.type}
+                className="flex flex-col gap-3 border-b border-line py-4 last:border-b-0 sm:flex-row sm:items-center"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-fg">{label.title}</p>
+                  <p className="text-xs text-fg-secondary">{line}</p>
+                  {c.active && c.needs_reaccept && (
+                    <p className="mt-1 text-xs font-medium text-attention-fg">Há uma versão nova deste texto. Leia e aceite de novo.</p>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-sm">
+                    <ConsentLink kind={c.type as ConsentKind}>Ler</ConsentLink>
+                  </span>
+                  {c.active && c.needs_reaccept && (
+                    <Button variant="solid" onClick={() => accept(c.type)} loading={busy === c.type}>
+                      Aceitar versão nova
+                    </Button>
+                  )}
+                  {c.active && c.revocable && (
+                    <Button variant="outline" onClick={() => (setRevoking(c.type), setStatus(null))}>
+                      Revogar
+                    </Button>
+                  )}
+                  {!c.active && (
+                    <Button variant="solid" onClick={() => accept(c.type)} loading={busy === c.type}>
+                      Aceitar
+                    </Button>
+                  )}
+                  <span
+                    className={`inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold ${
+                      c.active ? "bg-normal-bg text-normal-fg" : "bg-subtle text-fg-secondary"
+                    }`}
+                  >
+                    <Icon name={c.active ? "circle-check" : "circle-x"} size={14} />
+                    {c.active ? "Ativo" : "Inativo"}
+                  </span>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {consents?.health_data_retained_until ? (
+        <Alert tone="error">
+          O consentimento de dados de saúde está revogado. Seus dados ficam guardados até{" "}
+          {formatDate(consents.health_data_retained_until)} e depois são excluídos, a menos que você aceite de novo.
+        </Alert>
+      ) : (
+        <p className="flex gap-2 rounded-md bg-subtle px-3.5 py-3 text-xs text-fg-secondary">
+          <Icon name="info" size={16} />
+          Se você revogar o consentimento de dados de saúde, não será possível enviar nem analisar exames. Seus dados ficam
+          guardados por 30 dias e depois são excluídos, a menos que você volte a aceitar.
+        </p>
+      )}
+      <RevokeDialog kind={revoking} busy={busy === "revoke"} onCancel={() => setRevoking(null)} onConfirm={confirmRevoke} />
+    </Card>
+  );
+}
+
+function YourDataCard() {
+  return (
+    <Card title="Seus dados" description="Você tem direito a uma cópia e à exclusão dos seus dados (LGPD).">
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" disabled>
+          <Icon name="file-json" size={16} />
+          Exportar meus dados (JSON)
+        </Button>
+        <Button variant="outline" disabled>
+          <Icon name="download" size={16} />
+          Exportar relatório (PDF)
+        </Button>
+        <Button variant="danger" disabled>
+          <Icon name="trash-2" size={16} />
+          Excluir conta e dados
+        </Button>
+      </div>
+      <p className="text-xs text-fg-muted">
+        Exportação e exclusão chegam numa próxima etapa do app.
+      </p>
+    </Card>
+  );
+}
+
+function ActivityCard() {
+  const [items, setItems] = useState<AuditItem[] | null>(null);
+  const [next, setNext] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async (before?: number) => {
+    setBusy(true);
+    const r = await getAudit(before);
+    setBusy(false);
+    if (!r.ok) return setError(genericMessage(r.problem));
+    setItems((old) => (before ? [...(old ?? []), ...r.data.items] : r.data.items));
+    setNext(r.data.next_before ?? null);
+  }, []);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial da lista
+    load();
+  }, [load]);
+
+  return (
+    <Card title="Atividade da conta" description="Os últimos eventos de segurança. Se algum não for seu, troque a senha.">
+      {error && <Alert tone="error">{error}</Alert>}
+      {!items ? (
+        <p role="status" className="text-sm text-fg-secondary">
+          Carregando…
+        </p>
+      ) : (
+        <ol className="flex flex-col border-t border-line">
+          {items.map((e) => (
+            <li key={e.id} className="flex items-center justify-between gap-3 border-b border-line py-3 last:border-b-0">
+              <span className="text-sm text-fg">{auditLabel(e)}</span>
+              <time dateTime={e.at} className="shrink-0 text-xs text-fg-secondary">
+                {formatDayTime(e.at)}
+              </time>
+            </li>
+          ))}
+        </ol>
+      )}
+      {next && (
+        <div>
+          <Button variant="outline" onClick={() => load(next)} loading={busy}>
+            Ver mais
+          </Button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+export function PrivacyPage() {
+  // Mudou um consentimento: a atividade é carregada de novo (a revogação aparece na hora).
+  const [version, setVersion] = useState(0);
+  return (
+    <>
+      <ConsentsCard onChange={() => setVersion((v) => v + 1)} />
+      <YourDataCard />
+      <ActivityCard key={version} />
+    </>
+  );
+}

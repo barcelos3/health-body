@@ -11,7 +11,7 @@ export type RegisterBody = Schemas["RegisterIn"];
 export type Me = Schemas["MeOut"];
 export type LoginResult = Schemas["LoginOut"];
 
-async function call<T>(request: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<Result<T>> {
+export async function call<T>(request: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<Result<T>> {
   try {
     const { data, error, response } = await request;
     if (response.ok) return { ok: true, data: data as T };

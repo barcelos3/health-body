@@ -2,7 +2,7 @@
 
 Interface do Health Body (Next.js 16, App Router, React 19, TypeScript estrito, Tailwind CSS v4).
 
-**Status:** Fase 1. Telas de entrada prontas (PR 9a): cadastro, confirmação de e-mail, login com MFA e código de recuperação, recuperação de senha. Perfil, privacidade e segurança entram no PR 9b.
+**Status:** Fase 1. Telas de entrada (PR 9a) e da conta (PR 9b) prontas: cadastro, confirmação de e-mail, login com MFA, recuperação de senha, Perfil de saúde, Segurança e Privacidade.
 
 | Comando | O que faz |
 |---|---|
@@ -38,6 +38,22 @@ Iguais ao Penpot (arquivo "Health Body - Design System e Telas", páginas Telas 
 - **Código do MFA:** um único campo real com `autocomplete="one-time-code"` (aceita colar e o preenchimento do sistema), desenhado como seis caixas; envia sozinho ao completar 6 dígitos.
 - **Consentimentos:** o cadastro mostra os textos de `src/content/consent.json`, exportado do catálogo pela API (`make contracts`), e envia a versão do texto mostrado. O texto completo abre num `<dialog>` nativo.
 - **Diferenças decididas em relação ao Penpot antigo, já corrigidas nele:** sem "Confiar neste dispositivo por 30 dias" (a API não tem e enfraqueceria o segundo fator); código de recuperação no formato real `xxxx-xxxx-xxxx`; aceite só dos Termos de uso, porque a Política de privacidade ainda não existe (pendência jurídica, documento 05).
+
+## Telas da conta
+
+| Rota | Telas do Penpot |
+|---|---|
+| `/perfil` | Perfil de saúde (dados de saúde e conta) |
+| `/perfil/seguranca` | Segurança (senha, verificação em duas etapas, dispositivos conectados) |
+| `/perfil/privacidade` | Privacidade e Revogar consentimento (consentimentos, seus dados, atividade da conta) |
+| `/verificacao-em-duas-etapas` | MFA ativar e MFA códigos de recuperação; `?modo=novos-codigos` gera códigos novos |
+
+- **Moldura** (`src/components/account/account-shell.tsx`): barra lateral no desktop e topo com voltar e abas segmentadas no celular. Sem sessão, vai para o login; se a sessão acabar (em outra aba, por exemplo), também. Itens do menu que ainda não existem (Exames, Documentos, Tendências, Insights) aparecem como "em breve", sem link. A busca e o sino do topo do Penpot ficam para quando existirem.
+- **Perfil:** data de nascimento, sexo biológico (controle segmentado com rádios), fuso (lista IANA do navegador), altura e peso (aceita vírgula). Com o consentimento de dados de saúde revogado, salvar explica e leva à Privacidade. O nome de exibição se muda aqui; o e-mail é só leitura.
+- **Segurança:** trocar a senha pede a atual e mostra o medidor (as outras sessões saem; esta continua). MFA ativo mostra a data de ativação e os códigos restantes; desativar pede a senha e um código do app ou de recuperação. Sessões com o rótulo do aparelho e o último acesso; encerrar uma ou todas as outras.
+- **Privacidade:** consentimentos com "Ler", "Revogar" (com o diálogo do Penpot: efeitos e prazo de 30 dias) e "Aceitar" na versão vigente; termos não se revogam aqui. Com dados de saúde revogados, a data até quando os dados ficam guardados. Exportar e excluir conta aparecem desativados até a Fase 6. A atividade da conta mostra os eventos da auditoria em pt-BR, com o aparelho nos logins, e é recarregada quando um consentimento muda.
+- **Ativar MFA:** QR code gerado no navegador (`qrcode`, SVG como imagem `data:`, permitido pela CSP), chave em grupos de 4 com botão de copiar, código de 6 dígitos; depois, os 10 códigos com copiar, baixar `.txt` e a confirmação "Guardei" antes de concluir.
+- **Sem desenho no Penpot ainda:** os formulários de "Alterar senha" e de "Desativar" a verificação em duas etapas, que abrem dentro do próprio cartão. Usam os mesmos componentes; o desenho entra no Penpot no próximo passo.
 
 ## API: proxy `/api`
 
