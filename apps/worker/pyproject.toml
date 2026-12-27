@@ -3,6 +3,7 @@ name = "health-body-worker"
 version = "0.1.0"
 description = "Worker do Health Body (Celery): pipeline de leitura dos PDFs e geração de insights."
 readme = "README.md"
+license = "Apache-2.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "celery[redis]==5.7.0",
