@@ -1,6 +1,6 @@
 # Plano · Fase 3 · Extração dos exames
 
-- **Status:** proposto em 27/12/2026. D1 a D3 já decididas pelo Diego; D4 a D10 aguardam aprovação (seção 1).
+- **Status:** aprovado em 27/12/2026 (D1 a D3 decididas pelo Diego; recomendações D4 a D10 aceitas, seção 1)
 - **Base:** [06 · Planejamento](../06-planejamento-e-etapas.md) (tarefas 3.1 a 3.10), [04 · Pipeline de IA](../04-pipeline-de-ia.md), [03 · Modelo de dados](../03-modelo-de-dados.md), [05 · Segurança e privacidade](../05-seguranca-e-privacidade.md), [ADR 0002](../adr/0002-ia-hibrida-regras-decidem.md), [checklist ASVS V5](../security/asvs-5-arquivos.md) (pendência A1)
 - **Objetivo:** transformar cada PDF guardado em resultados estruturados confiáveis (analito, valor, unidade, faixa do laudo, data de coleta e página), com OCR quando o laudo for só imagem e revisão pela própria pessoa quando a confiança for baixa.
 - **Duração:** 3 semanas, em 13 PRs pequenos. Cada PR passa no CI e atualiza README, docs e CHANGELOG.
@@ -121,4 +121,4 @@ Ordem: 0, 1 e 2 em paralelo; 3 depende de 2; 4 depende de 3; 5 depende de 3; 6 d
 
 | PR | Estado |
 |---|---|
-| Plano | Proposto em 27/12/2026 |
+| Plano | Aprovado em 27/12/2026 (PR #40) |
