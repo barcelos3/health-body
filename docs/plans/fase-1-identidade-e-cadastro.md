@@ -40,6 +40,7 @@ Cadastro, login e recuperação de senha devolvem a mesma resposta e o mesmo tem
 - Papéis: `hb_migrator` (DDL, dono das tabelas), `hb_app` (sem `BYPASSRLS`, sem DDL). `audit_logs` só aceita `INSERT` e `SELECT` para `hb_app`.
 - **RLS**: cada transação da API executa `SET LOCAL app.user_id = '<uuid>'`. Políticas `USING` e `WITH CHECK` em `profiles`, `consents` e nas tabelas futuras. As operações anteriores à autenticação (cadastro, login) usam funções `SECURITY DEFINER` pequenas e revisadas, e não uma conexão sem RLS.
 - SQLAlchemy 2.1 assíncrono com `psycopg` 3; Alembic com migrações revisadas em PR.
+- Tokens de e-mail e de refresh carregam o id do usuário (`<user_id>.<segredo>`): a API fixa o usuário na transação e a busca pelo hash passa pela RLS. A única consulta por e-mail é `auth_lookup_user` (ver documento 03).
 - Tabelas novas, além das do documento 03: `sessions` (família de refresh), `refresh_tokens` (hash, `used_at`, `revoked_at`), `email_tokens` (verificação e recuperação: hash, finalidade, expiração, `used_at`), `mfa_recovery_codes` (hash, `used_at`). O documento 03 será atualizado no PR 2.
 
 ### 2.6 E-mail
@@ -101,7 +102,8 @@ Ordem de dependência: 0 e 1 em paralelo; 2 depende de 1; 3 a 7 dependem de 2; 8
 |---|---|
 | 0 · Telas que faltam no Penpot | A fazer |
 | 1 · Base da API (banco, Alembic, papéis, RLS, erros, logs, CI com PostgreSQL) | Feito (PR #12) |
-| 2 a 10 | A fazer |
+| 2 · Tabelas de identidade com RLS, privilégios mínimos e `auth_lookup_user` | Em revisão |
+| 3 a 10 | A fazer |
 
 ## 8. Fora do escopo
 

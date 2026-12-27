@@ -20,10 +20,25 @@ erDiagram
 
 ## Papéis do banco e RLS na prática
 
-- `hb_migrator` é dono das tabelas e roda as migrações (Alembic). `hb_app` é o papel da API e do worker: sem DDL, sem `BYPASSRLS`, sem superusuário. Por isso as políticas valem para a aplicação, e `FORCE ROW LEVEL SECURITY` vale até para o dono.
+- `hb_migrator` é dono das tabelas e roda as migrações (Alembic). `hb_app` é o papel da API e do worker: sem DDL, sem `BYPASSRLS`, sem superusuário. Por isso as políticas valem para a aplicação. As tabelas de usuário têm também `FORCE ROW LEVEL SECURITY`, que vale até para o dono. Só `users` e `audit_logs` ficam sem `FORCE`: o dono precisa operar nelas (a função de login e a anonimização na eliminação da conta); o `hb_app` continua sujeito às políticas.
 - A API abre uma transação por requisição e, com usuário autenticado, executa `set_config('app.user_id', '<uuid>', true)` (equivale a `SET LOCAL`: some no commit e nunca passa para outra requisição do pool). Sem usuário, as políticas não enxergam nenhuma linha.
 - Política padrão: `USING (user_id = app_current_user_id()) WITH CHECK (user_id = app_current_user_id())`. A função `app_current_user_id()` devolve `NULL` quando `app.user_id` não foi definido.
-- Tabelas de apoio da Fase 1, além das abaixo: `sessions`, `refresh_tokens`, `email_tokens` e `mfa_recovery_codes` (ver [plano da Fase 1](plans/fase-1-identidade-e-cadastro.md)).
+- **Antes do login** não existe usuário na transação. O cadastro define `app.user_id` com o id novo antes do `INSERT` (a política `WITH CHECK` confere). Tokens de e-mail e de refresh carregam o id do usuário (`<user_id>.<segredo>`), então a API fixa o usuário e a busca pelo hash do segredo passa pela RLS. A única consulta por e-mail é a função `auth_lookup_user(email)` (`SECURITY DEFINER`): devolve `id`, hash da senha, estado, verificação de e-mail e MFA ligado, e nada mais (nunca o segredo do MFA).
+- **Privilégios mínimos do `hb_app`:** `audit_logs` só `SELECT` e `INSERT`; `consents` só `INSERT`, `SELECT` e `UPDATE (revoked_at)`, sem `DELETE`; `users` sem `DELETE` (a conta só some no fluxo de eliminação, Fase 6).
+
+### Tabelas de identidade (Fase 1)
+
+| Tabela | Campos | Observações |
+|---|---|---|
+| `users` | `id`, `email` (minúsculo, sem espaços, único), `password_hash`, `email_verified_at`, `mfa_secret_enc`, `mfa_enabled_at`, `mfa_last_used_step`, `status` (`active`, `blocked`), `password_changed_at`, `created_at`, `updated_at` | `mfa_last_used_step` impede reutilizar um código TOTP |
+| `profiles` | `user_id`, `birth_date_enc`, `sex_at_birth` (`female`, `male`), `height_cm` (50 a 250), `weight_kg` (10 a 500), `timezone` | Data de nascimento criptografada |
+| `consents` | `id`, `user_id`, `type`, `version`, `granted_at`, `revoked_at`, `ip_hash` | Um consentimento ativo por tipo; histórico preservado |
+| `audit_logs` | `id`, `user_id` (sem chave estrangeira), `actor`, `action`, `resource`, `ip_hash`, `at` | Só acrescenta; aceita evento sem usuário |
+| `sessions` | `id`, `user_id`, `created_at`, `last_used_at`, `expires_at`, `revoked_at`, `revoked_reason`, `device_label`, `ip_hash` | `device_label` é curto ("Chrome no Linux"), nunca o User-Agent inteiro |
+| `refresh_tokens` | `id`, `session_id`, `user_id`, `token_hash`, `created_at`, `expires_at`, `used_at` | Só o SHA-256; reuso de um já usado revoga a sessão |
+| `email_tokens` | `id`, `user_id`, `purpose` (`verify_email`, `reset_password`), `token_hash`, `created_at`, `expires_at`, `used_at` | Uso único |
+| `mfa_recovery_codes` | `id`, `user_id`, `code_hash`, `created_at`, `used_at` | Uso único |
+
 
 ## Tabelas
 

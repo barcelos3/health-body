@@ -8,6 +8,7 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+from health_body_api import models  # noqa: F401  (registra as tabelas no metadata)
 from health_body_api.config import get_settings
 from health_body_api.db import Base
 
