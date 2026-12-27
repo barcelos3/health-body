@@ -9,10 +9,14 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:?defina no .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env}
       POSTGRES_DB: ${POSTGRES_DB:?defina no .env}
+      # Senhas dos papéis da aplicação, criados por infra/postgres/init/01-roles.sh
+      HB_MIGRATOR_PASSWORD: ${HB_MIGRATOR_PASSWORD:?defina no .env}
+      HB_APP_PASSWORD: ${HB_APP_PASSWORD:?defina no .env}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s

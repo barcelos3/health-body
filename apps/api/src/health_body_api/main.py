@@ -1,12 +1,19 @@
-"""Ponto de entrada da API. Na Fase 0 só expõe a verificação de saúde."""
+"""Ponto de entrada da API."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI
 from pydantic import BaseModel
+from starlette.exceptions import HTTPException
 
 from health_body_api import __version__
 from health_body_api.config import Settings, get_settings
+from health_body_api.db import Database
+from health_body_api.deps import get_database
+from health_body_api.errors import install_error_handlers
+from health_body_api.logging import configure_logging, request_context
 
 
 class Health(BaseModel):
@@ -15,10 +22,46 @@ class Health(BaseModel):
     environment: str
 
 
-app = FastAPI(title="Health Body API", version=__version__)
+class Ready(BaseModel):
+    status: Literal["ready"]
 
 
-@app.get("/health", tags=["infra"])
-def health(settings: Annotated[Settings, Depends(get_settings)]) -> Health:
-    """Responde se o processo está de pé. Não consulta banco nem filas."""
-    return Health(status="ok", version=__version__, environment=settings.environment)
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Monta a aplicação. Sem argumento, lê a configuração do ambiente."""
+    settings = settings or get_settings()
+    configure_logging(settings.log_level)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        url = settings.database_url
+        app.state.db = Database(url.get_secret_value()) if url else None
+        try:
+            yield
+        finally:
+            if app.state.db is not None:
+                await app.state.db.dispose()
+
+    app = FastAPI(title="Health Body API", version=__version__, lifespan=lifespan)
+    app.state.db = None
+    app.dependency_overrides[get_settings] = lambda: settings
+    app.middleware("http")(request_context)
+    install_error_handlers(app)
+
+    @app.get("/health", tags=["infra"])
+    def health(settings: Annotated[Settings, Depends(get_settings)]) -> Health:
+        """Responde se o processo está de pé. Não consulta banco nem filas."""
+        return Health(status="ok", version=__version__, environment=settings.environment)
+
+    @app.get("/ready", tags=["infra"])
+    async def ready(db: Annotated[Database, Depends(get_database)]) -> Ready:
+        """Responde se a API consegue falar com o banco."""
+        try:
+            await db.ping()
+        except Exception as exc:
+            raise HTTPException(503, "Banco de dados indisponível") from exc
+        return Ready(status="ready")
+
+    return app
+
+
+app = create_app()

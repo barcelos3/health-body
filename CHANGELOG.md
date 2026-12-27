@@ -5,6 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Base da API para a Fase 1 (PR 1): conexão assíncrona com o PostgreSQL (SQLAlchemy 2.1, psycopg 3), Alembic com a migração `0001` (função `app_current_user_id()` das políticas de RLS), papéis `hb_migrator` (DDL) e `hb_app` (sem DDL, sem `BYPASSRLS`) criados por `infra/postgres/init/01-roles.sh`, `GET /ready`, erros em `application/problem+json` sem eco do valor enviado, logs JSON sem dados pessoais com `X-Request-ID`, e testes de RLS contra o PostgreSQL real. `make db-init` e `make migrate`.
 - Licença Apache-2.0 (`LICENSE`, `NOTICE`) e campo de licença nos três apps.
 - Plano da Fase 1 (identidade e cadastro): `docs/plans/fase-1-identidade-e-cadastro.md`, com as decisões D1 a D4 tomadas, desenho de sessão, MFA, RLS e limites, 11 PRs e critérios de pronto.
 - Esqueleto dos três apps: `apps/web` (Next.js 16, React 19, Tailwind v4 com os tokens do design system, componente `StatusChip`, Vitest), `apps/api` (FastAPI com `GET /health`, ruff, mypy estrito, pytest) e `apps/worker` (Celery com Redis, tarefa `health_body.ping`).
