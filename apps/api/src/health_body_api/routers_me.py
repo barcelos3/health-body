@@ -5,16 +5,16 @@ A RLS garante que cada consulta só enxerga as linhas do usuário autenticado.
 """
 
 import uuid
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Annotated
-from zoneinfo import ZoneInfo, available_timezones
+from zoneinfo import available_timezones
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.exceptions import HTTPException
 
-from health_body_api import audit, consent, sessions
+from health_body_api import age, audit, consent, sessions
 from health_body_api.config import Settings, get_settings
 from health_body_api.deps import Authed, get_authed, get_cipher
 from health_body_api.errors import problem
@@ -46,7 +46,6 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 CipherDep = Annotated[ColumnCipher, Depends(get_cipher)]
 
 _TIMEZONES = frozenset(available_timezones())
-_OLDEST_BIRTH = date(1900, 1, 1)
 
 
 @router.get("", response_model=MeOut)
@@ -214,14 +213,12 @@ async def put_profile(
     if not valid_tz:
         errors.append({"field": "timezone", "code": "invalid_timezone"})
     # "Hoje" no fuso da pessoa: quem está à frente do UTC pode nascer "amanhã" para o servidor.
-    today = datetime.now(ZoneInfo(body.timezone) if valid_tz else UTC).date()
-    if body.birth_date is not None and not (_OLDEST_BIRTH <= body.birth_date <= today):
-        errors.append({"field": "birth_date", "code": "out_of_range"})
+    today = age.today_in(body.timezone if valid_tz else None)
+    if code := age.birth_date_error(body.birth_date, today, settings.min_age_years):
+        errors.append({"field": "birth_date", "code": code})
     if errors:
         return problem(422, "Dados inválidos", errors=errors)
-    birth_enc = (
-        cipher.encrypt(body.birth_date.isoformat().encode(), auth.user_id) if body.birth_date is not None else None
-    )
+    birth_enc = cipher.encrypt(body.birth_date.isoformat().encode(), auth.user_id)
     await auth.db.execute(
         text(
             "INSERT INTO profiles (user_id, birth_date_enc, sex_at_birth, height_cm, weight_kg, timezone) "

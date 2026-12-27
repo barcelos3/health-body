@@ -22,7 +22,8 @@ def register_body(email: str, **over: object) -> dict[str, object]:
         "password": PASSWORD,
         "accept_terms": True,
         "accept_health_data": True,
-        "terms_version": "2026-12",
+        "terms_version": "2026-12-27",
+        "birth_date": "1990-05-20",
         "health_data_version": "2026-12",
         **over,
     }
@@ -72,7 +73,7 @@ async def test_cadastro_grava_conta_consentimentos_token_e_envia_o_link(api: Api
     assert PASSWORD not in user.password_hash
     assert user.email_verified_at is None
     assert user.status == "active"
-    assert [(c.type, c.version) for c in consents] == [("health_data", "2026-12"), ("terms", "2026-12")]
+    assert [(c.type, c.version) for c in consents] == [("health_data", "2026-12"), ("terms", "2026-12-27")]
     assert all(c.ip_hash is not None and len(c.ip_hash) == 32 for c in consents)
     assert [(t.purpose, bytes(t.token_hash)) for t in tokens] == [
         ("verify_email", hashlib.sha256(secret.encode()).digest())
@@ -297,3 +298,64 @@ async def test_reenvio_nao_revela_se_a_conta_existe_nem_se_esta_verificada(api: 
         answers.append((r.status_code, r.content, r.headers["cache-control"]))
     assert len(set(answers)) == 1
     assert [len(api.mailer.to(e)) for e in (verified, pending, unknown)] == [0, 1, 0]
+
+
+def _years_ago(years: int, days: int = 0) -> str:
+    from datetime import date, timedelta
+
+    today = date.today()
+    try:
+        then = today.replace(year=today.year - years)
+    except ValueError:  # 29/02 em ano comum
+        then = today.replace(year=today.year - years, day=28)
+    return (then + timedelta(days=days)).isoformat()
+
+
+@pytest.mark.parametrize(
+    ("birth", "code"),
+    [
+        (_years_ago(18, days=2), "underage"),
+        (_years_ago(10), "underage"),
+        ("2999-01-01", "out_of_range"),
+        ("1899-12-31", "out_of_range"),
+    ],
+)
+async def test_cadastro_exige_18_anos_e_nao_cria_conta(api: Api, birth: str, code: str) -> None:
+    email = new_email()
+    r = await register(api, email, birth_date=birth)
+    assert r.status_code == 422
+    assert {"field": "birth_date", "code": code} in r.json()["errors"]
+    assert birth not in r.text
+    assert api.mailer.sent == []
+    async with api.db.session() as s:
+        assert (await s.execute(text("SELECT * FROM auth_lookup_user(:e)"), {"e": email})).first() is None
+
+
+async def test_cadastro_sem_data_de_nascimento_e_recusado(api: Api) -> None:
+    body = register_body(new_email())
+    del body["birth_date"]
+    r = await api.post("/v1/auth/register", **body)
+    assert r.status_code == 422 and {"field": "birth_date", "code": "missing"} in r.json()["errors"]
+
+
+async def test_quem_faz_18_anos_hoje_ou_antes_pode_se_cadastrar(api: Api) -> None:
+    for birth in (_years_ago(18, days=-1), _years_ago(40)):
+        assert (await register(api, new_email(), birth_date=birth)).status_code == 202
+
+
+async def test_menor_de_idade_com_email_existente_recebe_o_mesmo_erro(api: Api) -> None:
+    """A checagem da idade vem antes de saber se o e-mail existe: o erro não revela a conta."""
+    email = new_email()
+    assert (await register(api, email)).status_code == 202
+    again = await register(api, email, birth_date=_years_ago(10))
+    fresh = await register(api, new_email(), birth_date=_years_ago(10))
+    assert (again.status_code, again.json()) == (fresh.status_code, fresh.json())
+
+
+async def test_data_de_nascimento_do_cadastro_vai_cifrada_para_o_perfil(api: Api) -> None:
+    email = new_email()
+    await register(api, email, birth_date="1990-05-20")
+    async with api.db.session() as s:
+        uid = (await s.execute(text("SELECT id FROM auth_lookup_user(:e)"), {"e": email})).scalar_one()
+    rows = await api.admin_exec("SELECT birth_date_enc FROM profiles WHERE user_id = :u", uid, u=uid)
+    assert len(rows) == 1 and b"1990" not in bytes(rows[0].birth_date_enc)  # type: ignore[attr-defined]

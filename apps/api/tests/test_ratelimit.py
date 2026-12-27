@@ -114,7 +114,8 @@ async def test_sem_redis_nao_ha_login_nem_cadastro(make_api) -> None:  # type: i
         password=PASSWORD,
         accept_terms=True,
         accept_health_data=True,
-        terms_version="2026-12",
+        terms_version="2026-12-27",
+        birth_date="1990-05-20",
         health_data_version="2026-12",
     )
     assert (login.status_code, register.status_code) == (503, 503)
@@ -131,7 +132,8 @@ async def test_cadastros_por_ip_tem_teto_por_hora(make_api) -> None:  # type: ig
         password=PASSWORD,
         accept_terms=True,
         accept_health_data=True,
-        terms_version="2026-12",
+        terms_version="2026-12-27",
+        birth_date="1990-05-20",
         health_data_version="2026-12",
     )
     assert r.status_code == 429
@@ -163,7 +165,8 @@ async def test_aviso_de_conta_existente_tambem_respeita_o_teto(api: Api) -> None
             password=PASSWORD,
             accept_terms=True,
             accept_health_data=True,
-            terms_version="2026-12",
+            terms_version="2026-12-27",
+            birth_date="1990-05-20",
             health_data_version="2026-12",
         )
     assert len(api.mailer.to(email)) == 3  # 1 verificação + 2 avisos; o resto é descartado

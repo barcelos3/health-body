@@ -35,6 +35,7 @@ class RegisterIn(Strict):
     accept_health_data: Literal[True]
     terms_version: str
     health_data_version: str
+    birth_date: date  # exigida: só maiores de idade têm conta; vai cifrada para o perfil
 
 
 class VerifyEmailIn(Strict):
@@ -171,7 +172,7 @@ SexAtBirth = Literal["female", "male"]
 class ProfileIn(Strict):
     """Substitui o perfil inteiro. Campos ausentes ficam vazios."""
 
-    birth_date: date | None = None
+    birth_date: date  # exigida: a idade mínima vale também no perfil
     sex_at_birth: SexAtBirth | None = None
     height_cm: Annotated[int, Field(ge=50, le=250)] | None = None
     weight_kg: Annotated[Decimal, Field(ge=10, le=500, max_digits=5, decimal_places=2)] | None = None

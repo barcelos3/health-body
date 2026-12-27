@@ -30,7 +30,7 @@ Os testes marcados `db` rodam contra o PostgreSQL real e provam o isolamento por
 
 | Rota | O que faz |
 |---|---|
-| `POST /v1/auth/register` | Cria a conta (e-mail, senha, aceite dos termos e dos dados de saúde, com a versão do texto mostrada). Sempre `202 {"status":"verification_sent"}`, exista o e-mail ou não |
+| `POST /v1/auth/register` | Cria a conta (e-mail, senha, data de nascimento, aceite dos termos e dos dados de saúde, com a versão do texto mostrada). Sempre `202 {"status":"verification_sent"}`, exista o e-mail ou não |
 | `POST /v1/auth/verify-email` | Confirma o e-mail com o token do link (`{"token": "..."}`). `200` ou `400` com a mesma resposta para qualquer token inválido, expirado ou já usado |
 | `POST /v1/auth/resend-verification` | Novo link para conta não verificada (o anterior deixa de valer). Sempre `202`, sem revelar se a conta existe |
 
@@ -107,4 +107,4 @@ Todas exigem `Authorization: Bearer` e respondem `Cache-Control: no-store`. A RL
 
 - Revogar o consentimento de dados de saúde **não apaga** nada: os dados ficam 30 dias (`HB_HEALTH_DATA_RETENTION_DAYS`) e a eliminação, inclusive "excluir tudo agora", chega na Fase 6. Reaceitar antes do prazo cancela a contagem.
 - A data de nascimento fica cifrada como o segredo do MFA (AES-256-GCM com o id do usuário como dado associado, `HB_DATA_ENCRYPTION_KEY`). Valor copiado para o perfil de outra pessoa não decifra: a API responde 500 em vez de mostrar dado alheio.
-- O cadastro não exige idade mínima. Isso depende da revisão jurídica (titulares menores pedem consentimento dos responsáveis).
+- **Idade mínima de 18 anos**: o cadastro exige `birth_date` e recusa menores (`422`, `birth_date: underage`) antes de saber se o e-mail existe, sem criar conta nem enviar e-mail. A data vai cifrada para o perfil na mesma transação. O perfil também não aceita data de menor e não pode ficar sem data. Idade calculada no fuso `HB_DEFAULT_TIMEZONE` no cadastro e no fuso da pessoa no perfil; quem nasceu em 29/02 faz 18 anos em 01/03 nos anos comuns. Configuração: `HB_MIN_AGE_YEARS`.

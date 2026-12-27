@@ -168,3 +168,18 @@ def test_jwt_so_aceita_o_que_a_gente_emitiu() -> None:
     )
     assert svc.decode_access(none_alg) is None
     assert TokenService(Settings(_env_file=None)).decode_access(token) is None  # sem segredo configurado
+
+
+def test_idade_e_aniversario_em_29_de_fevereiro() -> None:
+    from datetime import date
+
+    from health_body_api.age import age_on, birth_date_error
+
+    assert age_on(date(2008, 2, 29), date(2026, 2, 28)) == 17
+    assert age_on(date(2008, 2, 29), date(2026, 3, 1)) == 18
+    assert age_on(date(2008, 12, 27), date(2026, 12, 27)) == 18
+    assert age_on(date(2008, 12, 28), date(2026, 12, 27)) == 17
+    assert birth_date_error(date(2008, 12, 28), date(2026, 12, 27), 18) == "underage"
+    assert birth_date_error(date(2008, 12, 27), date(2026, 12, 27), 18) is None
+    assert birth_date_error(date(2027, 1, 1), date(2026, 12, 27), 18) == "out_of_range"
+    assert birth_date_error(date(1899, 12, 31), date(2026, 12, 27), 18) == "out_of_range"

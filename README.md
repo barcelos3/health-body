@@ -14,7 +14,7 @@ Você se cadastra, envia vários PDFs de resultados e recebe um painel com os va
 | Fase | Entrega | Situação |
 |---|---|---|
 | 0 | Fundação: repositório, ambiente local, CI, documentação, **design system no Penpot** | Concluída em 24/12/2026 (pendência menor: laudo escaneado para o OCR, movida para a Fase 3) |
-| 1 | Cadastro, login com MFA, consentimentos, perfil | Em andamento: PRs 0 a 6 feitos, 7 em revisão ([plano aprovado](docs/plans/fase-1-identidade-e-cadastro.md)) |
+| 1 | Cadastro, login com MFA, consentimentos, perfil | Em andamento: PRs 0 a 7 feitos; idade mínima de 18 anos em revisão ([plano aprovado](docs/plans/fase-1-identidade-e-cadastro.md)) |
 | 2 | Espaço privado por usuário e envio de vários PDFs | Planejada |
 | 3 | Extração dos resultados (texto/OCR + IA) e revisão assistida | Planejada |
 | 4 | Status, tendência por data, pontuação e insights | Planejada |
@@ -124,7 +124,7 @@ Andamento (tarefas 0.8 e 0.9):
 | Tela Tendências desktop: evolução da nota, mudanças desde a última coleta, atenção à direção e comparação de analitos | Pronto |
 | Telas mobile (390 × 844): Login, Resumo, Exames, Detalhe do analito, Documentos e Tendências, com barra de abas e botão central de envio | Pronto |
 | Protótipos clicáveis: fluxos "Fluxo principal · Desktop" e "Fluxo principal · Mobile", começando no Login | Pronto |
-| Telas desktop de Cadastro (força da senha e consentimento LGPD para dados de saúde), MFA (código de 6 dígitos) e Revisão assistida (laudo com trecho destacado, confiança da leitura e confirmação valor a valor) | Pronto |
+| Telas desktop de Cadastro (data de nascimento com idade mínima de 18 anos, força da senha e consentimento LGPD para dados de saúde), MFA (código de 6 dígitos) e Revisão assistida (laudo com trecho destacado, confiança da leitura e confirmação valor a valor) | Pronto |
 | Página Fundamentos: paletas, contraste dos pares semânticos nos dois temas (todos ≥ 4,5:1), tipografia, espaçamento, raio e sombra | Pronto |
 | Página Componentes: Button (Type × State), Status Chip, Input, Checkbox, Nav Item, Segment, List Row e Category Tile, com variantes de estado | Pronto |
 | Tema escuro conferido; ícones e textos ligados a tokens para trocar de tema | Pronto |

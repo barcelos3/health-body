@@ -14,15 +14,16 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from starlette.exceptions import HTTPException
 
-from health_body_api import audit
+from health_body_api import age, audit
 from health_body_api.config import Settings, get_settings
 from health_body_api.consent import CURRENT_VERSIONS
 from health_body_api.db import Database
-from health_body_api.deps import get_database, get_limiter, get_mailer, get_passwords
+from health_body_api.deps import get_cipher, get_database, get_limiter, get_mailer, get_passwords
 from health_body_api.errors import problem, rate_limited
 from health_body_api.mail import Mailer, account_exists_email, send_safely, verification_email
-from health_body_api.models import Consent, EmailToken, User
+from health_body_api.models import Consent, EmailToken, Profile, User
 from health_body_api.schemas import Accepted, RegisterIn, ResendIn, Verified, VerifyEmailIn
+from health_body_api.security.crypto import ColumnCipher
 from health_body_api.security.net import client_ip, ip_hash
 from health_body_api.security.passwords import PasswordService, normalize_password
 from health_body_api.security.ratelimit import RateLimiter
@@ -40,6 +41,7 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 MailerDep = Annotated[Mailer, Depends(get_mailer)]
 PasswordsDep = Annotated[PasswordService, Depends(get_passwords)]
 LimiterDep = Annotated[RateLimiter, Depends(get_limiter)]
+CipherDep = Annotated[ColumnCipher, Depends(get_cipher)]
 
 
 def _is_duplicate_email(exc: IntegrityError) -> bool:
@@ -57,6 +59,7 @@ async def register(
     mailer: MailerDep,
     passwords: PasswordsDep,
     limiter: LimiterDep,
+    cipher: CipherDep,
 ) -> Accepted | Response:
     quota = await limiter.hit(
         "register_ip", client_ip(request, settings), limit=settings.register_ip_limit, window=3600
@@ -74,8 +77,11 @@ async def register(
         )
 
     password = normalize_password(body.password)
-    if violations := passwords.policy.violations(password, email=body.email):
-        return problem(422, "Dados inválidos", errors=[{"field": "password", "code": c} for c in violations])
+    errors = [{"field": "password", "code": c} for c in passwords.policy.violations(password, email=body.email)]
+    if code := age.birth_date_error(body.birth_date, age.today_in(settings.default_timezone), settings.min_age_years):
+        errors.append({"field": "birth_date", "code": code})
+    if errors:
+        return problem(422, "Dados inválidos", errors=errors)
 
     # O hash roda sempre, antes de saber se o e-mail existe: o tempo não revela a conta.
     password_hash = await passwords.hash(password)
@@ -88,6 +94,11 @@ async def register(
         async with db.session(user_id) as s:
             s.add(User(id=user_id, email=body.email, password_hash=password_hash))
             await s.flush()
+            # A data de nascimento entra no perfil, cifrada e presa ao usuário (o aceite de dados de saúde é desta
+            # mesma requisição).
+            s.add(
+                Profile(user_id=user_id, birth_date_enc=cipher.encrypt(body.birth_date.isoformat().encode(), user_id))
+            )
             for kind in ("terms", "health_data"):
                 s.add(Consent(user_id=user_id, type=kind, version=CURRENT_VERSIONS[kind], ip_hash=ip))
             s.add(EmailToken(user_id=user_id, purpose="verify_email", token_hash=token.digest, expires_at=expires))
