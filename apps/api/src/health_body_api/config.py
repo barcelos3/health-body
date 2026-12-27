@@ -21,6 +21,12 @@ class Settings(BaseSettings):
     # Chave do HMAC que transforma o IP em `ip_hash` (o IP em claro nunca é gravado).
     ip_hash_key: SecretStr | None = None
 
+    # Chave AES-256 (32 bytes em base64) das colunas cifradas, como o segredo do MFA. Em produção vem do cofre.
+    data_encryption_key: SecretStr | None = None
+    mfa_issuer: str = "Health Body"  # nome que o app autenticador mostra
+    mfa_attempts_limit: int = 5  # erros de código por usuário...
+    mfa_attempts_window_seconds: int = 600  # ...nesta janela travam novas tentativas
+
     # Redis: limites de requisição e bloqueio progressivo (a URL pode levar senha).
     redis_url: SecretStr | None = None
     rate_limit_prefix: str = "hb:rl"
@@ -75,7 +81,7 @@ class Settings(BaseSettings):
         if self.jwt_secret is not None and len(self.jwt_secret.get_secret_value()) < 32:
             raise ValueError("HB_JWT_SECRET precisa ter 32 caracteres ou mais")
         if self.environment in ("staging", "production"):
-            for name in ("ip_hash_key", "jwt_secret", "redis_url"):
+            for name in ("ip_hash_key", "jwt_secret", "redis_url", "data_encryption_key"):
                 if getattr(self, name) is None:
                     raise ValueError(f"HB_{name.upper()} é obrigatório em staging e produção")
             if not self.cookie_secure:

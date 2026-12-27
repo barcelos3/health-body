@@ -4,7 +4,7 @@ import uuid
 from typing import Annotated, Literal
 
 from email_validator import EmailNotValidError, validate_email
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 from health_body_api.security.passwords import normalize_password
 
@@ -63,6 +63,7 @@ class LoginOut(BaseModel):
     token_type: Literal["bearer"] | None = None
     expires_in: int | None = None
     mfa_token: str | None = None
+    recovery_codes_left: int | None = None  # só quando o login usou um código de recuperação
 
 
 class TokenOut(BaseModel):
@@ -76,3 +77,37 @@ class MeOut(BaseModel):
     email: str
     email_verified: bool
     mfa_enabled: bool
+
+
+class MfaFactorIn(Strict):
+    """Segundo fator: o código do app (6 dígitos) ou um código de recuperação. Informe só um."""
+
+    code: str | None = Field(default=None, max_length=16)
+    recovery_code: str | None = Field(default=None, max_length=32)
+
+    @model_validator(mode="after")
+    def _exactly_one(self) -> "MfaFactorIn":
+        if (self.code is None) == (self.recovery_code is None):
+            raise ValueError("informe code ou recovery_code")
+        return self
+
+
+class MfaVerifyIn(MfaFactorIn):
+    mfa_token: str = Field(max_length=2048)
+
+
+class MfaDisableIn(MfaFactorIn):
+    password: str = Field(max_length=1024)
+
+
+class MfaCodeIn(Strict):
+    code: str = Field(max_length=16)
+
+
+class MfaEnrollOut(BaseModel):
+    secret: str
+    otpauth_uri: str
+
+
+class MfaCodesOut(BaseModel):
+    recovery_codes: list[str]

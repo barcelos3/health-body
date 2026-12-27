@@ -18,7 +18,9 @@ from health_body_api.logging import configure_logging, request_context
 from health_body_api.mail import SmtpMailer
 from health_body_api.routers_auth import router as auth_router
 from health_body_api.routers_me import router as me_router
+from health_body_api.routers_mfa import router as mfa_router
 from health_body_api.routers_session import router as session_router
+from health_body_api.security.crypto import ColumnCipher, parse_key
 from health_body_api.security.jwt import TokenService
 from health_body_api.security.passwords import PasswordService
 from health_body_api.security.ratelimit import RateLimiter
@@ -61,11 +63,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.passwords = PasswordService(settings)
     app.state.tokens = TokenService(settings)
     app.state.limiter = None
+    key = settings.data_encryption_key
+    app.state.cipher = ColumnCipher(parse_key(key.get_secret_value())) if key else None
     app.dependency_overrides[get_settings] = lambda: settings
     app.middleware("http")(request_context)
     install_error_handlers(app)
     app.include_router(auth_router)
     app.include_router(session_router)
+    app.include_router(mfa_router)
     app.include_router(me_router)
 
     @app.get("/health", tags=["infra"])

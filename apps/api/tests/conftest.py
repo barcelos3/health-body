@@ -170,6 +170,7 @@ def test_settings(app_url: str, redis_url: str) -> Settings:
         rate_limit_prefix=f"hbtest:{uuid.uuid4().hex[:10]}",  # isola os contadores de cada teste
         ip_hash_key=SecretStr("chave-de-teste-nao-secreta"),
         jwt_secret=SecretStr("segredo-de-teste-com-mais-de-32-caracteres"),
+        data_encryption_key=SecretStr("ZGV2LW9ubHkta2V5LWRvLW5vdC11c2UtaW4tcHJvZCE="),
         argon2_memory_kib=8192,  # leve: o custo real é calibrado em produção
         argon2_time_cost=1,
         web_base_url="https://app.exemplo.test",

@@ -44,7 +44,7 @@ Os testes marcados `db` rodam contra o PostgreSQL real e provam o isolamento por
 
 | Rota | O que faz |
 |---|---|
-| `POST /v1/auth/login` | E-mail e senha. `200` com `access_token` (JWT, 10 min) e cookie `hb_refresh`; ou `status=mfa_required` com `mfa_token` (5 min) e nenhuma sessão. `/mfa/verify` chega no PR 5 |
+| `POST /v1/auth/login` | E-mail e senha. `200` com `access_token` (JWT, 10 min) e cookie `hb_refresh`; ou `status=mfa_required` com `mfa_token` (5 min) e nenhuma sessão. segunda etapa em `/v1/auth/mfa/verify` |
 | `POST /v1/auth/refresh` | Troca o cookie por novo `access_token` e novo cookie (rotativo) |
 | `POST /v1/auth/logout` | Revoga a sessão atual |
 | `POST /v1/auth/logout-all` | Revoga todas as sessões do usuário (exige `Authorization: Bearer`) |
@@ -58,3 +58,21 @@ Os testes marcados `db` rodam contra o PostgreSQL real e provam o isolamento por
 - **Limites (Redis)**: 5 falhas em 15 min bloqueiam a conta por 60, 300, 900 e 3600 s (progressivo, memória de 24 h; vale igual para e-mail inexistente); 30 falhas de login por IP em 15 min; 5 cadastros e 10 reenvios por IP por hora; no máximo 3 e-mails de segurança por endereço por hora (excedente é omitido sem mudar a resposta). Excesso dá `429` com `Retry-After`. **Redis fora do ar dá `503` (falha fechada).** O aviso de bloqueio vai só ao dono da conta.
 - **IP real**: `HB_TRUSTED_PROXY_COUNT` (padrão 0 ignora `X-Forwarded-For`; com N proxies usa o N-ésimo valor da direita). IP só entra no banco como HMAC.
 - **Configuração nova**: `HB_JWT_SECRET` (mínimo 32 caracteres), `HB_REDIS_URL`, `HB_COOKIE_SECURE`, `HB_REFRESH_COOKIE_PATH` (`/api/v1/auth` atrás do proxy do Next), `HB_TRUSTED_PROXY_COUNT`, `HB_LOCKOUT_*`, `HB_LOGIN_IP_FAILURES_LIMIT`, `HB_REGISTER_IP_LIMIT`, `HB_RESEND_IP_LIMIT`, `HB_MAIL_ADDRESS_LIMIT`, `HB_REFRESH_*`. Em staging e produção `HB_IP_HASH_KEY`, `HB_JWT_SECRET` e `HB_REDIS_URL` são obrigatórios e `HB_COOKIE_SECURE=false` é recusado.
+
+## Verificação em duas etapas (MFA)
+
+| Rota | O que faz |
+|---|---|
+| `POST /v1/auth/mfa/enroll` | (autenticado) Gera o segredo, ainda inativo, e o `otpauth_uri` do QR code. Refaz se ainda não foi ativado; `409` se já está ativo |
+| `POST /v1/auth/mfa/activate` | (autenticado) `{"code"}` com o código do app liga o MFA e devolve os 10 códigos de recuperação, **só nesta resposta** |
+| `POST /v1/auth/mfa/verify` | Segunda etapa do login: `{"mfa_token", "code"}` ou `{"mfa_token", "recovery_code"}`. Cria a sessão e o cookie como o login. Com código de recuperação, devolve `recovery_codes_left` |
+| `POST /v1/auth/mfa/recovery-codes` | (autenticado) `{"code"}` gera 10 códigos novos e invalida os antigos |
+| `DELETE /v1/auth/mfa` | (autenticado) `{"password", "code"}` ou `{"password", "recovery_code"}` desliga o MFA e apaga segredo e códigos |
+
+- TOTP de 6 dígitos, 30 s, janela de ±1 passo (`pyotp`). O segredo fica cifrado na coluna com AES-256-GCM, com o id do usuário como dado associado: o valor copiado para a linha de outro usuário não decifra. Formato do valor: 1 byte de versão, nonce de 12 bytes e texto cifrado.
+- Cada código TOTP vale uma vez: grava-se o último passo aceito (`mfa_last_used_step`) numa instrução atômica; passos menores ou iguais são recusados. Duas requisições simultâneas com o mesmo código: uma vence.
+- Códigos de recuperação: 12 caracteres (`xxxx-xxxx-xxxx`, sem caracteres ambíguos), só o SHA-256 no banco, uso único; maiúsculas, espaços e hífens são tolerados.
+- Erros de código (login, ativação, novos códigos, desativação) contam num limite único por usuário: 5 em 10 minutos, depois `429 mfa_locked` com `Retry-After`, até com o código certo. Acertar zera. Redis fora do ar dá `503`.
+- O `mfa_token` (JWT `typ=mfa`, 5 min) não serve como token de acesso e vice-versa. Conta bloqueada ou que desligou o MFA depois do desafio recebe `401 invalid_challenge`.
+- Auditoria: `mfa_enroll_started`, `mfa_enabled`, `mfa_failed`, `login_mfa_recovery`, `mfa_recovery_regenerated`, `mfa_disabled`; nunca o código.
+- Configuração: `HB_DATA_ENCRYPTION_KEY` (32 bytes em base64; obrigatória em staging e produção), `HB_MFA_ISSUER`, `HB_MFA_ATTEMPTS_LIMIT`, `HB_MFA_ATTEMPTS_WINDOW_SECONDS`. Gerar: `python3 -c "import base64,os;print(base64.b64encode(os.urandom(32)).decode())"`. **Perder a chave torna os segredos do MFA ilegíveis**: guarde-a no cofre com cópia. Trocar a chave exige recifrar as colunas (rotação fica para a Fase 7).

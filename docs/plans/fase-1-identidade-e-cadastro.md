@@ -104,8 +104,9 @@ Ordem de dependência: 0 e 1 em paralelo; 2 depende de 1; 3 a 7 dependem de 2; 8
 | 1 · Base da API (banco, Alembic, papéis, RLS, erros, logs, CI com PostgreSQL) | Feito (PR #12) |
 | 2 · Tabelas de identidade com RLS, privilégios mínimos e `auth_lookup_user` | Feito (PR #14) |
 | 3 · Cadastro e verificação de e-mail | Feito (PR #15) |
-| 4 · Login, sessão e limites | Em revisão. Limites de requisição, bloqueio progressivo e falha fechada sem Redis incluídos; `/mfa/verify` fica para o PR 5 |
-| 5 a 10 | A fazer |
+| 4 · Login, sessão e limites | Feito (PR #17) |
+| 5 · MFA TOTP e códigos de recuperação | Em revisão |
+| 6 a 10 | A fazer |
 
 ## 8. Fora do escopo
 
