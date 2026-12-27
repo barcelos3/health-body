@@ -1,12 +1,12 @@
 # Plano · Fase 2 · Armazenamento e envio de PDFs
 
-- **Status:** proposto em 27/12/2026, aguardando as decisões D1 a D7 (seção 1)
+- **Status:** aprovado em 27/12/2026 (o Diego aceitou as recomendações D1 a D7, seção 1)
 - **Base:** [06 · Planejamento](../06-planejamento-e-etapas.md) (tarefas 2.1 a 2.8), [02 · Arquitetura](../02-arquitetura.md), [03 · Modelo de dados](../03-modelo-de-dados.md), [05 · Segurança e privacidade](../05-seguranca-e-privacidade.md), [ADR 0003](../adr/0003-armazenamento-e-criptografia.md)
 - **Objetivo:** cada pessoa tem um espaço privado e envia vários PDFs com segurança. O arquivo vai do navegador direto ao armazenamento, passa por validação e antivírus num processo isolado e fica guardado cifrado com uma chave só dela.
 - **Duração:** 2 semanas, em 9 PRs pequenos. Cada PR passa no CI e atualiza README, docs e CHANGELOG.
 - **Fora desta fase:** extração dos valores (Fase 3), consentimento de IA na prática (Fase 3), exclusão da conta com *crypto-shredding* (Fase 6), adaptador do Azure Blob e rede isolada de verdade no cluster (Fase 7).
 
-## 1. Decisões a tomar
+## 1. Decisões (aceitas em 27/12/2026)
 
 | # | Decisão | Opções | Recomendação |
 |---|---|---|---|
@@ -104,4 +104,5 @@ Ordem: 0 e 1 em paralelo; 2 depende de 1; 3 e 4 dependem de 2; 5 depende de 4; 6
 
 | PR | Estado |
 |---|---|
-| Plano | Proposto, aguardando D1 a D7 |
+| Plano | Aprovado em 27/12/2026 (PR #31) |
+| 1 · Infra: SeaweedFS, buckets, CORS, ciclo de vida, ClamAV no perfil `antivirus`, `ObjectStore` com teste real | Em revisão |

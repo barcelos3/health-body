@@ -30,7 +30,7 @@
 | Backend | **Python 3.12 + FastAPI**, Pydantic v2, SQLAlchemy 2 (async), Alembic | Python concentra as bibliotecas de PDF/OCR/IA; FastAPI é assíncrono, tipado e gera OpenAPI | NestJS (bom, mas separa o time de IA), Django |
 | Jobs | **Celery + Redis** | Maduro, retry/backoff, filas por prioridade, *beat* para rotinas | Arq, Dramatiq, Temporal (adotar se o fluxo ficar complexo) |
 | Banco | **PostgreSQL 16** (RLS, pgcrypto; pgvector no futuro) | Integridade, RLS nativo, séries temporais simples com índices; 1 banco só no MVP | MongoDB (perde RLS e consistência), TimescaleDB (prematuro) |
-| Arquivos | **S3-compatível** (MinIO local, Azure Blob ou S3 em produção) | URLs pré-assinadas, SSE-KMS, versionamento, ciclo de vida | Disco local (não escala nem protege) |
+| Arquivos | **S3-compatível** (SeaweedFS local, Azure Blob ou S3 em produção) | URLs pré-assinadas, cifra por usuário na aplicação (ADR 0007), versionamento, ciclo de vida | Disco local (não escala nem protege) |
 | PDF e OCR | PyMuPDF e pdfplumber (camada de texto e tabelas); **OCRmyPDF/Tesseract (pt)** como fallback; Azure Document Intelligence opcional | A maioria dos laudos tem camada de texto; OCR só quando necessário | OCR em tudo (lento e caro) |
 | IA | Interface própria de provedor (compatível com LiteLLM): **Azure OpenAI** como padrão, saída estruturada em JSON Schema; modelo local (Ollama) para desenvolvimento | Contrato de dados e região adequados, saída validável, troca de provedor sem reescrita | Chamada direta a um único fornecedor |
 | Autenticação | Senha com **argon2id**, JWT de acesso curto + refresh rotativo em cookie `HttpOnly`, **TOTP** e depois passkeys (WebAuthn) | Padrões atuais; sem token em `localStorage` | Provedor OIDC gerenciado (Entra External ID, Keycloak): avaliar se o escopo de identidade crescer |
@@ -72,6 +72,6 @@ A API lê visões pré-calculadas (`analyte_series`, `category_scores`) com cach
 
 | Ambiente | Uso | Observação |
 |---|---|---|
-| Local | `docker compose` com PostgreSQL, Redis, MinIO, ClamAV e Mailpit | Somente dados sintéticos |
+| Local | `docker compose` com PostgreSQL, Redis, SeaweedFS, ClamAV (perfil `antivirus`) e Mailpit | Somente dados sintéticos |
 | Staging | Igual à produção, dados sintéticos | Deploy automático a cada merge |
 | Produção | Região do Brasil, rede privada para banco e armazenamento | Deploy por Argo CD com aprovação |

@@ -32,7 +32,7 @@ F0 ─► F1 ─► F2 ─► F3 ─► F4 ─► F5 ─► F6 ─► F7 ─► 
 | # | Tarefa | Detalhe |
 |---|---|---|
 | 0.1 | Repositório e documentação | Repositório público, README, `docs/`, ADRs, vault |
-| 0.2 | Ambiente local | `docker-compose` com PostgreSQL, Redis, MinIO, ClamAV, Mailpit; `make up` |
+| 0.2 | Ambiente local | `docker-compose` com PostgreSQL, Redis, MinIO (trocado pelo SeaweedFS na Fase 2), ClamAV, Mailpit; `make up` |
 | 0.3 | Esqueleto dos apps | `apps/api` (FastAPI com `/health`), `apps/web` (Next.js), `apps/worker` (Celery) com lint, tipos e testes rodando. **Feito** (`make install lint typecheck test`) |
 | 0.4 | CI | Lint, testes, gitleaks, CodeQL, Trivy, Dependabot; proteção da `main`. **Feito:** proteção da `main` ativa (PR obrigatório, checks do CI, CodeQL e gitleaks; sem force push) |
 | 0.5 | Versões | Fixar versões das dependências após consulta às documentações oficiais; registrar em ADR. **Feito:** [ADR 0005](adr/0005-versoes-e-ferramentas.md) |

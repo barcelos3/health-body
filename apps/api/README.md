@@ -112,3 +112,15 @@ Todas exigem `Authorization: Bearer` e respondem `Cache-Control: no-store`. A RL
 - Revogar o consentimento de dados de saúde **não apaga** nada: os dados ficam 30 dias (`HB_HEALTH_DATA_RETENTION_DAYS`) e a eliminação, inclusive "excluir tudo agora", chega na Fase 6. Reaceitar antes do prazo cancela a contagem.
 - A data de nascimento fica cifrada como o segredo do MFA (AES-256-GCM com o id do usuário como dado associado, `HB_DATA_ENCRYPTION_KEY`). Valor copiado para o perfil de outra pessoa não decifra: a API responde 500 em vez de mostrar dado alheio.
 - **Idade mínima de 18 anos**: o cadastro exige `birth_date` e recusa menores (`422`, `birth_date: underage`) antes de saber se o e-mail existe, sem criar conta nem enviar e-mail. A data vai cifrada para o perfil na mesma transação. O perfil também não aceita data de menor e não pode ficar sem data. Idade calculada no fuso `HB_DEFAULT_TIMEZONE` no cadastro e no fuso da pessoa no perfil; quem nasceu em 29/02 faz 18 anos em 01/03 nos anos comuns. Configuração: `HB_MIN_AGE_YEARS`.
+
+## Armazenamento de arquivos (Fase 2)
+
+Interface `ObjectStore` em `src/health_body_api/storage.py`, só com a API S3 padrão (`boto3`). No desenvolvimento e no CI o servidor é o **SeaweedFS** (`make up`), porque o MinIO deixou de publicar imagens; na Fase 7 entra o armazenamento da nuvem escolhida, com os mesmos testes.
+
+- **Duas áreas:** `HB_S3_QUARANTINE_BUCKET` recebe o envio do navegador e guarda o arquivo só até o antivírus (regra de ciclo de vida apaga tudo com mais de `HB_QUARANTINE_EXPIRE_DAYS`, 1 dia); `HB_S3_DOCUMENTS_BUCKET` guarda os documentos cifrados e nunca é acessado pelo navegador. Nada é público: sem assinatura, tudo dá `403`.
+- **URL de envio:** PUT pré-assinado de `HB_UPLOAD_URL_TTL_SECONDS` (5 min) que amarra `Content-Type: application/pdf`, o tamanho e o SHA-256 (`x-amz-checksum-sha256`). Conteúdo diferente do hash dá `400 BadDigest`; tipo, tamanho ou cabeçalho diferentes dão `403`. A URL não serve para ler nem para outra chave.
+- **Endereços:** `HB_S3_ENDPOINT_URL` é como a API e o worker chegam ao armazenamento; `HB_S3_PUBLIC_URL`, como o navegador chega (vai na assinatura, então tem de ser o endereço que ele usa).
+- **CORS:** só a quarentena, só da origem de `HB_WEB_BASE_URL`, só `PUT` e só os dois cabeçalhos assinados. O CORS padrão do SeaweedFS (que libera qualquer origem em qualquer bucket) fica desligado em `infra/seaweedfs/entrypoint.sh`.
+- `scripts/init_storage.py` (`make storage-init`, também chamado pelo `make up`) cria os buckets, o CORS e o ciclo de vida e espera o servidor aceitar gravações (logo depois de subir, o SeaweedFS responde ao `/healthz` antes de gravar). Pode rodar várias vezes.
+- Testes contra o servidor real em `tests/test_storage.py`; sem armazenamento eles são ignorados, e no CI (`HB_REQUIRE_STORAGE=1`) falham.
+

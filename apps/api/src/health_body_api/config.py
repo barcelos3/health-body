@@ -94,6 +94,18 @@ class Settings(BaseSettings):
     # Fuso usado para calcular a idade no cadastro (o perfil usa o fuso da pessoa).
     default_timezone: str = "America/Sao_Paulo"
 
+    # Armazenamento S3 (SeaweedFS local; nuvem na Fase 7). Duas áreas: a quarentena, que recebe o envio do navegador
+    # por URL pré-assinada e guarda o arquivo até o antivírus, e a de documentos, cifrados, que o navegador nunca vê.
+    s3_endpoint_url: str | None = None  # como a API e o worker chegam ao armazenamento
+    s3_public_url: str | None = None  # como o navegador chega (vai nas URLs pré-assinadas); vazio = o mesmo
+    s3_region: str = "us-east-1"
+    s3_access_key: SecretStr | None = None
+    s3_secret_key: SecretStr | None = None
+    s3_quarantine_bucket: str = "hb-quarantine"
+    s3_documents_bucket: str = "hb-documents"
+    upload_url_ttl_seconds: int = 300  # validade da URL pré-assinada de envio
+    quarantine_expire_days: int = 1  # regra de ciclo de vida: nada fica na quarentena por mais de um dia
+
     @model_validator(mode="after")
     def _validate_secrets(self) -> "Settings":
         if self.jwt_secret is not None and len(self.jwt_secret.get_secret_value()) < 32:

@@ -9,13 +9,13 @@ Você se cadastra, envia vários PDFs de resultados e recebe um painel com os va
 
 ## Status do projeto
 
-**Fase atual: 2 · Armazenamento e envio de PDFs, em planejamento** ([plano](docs/plans/fase-2-armazenamento-e-envio-de-pdfs.md), aguardando as decisões D1 a D7). Fase 1 concluída em 27/12/2026. ADRs 0001 a 0006 aceitas; a `main` só recebe mudanças por PR com o CI verde.
+**Fase atual: 2 · Armazenamento e envio de PDFs, em andamento** ([plano](docs/plans/fase-2-armazenamento-e-envio-de-pdfs.md), decisões D1 a D7 aceitas em 27/12/2026). Fase 1 concluída em 27/12/2026. ADRs 0001 a 0006 aceitas; a `main` só recebe mudanças por PR com o CI verde.
 
 | Fase | Entrega | Situação |
 |---|---|---|
 | 0 | Fundação: repositório, ambiente local, CI, documentação, **design system no Penpot** | Concluída em 24/12/2026 (pendência menor: laudo escaneado para o OCR, movida para a Fase 3) |
 | 1 | Cadastro, login com MFA, consentimentos, perfil | Concluída em 27/12/2026: API, telas web iguais ao Penpot, e2e com Playwright e [checklist ASVS 5.0](docs/security/asvs-5-autenticacao-e-sessao.md) com as decisões D1 a D8 aceitas em 27/12/2026 ([plano](docs/plans/fase-1-identidade-e-cadastro.md)) |
-| 2 | Espaço privado por usuário e envio de vários PDFs | Em planejamento: [plano](docs/plans/fase-2-armazenamento-e-envio-de-pdfs.md) com 7 decisões propostas. Atenção: a imagem do MinIO deixou de existir e o `make up` falha nesse serviço até o PR 1 |
+| 2 | Espaço privado por usuário e envio de vários PDFs | Em andamento: [plano](docs/plans/fase-2-armazenamento-e-envio-de-pdfs.md) aprovado em 27/12/2026; armazenamento S3 local com SeaweedFS (PR 1) |
 | 3 | Extração dos resultados (texto/OCR + IA) e revisão assistida | Planejada |
 | 4 | Status, tendência por data, pontuação e insights | Planejada |
 | 5 | Dashboard de acompanhamento | Planejada |
@@ -70,7 +70,8 @@ Pré-requisitos: Docker com Compose.
 
 ```bash
 cp .env.example .env     # valores de desenvolvimento
-make up                  # PostgreSQL, Redis, MinIO, ClamAV e Mailpit
+make up                  # PostgreSQL, Redis, SeaweedFS (S3) e Mailpit, e prepara os buckets
+make up-av               # o mesmo, com o antivírus ClamAV (cerca de 1 GB de RAM)
 make ps                  # estado dos serviços
 make down                # para tudo
 ```
@@ -79,9 +80,9 @@ make down                # para tudo
 |---|---|
 | PostgreSQL | `127.0.0.1:5433` |
 | Redis | `127.0.0.1:6379` |
-| MinIO (API / console) | `127.0.0.1:9000` / `127.0.0.1:9101` |
+| SeaweedFS (S3) | `127.0.0.1:8333` |
 | Mailpit (e-mails de teste) | `http://127.0.0.1:8125` |
-| ClamAV | `127.0.0.1:3310` |
+| ClamAV (só com `make up-av`) | `127.0.0.1:3311` |
 
 Se o contexto padrão do Docker for o Docker Desktop e ele estiver parado, use `DOCKER_CONTEXT=default make up`. As portas diferem das padrão de propósito, para não colidir com um PostgreSQL local nem com o Penpot.
 

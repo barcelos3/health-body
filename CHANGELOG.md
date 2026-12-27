@@ -4,6 +4,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Alterado
+- Fase 2, PR 1 (decisão D1): armazenamento S3 local com **SeaweedFS** 4.59 no lugar do MinIO, cuja imagem não existe mais no Docker Hub (o `make up` falhava). Uma identidade com as chaves do `.env`, sem acesso anônimo e sem o CORS padrão que liberava qualquer origem. Buckets de quarentena (CORS só da origem da web e só `PUT`; ciclo de vida de 1 dia) e de documentos (sem CORS), criados por `make storage-init`, que o `make up` chama. Interface `ObjectStore` na API (`boto3` 1.45.8) com URL de envio pré-assinada de 5 minutos que amarra tipo, tamanho e SHA-256; 12 testes contra o servidor real, também no CI (`HB_REQUIRE_STORAGE=1`). ClamAV 1.5.5 no perfil `antivirus` (`make up-av`), na porta 3311 (a 3310 é a da web nos testes e2e). Variáveis `HB_S3_*` no `.env.example` no lugar de `MINIO_*`.
+
 ### Adicionado
 - Plano da Fase 2 (armazenamento e envio de PDFs): `docs/plans/fase-2-armazenamento-e-envio-de-pdfs.md`, com 7 decisões propostas (servidor S3 local no lugar do MinIO, que deixou de ter imagem publicada; cifra por pessoa na aplicação depois do antivírus; limites; consentimento de IA na Fase 3; envio único com nova tentativa; arquivo repetido; isolamento da validação), desenho técnico, 9 PRs e critérios de pronto.
 
