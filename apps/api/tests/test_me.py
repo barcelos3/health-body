@@ -349,3 +349,107 @@ async def test_me_mostra_e_muda_o_nome_de_exibicao(api: Api) -> None:
     assert (await api.http.patch("/v1/me", json={"display_name": "A"})).status_code == 401
     audit = (await api.http.get("/v1/me/audit", headers=h)).json()["items"]
     assert audit[0]["action"] == "display_name_changed"
+
+
+# --- troca de senha com a sessão aberta ---
+
+NEW_PHRASE = "outra-frase-bem-longa-e-unica-42"
+
+
+async def test_trocar_a_senha_mantem_esta_sessao_e_encerra_as_outras(api: Api) -> None:
+    from conftest import PASSWORD
+
+    email, h = await user(api)
+    other = await api.login_ok(email)
+    before = (await api.http.get("/v1/me", headers=h)).json()["password_changed_at"]
+    r = await api.http.post(
+        "/v1/me/password", json={"current_password": PASSWORD, "new_password": NEW_PHRASE}, headers=h
+    )
+    assert r.status_code == 200 and r.json() == {"status": "password_changed", "sessions_ended": 1}
+    assert (await api.http.get("/v1/me", headers=h)).status_code == 200
+    assert (await api.http.get("/v1/me", headers=api.bearer(other))).status_code == 401
+    assert (await api.login(email, PASSWORD)).status_code == 401
+    assert (await api.login(email, NEW_PHRASE)).status_code == 200
+    after = (await api.http.get("/v1/me", headers=h)).json()["password_changed_at"]
+    assert after > before
+    assert any("alterada" in str(m["Subject"]) for m in api.mailer.to(email))
+    actions = [e["action"] for e in (await api.http.get("/v1/me/audit", headers=h)).json()["items"]]
+    assert "password_changed" in actions
+
+
+async def test_senha_atual_errada_e_recusada_e_trava_depois_de_5(api: Api) -> None:
+    from conftest import PASSWORD
+
+    _, h = await user(api)
+    for _ in range(5):
+        r = await api.http.post(
+            "/v1/me/password", json={"current_password": "errada-errada", "new_password": NEW_PHRASE}, headers=h
+        )
+        assert (r.status_code, r.json()["code"]) == (400, "invalid_current_password")
+    locked = await api.http.post(
+        "/v1/me/password", json={"current_password": PASSWORD, "new_password": NEW_PHRASE}, headers=h
+    )
+    assert locked.status_code == 429 and locked.json()["code"] == "reauth_locked"
+
+
+async def test_senha_nova_passa_pela_politica(api: Api) -> None:
+    from conftest import PASSWORD
+
+    _, h = await user(api)
+    r = await api.http.post("/v1/me/password", json={"current_password": PASSWORD, "new_password": "curta"}, headers=h)
+    assert r.status_code == 422 and r.json()["errors"][0] == {"field": "new_password", "code": "password_too_short"}
+    assert "curta" not in r.text
+    assert (await api.http.post("/v1/me/password", json={"new_password": NEW_PHRASE})).status_code == 401
+
+
+async def test_redefinir_pelo_email_tambem_marca_a_data_da_troca(api: Api) -> None:
+    from conftest import plain_body
+
+    email, h = await user(api)
+    before = (await api.http.get("/v1/me", headers=h)).json()["password_changed_at"]
+    await api.post("/v1/auth/password/forgot", email=email)
+    mail = [m for m in api.mailer.to(email) if "Redefina" in str(m["Subject"])][-1]
+    token = plain_body(mail).split("#token=", 1)[1].split()[0]
+    assert (await api.post("/v1/auth/password/reset", token=token, password=NEW_PHRASE)).status_code == 200
+    h2 = api.bearer((await api.login(email, NEW_PHRASE)).json()["access_token"])
+    assert (await api.http.get("/v1/me", headers=h2)).json()["password_changed_at"] > before
+
+
+# --- sair dos outros dispositivos ---
+
+
+async def test_sair_dos_outros_dispositivos_mantem_este(api: Api) -> None:
+    email, h = await user(api)
+    others = [await api.login_ok(email) for _ in range(2)]
+    r = await api.http.delete("/v1/me/sessions", headers=h)
+    assert r.status_code == 200 and r.json() == {"sessions_ended": 2}
+    assert (await api.http.get("/v1/me", headers=h)).status_code == 200
+    for t in others:
+        assert (await api.http.get("/v1/me", headers=api.bearer(t))).status_code == 401
+    assert len((await api.http.get("/v1/me/sessions", headers=h)).json()["sessions"]) == 1
+
+
+# --- datas e contagem em /me ---
+
+
+async def test_me_traz_datas_e_codigos_restantes(api: Api) -> None:
+    from test_mfa import activate_user
+
+    _, h = await user(api)
+    me = (await api.http.get("/v1/me", headers=h)).json()
+    assert me["email_verified_at"] and me["password_changed_at"]
+    assert me["mfa_enabled_at"] is None and me["mfa_recovery_codes_left"] is None
+    u = await activate_user(api)
+    me = (await api.http.get("/v1/me", headers=api.bearer(u.token))).json()
+    assert me["mfa_enabled"] and me["mfa_enabled_at"] and me["mfa_recovery_codes_left"] == 10
+    assert (await u.verify(await u.start_login(), recovery_code=u.recovery[0])).status_code == 200
+    me = (await api.http.get("/v1/me", headers=api.bearer(u.token))).json()
+    assert me["mfa_recovery_codes_left"] == 9
+
+
+async def test_auditoria_mostra_o_aparelho_nos_logins(api: Api) -> None:
+    _, h = await user(api)
+    items = (await api.http.get("/v1/me/audit", headers=h)).json()["items"]
+    login = next(e for e in items if e["action"] == "login")
+    assert login["device"] == "Chrome no Linux"
+    assert all(e["device"] is None for e in items if e["action"] != "login")

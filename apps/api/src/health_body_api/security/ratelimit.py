@@ -141,6 +141,30 @@ class RateLimiter:
         except RedisError as exc:
             raise LimiterUnavailableError from exc
 
+    # --- senha atual (troca de senha com a sessão aberta) ---
+
+    async def reauth_blocked_for(self, user_id: object) -> int:
+        ident = str(user_id)
+        if await self.count("reauth_fail", ident) < self._s.reauth_attempts_limit:
+            return 0
+        try:
+            ttl_ms = await self._r.pttl(self._key("reauth_fail", identifier(ident)))
+        except RedisError as exc:
+            raise LimiterUnavailableError from exc
+        return max(1, int(ttl_ms) // 1000)
+
+    async def register_reauth_failure(self, user_id: object) -> None:
+        s = self._s
+        await self.hit(
+            "reauth_fail", str(user_id), limit=s.reauth_attempts_limit, window=s.reauth_attempts_window_seconds
+        )
+
+    async def clear_reauth_failures(self, user_id: object) -> None:
+        try:
+            await self._r.delete(self._key("reauth_fail", identifier(str(user_id))))
+        except RedisError as exc:
+            raise LimiterUnavailableError from exc
+
     # --- e-mail ---
 
     async def may_send_mail(self, address: str) -> bool:

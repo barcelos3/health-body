@@ -95,7 +95,8 @@ Todas exigem `Authorization: Bearer` e respondem `Cache-Control: no-store`. A RL
 
 | Rota | O que faz |
 |---|---|
-| `GET /v1/me` | Dados da conta, com `display_name` |
+| `GET /v1/me` | Dados da conta: `display_name`, datas de confirmação do e-mail, de ativação do MFA e da última troca de senha, e `mfa_recovery_codes_left` (com MFA ativo) |
+| `POST /v1/me/password` | `{"current_password", "new_password"}` troca a senha com a sessão aberta. Senha atual errada: `400 invalid_current_password`; 5 erros em 15 min dão `429 reauth_locked`. A senha nova passa pela política (`422`, campo `new_password`). Encerra as **outras** sessões, mantém esta, avisa por e-mail e audita |
 | `PATCH /v1/me` | `{"display_name"}` muda o nome de exibição (1 a 60 caracteres depois de juntar espaços, NFC, sem caracteres de controle ou de formatação). E-mail e senha têm fluxos próprios |
 | `GET /v1/me/consents` | Estado de cada tipo (`terms`, `health_data`, `ai_processing`): ativo, versão aceita, versão vigente, `needs_reaccept`, `revocable`; histórico completo; `health_data_retained_until` quando o consentimento de saúde está revogado |
 | `POST /v1/me/consents` | `{"type", "version"}` aceita ou reaceita. A versão precisa ser a vigente (`409 consent_version_outdated`). Reaceitar numa versão nova encerra o registro antigo; repetir o aceite não duplica. `ai_processing` exige `health_data` ativo (`409 consent_required`) |
@@ -103,8 +104,9 @@ Todas exigem `Authorization: Bearer` e respondem `Cache-Control: no-store`. A RL
 | `GET /v1/me/profile` | Perfil de saúde. Funciona com o consentimento revogado (o titular sempre vê os próprios dados) |
 | `PUT /v1/me/profile` | Substitui o perfil inteiro (`birth_date`, `sex_at_birth`, `height_cm` 50 a 250, `weight_kg` 10 a 500 com 2 casas, `timezone` IANA). Exige `health_data` ativo (`403 consent_required`). Data de nascimento entre 1900-01-01 e hoje no fuso informado |
 | `GET /v1/me/sessions` | Sessões ativas: rótulo do aparelho ("Chrome no Linux"), criação, último uso e `current`. Sem IP nem User-Agent |
+| `DELETE /v1/me/sessions` | Encerra todas as sessões menos a atual ("Sair de todos os outros dispositivos") e devolve quantas |
 | `DELETE /v1/me/sessions/{id}` | Encerra uma sessão. Sessão já encerrada ou de outra pessoa dá `404` |
-| `GET /v1/me/audit` | Eventos da conta do mais novo ao mais antigo (`limit` de 1 a 100, `before` para a página seguinte). Sem IP; `detail` só nos consentimentos (`tipo@versão`) |
+| `GET /v1/me/audit` | Eventos da conta do mais novo ao mais antigo (`limit` de 1 a 100, `before` para a página seguinte). Sem IP; `detail` só nos consentimentos (`tipo@versão`) e `device` só nos logins (rótulo do aparelho da sessão) |
 
 - Revogar o consentimento de dados de saúde **não apaga** nada: os dados ficam 30 dias (`HB_HEALTH_DATA_RETENTION_DAYS`) e a eliminação, inclusive "excluir tudo agora", chega na Fase 6. Reaceitar antes do prazo cancela a contagem.
 - A data de nascimento fica cifrada como o segredo do MFA (AES-256-GCM com o id do usuário como dado associado, `HB_DATA_ENCRYPTION_KEY`). Valor copiado para o perfil de outra pessoa não decifra: a API responde 500 em vez de mostrar dado alheio.

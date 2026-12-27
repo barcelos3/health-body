@@ -385,6 +385,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Password
+         * @description Troca a senha com a sessão aberta. Pede a senha atual; as outras sessões são encerradas e esta continua.
+         */
+        post: operations["change_password_v1_me_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/profile": {
         parameters: {
             query?: never;
@@ -420,7 +440,11 @@ export interface paths {
         get: operations["list_sessions_v1_me_sessions_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * End Other Sessions
+         * @description Encerra todas as sessões menos a atual ("Sair de todos os outros dispositivos").
+         */
+        delete: operations["end_other_sessions_v1_me_sessions_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -471,6 +495,8 @@ export interface components {
             at: string;
             /** Detail */
             detail: string | null;
+            /** Device */
+            device: string | null;
             /** Id */
             id: number;
         };
@@ -594,6 +620,8 @@ export interface components {
             email: string;
             /** Email Verified */
             email_verified: boolean;
+            /** Email Verified At */
+            email_verified_at: string | null;
             /**
              * Id
              * Format: uuid
@@ -601,6 +629,15 @@ export interface components {
             id: string;
             /** Mfa Enabled */
             mfa_enabled: boolean;
+            /** Mfa Enabled At */
+            mfa_enabled_at: string | null;
+            /** Mfa Recovery Codes Left */
+            mfa_recovery_codes_left: number | null;
+            /**
+             * Password Changed At
+             * Format: date-time
+             */
+            password_changed_at: string;
         };
         /** MeUpdateIn */
         MeUpdateIn: {
@@ -641,6 +678,23 @@ export interface components {
             mfa_token: string;
             /** Recovery Code */
             recovery_code?: string | null;
+        };
+        /** PasswordChangeIn */
+        PasswordChangeIn: {
+            /** Current Password */
+            current_password: string;
+            /** New Password */
+            new_password: string;
+        };
+        /** PasswordChanged */
+        PasswordChanged: {
+            /** Sessions Ended */
+            sessions_ended: number;
+            /**
+             * Status
+             * @constant
+             */
+            status: "password_changed";
         };
         /** PasswordResetDone */
         PasswordResetDone: {
@@ -762,6 +816,11 @@ export interface components {
              * Format: date-time
              */
             last_used_at: string;
+        };
+        /** SessionsEnded */
+        SessionsEnded: {
+            /** Sessions Ended */
+            sessions_ended: number;
         };
         /** SessionsOut */
         SessionsOut: {
@@ -1487,6 +1546,41 @@ export interface operations {
             };
         };
     };
+    change_password_v1_me_password_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasswordChanged"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_profile_v1_me_profile_get: {
         parameters: {
             query?: never;
@@ -1571,6 +1665,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_other_sessions_v1_me_sessions_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionsEnded"];
                 };
             };
             /** @description Validation Error */

@@ -135,7 +135,7 @@ async def reset(
         await s.execute(
             text(
                 "UPDATE users SET password_hash = :h, email_verified_at = coalesce(email_verified_at, now()), "
-                "updated_at = now() WHERE id = :u"
+                "password_changed_at = now(), updated_at = now() WHERE id = :u"
             ),
             {"h": new_hash, "u": user_id},
         )
