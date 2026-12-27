@@ -27,7 +27,7 @@ Ameaças específicas do app:
 | **Identidade** | argon2id; JWT de acesso de 10 a 15 min; refresh rotativo com detecção de reuso; cookies `HttpOnly`, `Secure`, `SameSite=Strict`; TOTP; política de senha por comprimento e lista de senhas vazadas; revogação de sessões |
 | **API** | Autorização por objeto; validação de entrada; limites de payload; CORS restrito; cabeçalhos de segurança (HSTS, CSP estrita, `X-Content-Type-Options`, `Referrer-Policy`); proteção CSRF; erros sem detalhes internos |
 | **Dados** | RLS por usuário; criptografia de colunas sensíveis; backups criptografados; separação de papéis do banco (aplicação, migração, leitura) |
-| **Arquivos** | Bucket privado, sem acesso público, URLs pré-assinadas de 5 min, SSE-KMS com **chave por usuário** (envelope), versionamento; *crypto-shredding* na exclusão |
+| **Arquivos** | Buckets privados, sem acesso público; envio por URL pré-assinada de 5 min para a quarentena; depois do antivírus, AES-256-GCM com **chave por usuário** embrulhada pela chave mestra (envelope, [ADR 0007](adr/0007-cifra-dos-documentos-na-aplicacao.md)); versionamento; *crypto-shredding* na exclusão |
 | **Rede** | WAF, TLS 1.3, rede privada para banco e armazenamento, egress restrito do worker (só provedor de IA); a API só sai para `api.pwnedpasswords.com` (senhas vazadas, *k-anonymity*) e para o SMTP |
 | **Segredos** | Key Vault/KMS; nunca em variável de ambiente de imagem; rotação programada |
 | **Software** | gitleaks, CodeQL, Trivy, `pip-audit`, `npm audit`, Dependabot, SBOM, imagens mínimas sem root, assinatura de imagem |

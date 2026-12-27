@@ -12,6 +12,7 @@ services:
       # Senhas dos papéis da aplicação, criados por infra/postgres/init/01-roles.sh
       HB_MIGRATOR_PASSWORD: ${HB_MIGRATOR_PASSWORD:?defina no .env}
       HB_APP_PASSWORD: ${HB_APP_PASSWORD:?defina no .env}
+      HB_WORKER_PASSWORD: ${HB_WORKER_PASSWORD:?defina no .env}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:

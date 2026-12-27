@@ -9,13 +9,13 @@ Você se cadastra, envia vários PDFs de resultados e recebe um painel com os va
 
 ## Status do projeto
 
-**Fase atual: 2 · Armazenamento e envio de PDFs, em andamento** ([plano](docs/plans/fase-2-armazenamento-e-envio-de-pdfs.md), decisões D1 a D7 aceitas em 27/12/2026). Fase 1 concluída em 27/12/2026. ADRs 0001 a 0006 aceitas; a `main` só recebe mudanças por PR com o CI verde.
+**Fase atual: 2 · Armazenamento e envio de PDFs, em andamento** ([plano](docs/plans/fase-2-armazenamento-e-envio-de-pdfs.md), decisões D1 a D7 aceitas em 27/12/2026). Fase 1 concluída em 27/12/2026. ADRs 0001 a 0007 aceitas; a `main` só recebe mudanças por PR com o CI verde.
 
 | Fase | Entrega | Situação |
 |---|---|---|
 | 0 | Fundação: repositório, ambiente local, CI, documentação, **design system no Penpot** | Concluída em 24/12/2026 (pendência menor: laudo escaneado para o OCR, movida para a Fase 3) |
 | 1 | Cadastro, login com MFA, consentimentos, perfil | Concluída em 27/12/2026: API, telas web iguais ao Penpot, e2e com Playwright e [checklist ASVS 5.0](docs/security/asvs-5-autenticacao-e-sessao.md) com as decisões D1 a D8 aceitas em 27/12/2026 ([plano](docs/plans/fase-1-identidade-e-cadastro.md)) |
-| 2 | Espaço privado por usuário e envio de vários PDFs | Em andamento: [plano](docs/plans/fase-2-armazenamento-e-envio-de-pdfs.md) aprovado em 27/12/2026; armazenamento S3 local com SeaweedFS (PR 1) |
+| 2 | Espaço privado por usuário e envio de vários PDFs | Em andamento: [plano](docs/plans/fase-2-armazenamento-e-envio-de-pdfs.md) aprovado em 27/12/2026; armazenamento S3 local com SeaweedFS (PR 1), telas no Penpot (PR 0), tabelas e chaves por pessoa (PR 2) |
 | 3 | Extração dos resultados (texto/OCR + IA) e revisão assistida | Planejada |
 | 4 | Status, tendência por data, pontuação e insights | Planejada |
 | 5 | Dashboard de acompanhamento | Planejada |
@@ -136,6 +136,8 @@ Andamento (tarefas 0.8 e 0.9):
 | Fase 1, desktop e mobile: verificar e-mail (aguardando, confirmado, link inválido), esqueci a senha (pedido, "enviado" igual exista a conta ou não, nova senha com força), ativar MFA (QR, chave, 3 etapas, 10 códigos de recuperação), usar código de recuperação, erro de login e bloqueio progressivo | Pronto |
 | Fase 1, desktop e mobile: Perfil de saúde, Segurança (senha, MFA, dispositivos) e Privacidade (consentimentos com revogação em diálogo ou folha, exportar e excluir dados, atividade da conta) | Pronto |
 | Protótipos da Fase 1: fluxos Cadastro e confirmação de e-mail, Recuperar senha, Ativar verificação em duas etapas, Perfil e privacidade e Estados de erro do login | Pronto |
+| MFA convite (desktop e mobile): "Proteja sua conta" depois do login sem MFA | Pronto |
+| Fase 2, desktop e mobile: Documentos / Enviando (cada arquivo na fila, enviando com progresso, verificando, guardado, já enviado, recusado com o motivo, falhou com tentar de novo; espaço usado), Vazio, Envio bloqueado (consentimento revogado) e Excluir | Pronto |
 
 Direção visual: cartões em grade (*bento*), números grandes, selos de status sempre com ícone e texto, fonte Plus Jakarta Sans, verde-azulado como cor da marca. Dados de exemplo fictícios.
 

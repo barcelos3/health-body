@@ -103,6 +103,11 @@ class Settings(BaseSettings):
     s3_secret_key: SecretStr | None = None
     s3_quarantine_bucket: str = "hb-quarantine"
     s3_documents_bucket: str = "hb-documents"
+    # Chave mestra (KEK) que embrulha a chave de cada pessoa (ADR 0007). 32 bytes em base64, diferente de
+    # HB_DATA_ENCRYPTION_KEY. Na troca, a anterior vai para HB_STORAGE_KEK_PREVIOUS ("versão:chave").
+    storage_kek: SecretStr | None = None
+    storage_kek_version: int = 1
+    storage_kek_previous: SecretStr | None = None
     upload_url_ttl_seconds: int = 300  # validade da URL pré-assinada de envio
     quarantine_expire_days: int = 1  # regra de ciclo de vida: nada fica na quarentena por mais de um dia
 
@@ -110,8 +115,14 @@ class Settings(BaseSettings):
     def _validate_secrets(self) -> "Settings":
         if self.jwt_secret is not None and len(self.jwt_secret.get_secret_value()) < 32:
             raise ValueError("HB_JWT_SECRET precisa ter 32 caracteres ou mais")
+        if (
+            self.storage_kek is not None
+            and self.data_encryption_key is not None
+            and self.storage_kek.get_secret_value() == self.data_encryption_key.get_secret_value()
+        ):
+            raise ValueError("HB_STORAGE_KEK precisa ser diferente de HB_DATA_ENCRYPTION_KEY")
         if self.environment in ("staging", "production"):
-            for name in ("ip_hash_key", "jwt_secret", "redis_url", "data_encryption_key"):
+            for name in ("ip_hash_key", "jwt_secret", "redis_url", "data_encryption_key", "storage_kek"):
                 if getattr(self, name) is None:
                     raise ValueError(f"HB_{name.upper()} é obrigatório em staging e produção")
             if not self.cookie_secure:

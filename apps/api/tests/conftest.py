@@ -20,6 +20,7 @@ from health_body_api.security.ratelimit import RateLimiter
 # `Settings()` nunca herde a configuração da máquina: quem precisa do banco pede as fixtures.
 _APP_URL = os.environ.get("HB_DATABASE_URL")
 _MIGRATOR_URL = os.environ.get("HB_MIGRATION_DATABASE_URL")
+_WORKER_URL = os.environ.get("HB_WORKER_DATABASE_URL")
 _REQUIRE_DB = os.environ.get("HB_REQUIRE_DB") == "1"
 _REQUIRE_MAIL = os.environ.get("HB_REQUIRE_MAIL") == "1"
 _MAILPIT_API = os.environ.get("HB_MAILPIT_API")
@@ -58,6 +59,19 @@ def app_url() -> str:
 async def app_db(app_url: str) -> AsyncIterator[Database]:
     """Banco como a aplicação o vê: papel hb_app, sujeito a RLS."""
     db = Database(app_url)
+    yield db
+    await db.dispose()
+
+
+@pytest.fixture
+async def worker_db() -> AsyncIterator[Database]:
+    """Banco como o worker o vê: papel hb_worker, sujeito a RLS e com privilégios mínimos."""
+    _require_db()
+    if not _WORKER_URL:
+        if _REQUIRE_DB:
+            pytest.fail("HB_REQUIRE_DB=1, mas HB_WORKER_DATABASE_URL não está definida")
+        pytest.skip("sem HB_WORKER_DATABASE_URL: rode `make db-init` e confira o .env")
+    db = Database(_WORKER_URL)
     yield db
     await db.dispose()
 

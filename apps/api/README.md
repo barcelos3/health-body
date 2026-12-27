@@ -18,11 +18,11 @@ Configuração por variáveis de ambiente com prefixo `HB_` (ver `src/health_bod
 
 | Comando (na raiz) | O que faz |
 |---|---|
-| `make up` | Sobe PostgreSQL e Redis (precisa do `.env`, copiado de `.env.example`) |
-| `make db-init` | Cria ou atualiza os papéis `hb_migrator` e `hb_app` (em volume novo isso já acontece sozinho) |
+| `make up` | Sobe PostgreSQL, Redis, SeaweedFS e Mailpit (precisa do `.env`, copiado de `.env.example`) |
+| `make db-init` | Cria ou atualiza os papéis `hb_migrator`, `hb_app` e `hb_worker` (em volume novo isso já acontece sozinho; depois de atualizar o `.env`, recrie o contêiner do PostgreSQL com `docker compose up -d --force-recreate postgres` para ele ver as senhas novas) |
 | `make migrate` | Aplica as migrações como `hb_migrator` |
 
-`HB_DATABASE_URL` (papel `hb_app`) é o que a API usa; `HB_MIGRATION_DATABASE_URL` (papel `hb_migrator`) só o Alembic usa. Para criar uma migração: `cd apps/api && uv run alembic revision -m "descrição"`. Toda tabela com dados de usuário leva RLS; veja [03 · Modelo de dados](../../docs/03-modelo-de-dados.md).
+`HB_DATABASE_URL` (papel `hb_app`) é o que a API usa; `HB_WORKER_DATABASE_URL` (papel `hb_worker`), o worker; `HB_MIGRATION_DATABASE_URL` (papel `hb_migrator`) só o Alembic e os scripts de manutenção usam. Para criar uma migração: `cd apps/api && uv run alembic revision -m "descrição"`. Toda tabela com dados de usuário leva RLS; veja [03 · Modelo de dados](../../docs/03-modelo-de-dados.md).
 
 Os testes marcados `db` rodam contra o PostgreSQL real e provam o isolamento por RLS com o papel `hb_app`. Sem o banco eles são ignorados; com `HB_REQUIRE_DB=1` (como no CI) a falta do banco é falha.
 
@@ -123,4 +123,13 @@ Interface `ObjectStore` em `src/health_body_api/storage.py`, só com a API S3 pa
 - **CORS:** só a quarentena, só da origem de `HB_WEB_BASE_URL`, só `PUT` e só os dois cabeçalhos assinados. O CORS padrão do SeaweedFS (que libera qualquer origem em qualquer bucket) fica desligado em `infra/seaweedfs/entrypoint.sh`.
 - `scripts/init_storage.py` (`make storage-init`, também chamado pelo `make up`) cria os buckets, o CORS e o ciclo de vida e espera o servidor aceitar gravações (logo depois de subir, o SeaweedFS responde ao `/healthz` antes de gravar). Pode rodar várias vezes.
 - Testes contra o servidor real em `tests/test_storage.py`; sem armazenamento eles são ignorados, e no CI (`HB_REQUIRE_STORAGE=1`) falham.
+
+### Documentos e chaves por pessoa (Fase 2, PR 2)
+
+- Tabelas `documents`, `processing_events` e `user_keys` (migração `0005`), com RLS por pessoa. Detalhe em [03 · Modelo de dados](../../docs/03-modelo-de-dados.md).
+- **Privilégios:** a API (`hb_app`) cria a chave da pessoa, mas não a troca nem a apaga, e não reescreve eventos. O worker (`hb_worker`) lê a chave, lê o documento e só muda as colunas de estado (`status`, `reject_reason`, `page_count`, `storage_key`, `stored_at`, `updated_at`), acrescenta eventos e lê consentimentos; não vê usuários, sessões nem perfis.
+- **Arquivo repetido:** o mesmo SHA-256 da mesma pessoa só uma vez (índice único que ignora recusados e expirados). Pessoas diferentes nunca são comparadas.
+- **Envios parados:** `expire_stale_uploads(interval)` (`SECURITY DEFINER`, só o worker executa) marca como `expired` os `pending` antigos e devolve as chaves da quarentena para apagar.
+- **Chaves (ADR 0007):** `security/keys.py`. A DEK de cada pessoa (32 bytes) é criada no primeiro envio, uma só vez mesmo com envios simultâneos, e guardada embrulhada pela KEK (`HB_STORAGE_KEK`, versão `HB_STORAGE_KEK_VERSION`) com o id da pessoa como dado associado. Cada PDF é cifrado com AES-256-GCM e o id do documento como dado associado.
+- **Trocar a KEK:** passo a passo no topo de `scripts/rotate_storage_kek.py` (a chave antiga vai para `HB_STORAGE_KEK_PREVIOUS` até o script mostrar 0). Os arquivos não mudam.
 
