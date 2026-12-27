@@ -1,10 +1,9 @@
 import { createHmac } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import { test as base, expect, type Page } from "@playwright/test";
 
 import { API_URL, WEB_URL } from "../playwright.config";
+import consent from "../src/content/consent.json";
 
 export const PASSPHRASE = "cavalo-bateria-grampo-lua-azul";
 export const NEW_PASSPHRASE = "outra-frase-bem-longa-e-unica-42";
@@ -71,7 +70,6 @@ const API_HEADERS = { "content-type": "application/json", "x-requested-with": "h
 /** Conta já confirmada, criada pela API (para os testes que não são do cadastro). */
 export async function createVerifiedAccount(tag: string, name = "Marina Alves"): Promise<string> {
   const email = newEmail(tag);
-  const consent = JSON.parse(readFileSync(join(__dirname, "../src/content/consent.json"), "utf-8"));
   const r = await fetch(`${API_URL}/v1/auth/register`, {
     method: "POST",
     headers: API_HEADERS,
