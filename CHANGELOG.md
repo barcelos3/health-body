@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Plano da Fase 3 (extração dos exames): `docs/plans/fase-3-extracao-dos-exames.md`. Já decididas pelo Diego: bibliotecas com licença permissiva (pdfplumber, pypdfium2 e Tesseract; sai o PyMuPDF, que é AGPL, e o OCRmyPDF), Azure OpenAI em implantação regional em Brazil South e laboratórios fictícios. Recomendações D4 a D10 aceitas: catálogo inicial de 60 analitos, remoção de identificação por regras, parada antes da IA sem consentimento, critérios de revisão, F1 com respostas gravadas no CI e execução real manual, cache por pessoa e laudos escaneados gerados na hora. Desenho técnico, 13 PRs e critérios de pronto. Documentos 02, 04 e 06 e README ajustados.
+
+### Adicionado
 - Fecho da Fase 2 (PR 8): e2e `e2e/fase-2.spec.ts` com 20 PDFs ao mesmo tempo (nenhuma requisição à própria origem leva o arquivo), EICAR dentro de um PDF válido recusado pelo ClamAV, ver, baixar e excluir, isolamento entre duas pessoas, axe e celular; o Playwright sobe também o worker (espera o "ready" do Celery). Job `e2e (Playwright)` do CI com SeaweedFS, ClamAV e worker. `HB_STORAGE_EXTRA_ORIGINS` no `init_storage.py` (a porta do e2e no CORS). Checklist ASVS 5.0 do capítulo V5 (arquivos) em `docs/security/asvs-5-arquivos.md`, com 3 pendências para as Fases 3 e 7. Teste de injeção no `Content-Disposition`.
 
 ### Adicionado

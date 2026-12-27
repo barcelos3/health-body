@@ -9,14 +9,14 @@ Você se cadastra, envia vários PDFs de resultados e recebe um painel com os va
 
 ## Status do projeto
 
-**Fase atual: 2 · Armazenamento e envio de PDFs concluída** (27/12/2026). Próxima: **Fase 3 · Extração dos exames**. Fase 1 concluída em 27/12/2026. ADRs 0001 a 0007 aceitas; a `main` só recebe mudanças por PR com o CI verde.
+**Fase atual: 2 · Armazenamento e envio de PDFs concluída** (27/12/2026). Próxima: **Fase 3 · Extração dos exames**, com o [plano](docs/plans/fase-3-extracao-dos-exames.md) aprovado. Fase 1 concluída em 27/12/2026. ADRs 0001 a 0007 aceitas; a `main` só recebe mudanças por PR com o CI verde.
 
 | Fase | Entrega | Situação |
 |---|---|---|
 | 0 | Fundação: repositório, ambiente local, CI, documentação, **design system no Penpot** | Concluída em 24/12/2026 (pendência menor: laudo escaneado para o OCR, movida para a Fase 3) |
 | 1 | Cadastro, login com MFA, consentimentos, perfil | Concluída em 27/12/2026: API, telas web iguais ao Penpot, e2e com Playwright e [checklist ASVS 5.0](docs/security/asvs-5-autenticacao-e-sessao.md) com as decisões D1 a D8 aceitas em 27/12/2026 ([plano](docs/plans/fase-1-identidade-e-cadastro.md)) |
 | 2 | Espaço privado por usuário e envio de vários PDFs | Concluída em 27/12/2026: SeaweedFS no lugar do MinIO, envio direto ao armazenamento, validação isolada, ClamAV, cifra por pessoa (ADR 0007), progresso em tempo real, tela Documentos, e2e e [checklist ASVS 5.0 V5](docs/security/asvs-5-arquivos.md) ([plano](docs/plans/fase-2-armazenamento-e-envio-de-pdfs.md)) |
-| 3 | Extração dos resultados (texto/OCR + IA) e revisão assistida | Planejada |
+| 3 | Extração dos resultados (texto/OCR + IA) e revisão assistida | Plano aprovado em 27/12/2026 ([plano](docs/plans/fase-3-extracao-dos-exames.md)) |
 | 4 | Status, tendência por data, pontuação e insights | Planejada |
 | 5 | Dashboard de acompanhamento | Planejada |
 | 6 | Segurança e LGPD (direitos do titular, *pentest*) | Planejada |
@@ -44,7 +44,7 @@ Sequência completa: [docs/diagrams/health-body-envio-ao-insight.svg](docs/diagr
 | API | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic |
 | Jobs | Celery + Redis |
 | Dados | PostgreSQL 16 (Row-Level Security), armazenamento S3-compatível com chave por usuário |
-| IA | Provedor de LLM por interface (Azure OpenAI como padrão), PyMuPDF, pdfplumber, OCRmyPDF/Tesseract |
+| IA | Provedor de LLM por interface (Azure OpenAI em Brazil South como padrão), pypdf, pdfplumber, pypdfium2 e Tesseract |
 | Segurança | argon2id, MFA TOTP, JWT curto com refresh rotativo, CSP estrita, ClamAV, gitleaks, CodeQL, Trivy |
 | Design | Penpot (self-hosted) + MCP, tokens exportados para CSS/Tailwind |
 | Infra | Docker, Terraform, Kubernetes, Argo CD, OpenTelemetry e Datadog |
