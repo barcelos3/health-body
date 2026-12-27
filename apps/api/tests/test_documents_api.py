@@ -1,0 +1,321 @@
+"""Envio de PDFs pela API (Fase 2, PR 3): registro, URL pré-assinada, conclusão, limites, duplicidade e exclusão.
+
+Banco, Redis e armazenamento reais (SeaweedFS); só a fila do worker é falsa, para conferir o que foi publicado.
+"""
+
+import base64
+import hashlib
+import os
+import uuid
+from collections.abc import Callable
+
+import httpx2
+import pytest
+from conftest import Api
+from pydantic import SecretStr
+
+from health_body_api.config import Settings
+from health_body_api.storage import ObjectStore
+
+pytestmark = pytest.mark.db
+
+KEK = base64.b64encode(os.urandom(32)).decode()
+
+
+class FakeQueue:
+    def __init__(self) -> None:
+        self.sent: list[tuple[uuid.UUID, uuid.UUID]] = []
+        self.fail = False
+
+    async def enqueue_document(self, user_id: uuid.UUID, document_id: uuid.UUID) -> None:
+        if self.fail:
+            raise ConnectionError("redis fora do ar")
+        self.sent.append((user_id, document_id))
+
+
+@pytest.fixture
+def doc_api(make_api: Callable[..., Api], storage_settings: Settings) -> Callable[..., Api]:
+    """Cliente com armazenamento real, chave mestra de teste e fila falsa (em `api.queue`)."""
+
+    def build(**overrides: object) -> Api:
+        storage = {
+            name: getattr(storage_settings, name)
+            for name in ("s3_endpoint_url", "s3_public_url", "s3_access_key", "s3_secret_key", "s3_quarantine_bucket")
+        }
+        api = make_api(
+            **storage, s3_documents_bucket=storage_settings.s3_documents_bucket, storage_kek=SecretStr(KEK), **overrides
+        )
+        api.queue = FakeQueue()  # type: ignore[attr-defined]
+        api.app.state.queue = api.queue  # type: ignore[attr-defined]
+        api.store = api.app.state.store  # type: ignore[attr-defined]
+        return api
+
+    return build
+
+
+def _pdf(seed: str = "") -> bytes:
+    return b"%PDF-1.7\n" + f"laudo sintetico {seed} {uuid.uuid4()}\n".encode() * 30
+
+
+async def _start(api: Api, h: dict[str, str], data: bytes, name: str = "laudo.pdf") -> httpx2.Response:
+    return await api.http.post(
+        "/v1/documents",
+        json={"filename": name, "size_bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},
+        headers=h,
+    )
+
+
+async def _put(created: dict[str, object], data: bytes) -> int:
+    upload = created["upload"]
+    assert isinstance(upload, dict)
+    async with httpx2.AsyncClient() as http:
+        return (await http.put(upload["url"], content=data, headers=upload["headers"])).status_code
+
+
+async def _user(api: Api) -> dict[str, str]:
+    return api.bearer(await api.login_ok(await api.make_user()))
+
+
+async def _upload(api: Api, h: dict[str, str], data: bytes, name: str = "laudo.pdf") -> str:
+    r = await _start(api, h, data, name)
+    assert r.status_code == 201, r.text
+    assert await _put(r.json(), data) == 200
+    doc_id = str(r.json()["document"]["id"])
+    done = await api.http.post(f"/v1/documents/{doc_id}/complete", headers=h)
+    assert done.status_code == 200, done.text
+    return doc_id
+
+
+async def test_envio_completo_vai_direto_ao_armazenamento_e_entra_na_fila(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    h = await _user(api)
+    data = _pdf()
+    r = await _start(api, h, data, name="C:\\Users\\marina\\Exames\\hemograma março.pdf")
+    assert r.status_code == 201, r.text
+    assert r.headers["cache-control"] == "no-store"
+    body = r.json()
+    doc = body["document"]
+    assert doc["status"] == "pending" and doc["filename"] == "hemograma março.pdf" and doc["size_bytes"] == len(data)
+    up = body["upload"]
+    assert up["method"] == "PUT" and up["expires_in"] == 300 and up["headers"]["Content-Type"] == "application/pdf"
+    assert "hemograma" not in up["url"]  # a chave do objeto só tem ids
+    assert await _put(body, data) == 200
+
+    done = await api.http.post(f"/v1/documents/{doc['id']}/complete", headers=h)
+    assert done.status_code == 200 and done.json()["status"] == "uploaded" and done.json()["uploaded_at"]
+    user_id = await api.user_id((await api.http.get("/v1/me", headers=h)).json()["email"])
+    assert api.queue.sent == [(user_id, uuid.UUID(doc["id"]))]  # type: ignore[attr-defined]
+    # Repetir não enfileira de novo.
+    again = await api.http.post(f"/v1/documents/{doc['id']}/complete", headers=h)
+    assert again.status_code == 200 and len(api.queue.sent) == 1  # type: ignore[attr-defined]
+
+    # O nome fica cifrado no banco; a chave da pessoa nasceu no primeiro envio; os eventos contam a história.
+    rows = await api.admin_exec(
+        "SELECT filename_enc, sha256 FROM documents WHERE id = :d", user_id, d=uuid.UUID(doc["id"])
+    )
+    assert b"hemograma" not in rows[0][0] and rows[0][1] == hashlib.sha256(data).digest()  # type: ignore[index]
+    assert await api.admin_exec("SELECT count(*) FROM user_keys WHERE user_id = :u", user_id, u=user_id) == [(1,)]
+    events = await api.admin_exec(
+        "SELECT stage, status FROM processing_events WHERE document_id = :d ORDER BY id",
+        user_id,
+        d=uuid.UUID(doc["id"]),
+    )
+    assert [tuple(e) for e in events] == [("upload", "started"), ("upload", "done")]  # type: ignore[arg-type]
+
+
+async def test_concluir_sem_o_arquivo_e_recusado_e_o_envio_continua_aberto(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    h = await _user(api)
+    data = _pdf()
+    r = await _start(api, h, data)
+    doc_id = r.json()["document"]["id"]
+    missing = await api.http.post(f"/v1/documents/{doc_id}/complete", headers=h)
+    assert missing.status_code == 409 and missing.json()["code"] == "upload_missing"
+    assert api.queue.sent == []  # type: ignore[attr-defined]
+    assert await _put(r.json(), data) == 200
+    assert (await api.http.post(f"/v1/documents/{doc_id}/complete", headers=h)).json()["status"] == "uploaded"
+
+
+async def test_fila_fora_do_ar_nao_derruba_o_envio(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    api.queue.fail = True  # type: ignore[attr-defined]
+    h = await _user(api)
+    doc_id = await _upload(api, h, _pdf())
+    assert (await api.http.get(f"/v1/documents/{doc_id}", headers=h)).json()["status"] == "uploaded"
+
+
+async def test_sem_consentimento_de_dados_de_saude_nao_envia(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    h = await _user(api)
+    assert (await api.http.delete("/v1/me/consents/health_data", headers=h)).status_code == 200
+    r = await _start(api, h, _pdf())
+    assert r.status_code == 403 and r.json()["code"] == "consent_required"
+
+
+async def test_arquivo_grande_demais_e_recusado_antes_de_assinar(doc_api: Callable[..., Api]) -> None:
+    api = doc_api(max_upload_bytes=1000)
+    h = await _user(api)
+    r = await api.http.post(
+        "/v1/documents", json={"filename": "grande.pdf", "size_bytes": 1001, "sha256": "ab" * 32}, headers=h
+    )
+    assert r.status_code == 422 and r.json()["errors"] == [{"field": "size_bytes", "code": "too_large"}]
+    assert r.json()["max_bytes"] == 1000
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"filename": "a.pdf", "size_bytes": 10, "sha256": "xyz"},
+        {"filename": "a.pdf", "size_bytes": 0, "sha256": "ab" * 32},
+        {"filename": "", "size_bytes": 10, "sha256": "ab" * 32},
+        {"filename": "nome\u0000com-controle.pdf", "size_bytes": 10, "sha256": "ab" * 32},
+        {"filename": "a.pdf", "size_bytes": 10, "sha256": "ab" * 32, "extra": 1},
+    ],
+)
+async def test_pedido_mal_formado_e_recusado(doc_api: Callable[..., Api], body: dict[str, object]) -> None:
+    api = doc_api()
+    h = await _user(api)
+    r = await api.http.post("/v1/documents", json=body, headers=h)
+    assert r.status_code == 422
+    assert "com-controle" not in r.text  # erros nunca ecoam o valor enviado
+
+
+async def test_mesmo_arquivo_duas_vezes_aponta_o_documento_existente(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    h = await _user(api)
+    data = _pdf()
+    doc_id = await _upload(api, h, data)
+    dup = await _start(api, h, data, name="outro-nome.pdf")
+    assert dup.status_code == 409 and dup.json()["code"] == "duplicate"
+    assert dup.json()["document_id"] == doc_id and dup.json()["created_at"]
+    # Outra pessoa com o mesmo arquivo: permitido (nunca se compara entre pessoas).
+    other = await _user(api)
+    assert (await _start(api, other, data)).status_code == 201
+    # Depois de excluir, pode enviar de novo.
+    assert (await api.http.delete(f"/v1/documents/{doc_id}", headers=h)).status_code == 204
+    assert (await _start(api, h, data)).status_code == 201
+
+
+async def test_limite_de_envios_abertos_de_documentos_e_de_espaco(doc_api: Callable[..., Api]) -> None:
+    api = doc_api(max_pending_uploads=2)
+    h = await _user(api)
+    assert (await _start(api, h, _pdf("1"))).status_code == 201
+    assert (await _start(api, h, _pdf("2"))).status_code == 201
+    r = await _start(api, h, _pdf("3"))
+    assert r.status_code == 409 and r.json()["code"] == "too_many_pending"
+
+    api = doc_api(max_documents=1)
+    h = await _user(api)
+    await _upload(api, h, _pdf("a"))
+    r = await _start(api, h, _pdf("b"))
+    assert r.status_code == 409 and r.json()["code"] == "quota_exceeded"
+
+    data = _pdf("c")
+    api = doc_api(max_storage_bytes=len(data) * 2 - 1)
+    h = await _user(api)
+    await _upload(api, h, data)
+    r = await _start(api, h, _pdf("d"))
+    assert r.status_code == 409 and r.json()["code"] == "quota_exceeded"
+
+
+async def test_limite_de_envios_por_hora(doc_api: Callable[..., Api]) -> None:
+    api = doc_api(uploads_per_hour=2)
+    h = await _user(api)
+    for i in range(2):
+        assert (await _start(api, h, _pdf(str(i)))).status_code == 201
+    r = await _start(api, h, _pdf("x"))
+    assert r.status_code == 429 and r.json()["code"] == "upload_rate_limited" and int(r.headers["retry-after"]) > 0
+
+
+async def test_outra_pessoa_nao_ve_nem_mexe_no_documento(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    a, b = await _user(api), await _user(api)
+    doc_id = await _upload(api, a, _pdf())
+    for method, path in (
+        ("GET", f"/v1/documents/{doc_id}"),
+        ("POST", f"/v1/documents/{doc_id}/complete"),
+        ("DELETE", f"/v1/documents/{doc_id}"),
+    ):
+        r = await api.http.request(method, path, headers=b)
+        assert r.status_code == 404, (method, r.text)
+    assert (await api.http.get("/v1/documents", headers=b)).json()["documents"] == []
+    assert (await api.http.get(f"/v1/documents/{doc_id}", headers=a)).status_code == 200
+    assert (await api.http.get(f"/v1/documents/{uuid.uuid4()}", headers=a)).status_code == 404
+
+
+async def test_lista_do_mais_novo_ao_mais_antigo_em_paginas(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    h = await _user(api)
+    ids = [(await _start(api, h, _pdf(str(i)), name=f"laudo-{i}.pdf")).json()["document"]["id"] for i in range(3)]
+    first = (await api.http.get("/v1/documents?limit=2", headers=h)).json()
+    assert [d["id"] for d in first["documents"]] == [ids[2], ids[1]] and first["next_before"]
+    rest = (await api.http.get("/v1/documents", params={"limit": 2, "before": first["next_before"]}, headers=h)).json()
+    assert [d["id"] for d in rest["documents"]] == [ids[0]] and rest["next_before"] is None
+    assert [d["filename"] for d in rest["documents"]] == ["laudo-0.pdf"]
+
+
+async def test_excluir_apaga_objetos_linhas_e_registra_sem_o_nome(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    store: ObjectStore = api.store  # type: ignore[attr-defined]
+    h = await _user(api)
+    email = (await api.http.get("/v1/me", headers=h)).json()["email"]
+    user_id = await api.user_id(email)
+    doc_id = await _upload(api, h, _pdf(), name="segredo-medico.pdf")
+    doc = uuid.UUID(doc_id)
+    # Simula o worker já ter guardado o arquivo cifrado.
+    stored_key = f"{user_id}/{doc}"
+    await store.write(store.documents, stored_key, b"cifrado")
+    await api.admin_exec(
+        "UPDATE documents SET status = 'stored', storage_key = :k, stored_at = now() WHERE id = :d",
+        user_id,
+        k=stored_key,
+        d=doc,
+    )
+    assert (await api.http.delete(f"/v1/documents/{doc_id}", headers=h)).status_code == 204
+    assert await store.size_of(store.quarantine, stored_key) is None
+    assert await store.size_of(store.documents, stored_key) is None
+    assert await api.admin_exec("SELECT count(*) FROM documents WHERE id = :d", user_id, d=doc) == [(0,)]
+    assert await api.admin_exec("SELECT count(*) FROM processing_events WHERE document_id = :d", user_id, d=doc) == [
+        (0,)
+    ]
+    audit = (await api.http.get("/v1/me/audit", headers=h)).json()["items"]
+    assert audit[0]["action"] == "document_deleted" and "segredo" not in str(audit)
+    assert (await api.http.delete(f"/v1/documents/{doc_id}", headers=h)).status_code == 404
+
+
+async def test_sem_login_nada_funciona(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    assert (await api.http.get("/v1/documents")).status_code == 401
+    assert (await api.http.post("/v1/documents", json={})).status_code == 401
+
+
+async def test_sem_armazenamento_ou_chave_responde_503(make_api: Callable[..., Api]) -> None:
+    api = make_api()
+    h = await _user(api)
+    r = await api.http.post(
+        "/v1/documents", json={"filename": "a.pdf", "size_bytes": 10, "sha256": "ab" * 32}, headers=h
+    )
+    assert r.status_code == 503
+
+
+async def test_dois_envios_simultaneos_do_mesmo_arquivo_criam_um_so(doc_api: Callable[..., Api]) -> None:
+    import asyncio
+
+    api = doc_api()
+    h = await _user(api)
+    data = _pdf()
+    results = await asyncio.gather(*(_start(api, h, data) for _ in range(4)))
+    codes = sorted(r.status_code for r in results)
+    assert codes.count(201) == 1 and codes.count(409) == 3
+    assert {r.json()["code"] for r in results if r.status_code == 409} == {"duplicate"}
+
+
+async def test_fila_celery_publica_so_os_ids_pelo_nome_da_tarefa(monkeypatch: pytest.MonkeyPatch) -> None:
+    from health_body_api.queue import CeleryQueue
+
+    queue = CeleryQueue(Settings(_env_file=None), "redis://127.0.0.1:1/0")
+    sent: list[tuple[str, list[str]]] = []
+    monkeypatch.setattr(queue._app, "send_task", lambda name, args: sent.append((name, args)))
+    u, d = uuid.uuid4(), uuid.uuid4()
+    await queue.enqueue_document(u, d)
+    assert sent == [("health_body.process_document", [str(u), str(d)])]

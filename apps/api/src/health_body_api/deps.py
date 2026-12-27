@@ -14,10 +14,13 @@ from health_body_api import sessions
 from health_body_api.config import Settings, get_settings
 from health_body_api.db import Database
 from health_body_api.mail import Mailer
+from health_body_api.queue import TaskQueue
 from health_body_api.security.crypto import ColumnCipher
 from health_body_api.security.jwt import TokenService
+from health_body_api.security.keys import KeyRing
 from health_body_api.security.passwords import PasswordService, RecoveryCodeHasher
 from health_body_api.security.ratelimit import RateLimiter
+from health_body_api.storage import ObjectStore
 
 CSRF_HEADER = "X-Requested-With"
 CSRF_VALUE = "health-body"
@@ -57,6 +60,27 @@ def get_cipher(request: Request) -> ColumnCipher:
     if cipher is None:
         raise HTTPException(503, "Criptografia não configurada")
     return cipher
+
+
+def get_store(request: Request) -> ObjectStore:
+    store: ObjectStore | None = request.app.state.store
+    if store is None:
+        raise HTTPException(503, "Armazenamento não configurado")
+    return store
+
+
+def get_keyring(request: Request) -> KeyRing:
+    ring: KeyRing | None = request.app.state.keyring
+    if ring is None:
+        raise HTTPException(503, "Chave dos documentos não configurada")
+    return ring
+
+
+def get_queue(request: Request) -> TaskQueue:
+    queue: TaskQueue | None = request.app.state.queue
+    if queue is None:
+        raise HTTPException(503, "Fila de processamento não configurada")
+    return queue
 
 
 def get_limiter(request: Request) -> RateLimiter:

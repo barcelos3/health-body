@@ -111,6 +111,18 @@ class Settings(BaseSettings):
     upload_url_ttl_seconds: int = 300  # validade da URL pré-assinada de envio
     quarantine_expire_days: int = 1  # regra de ciclo de vida: nada fica na quarentena por mais de um dia
 
+    # Limites de envio (decisão D3 da Fase 2).
+    max_upload_bytes: int = 20 * 1024 * 1024  # por PDF
+    max_pdf_pages: int = 100  # conferido pelo worker
+    max_pending_uploads: int = 20  # envios abertos ao mesmo tempo (um lote)
+    max_documents: int = 500  # por pessoa, sem contar recusados e expirados
+    max_storage_bytes: int = 2 * 1024**3  # por pessoa
+    uploads_per_hour: int = 60
+    pending_upload_minutes: int = 60  # envio aberto sem `complete` depois disso vira `expired`
+    # Fila do worker (Celery no Redis). Vazio = HB_REDIS_URL.
+    broker_url: SecretStr | None = None
+    document_task: str = "health_body.process_document"
+
     @model_validator(mode="after")
     def _validate_secrets(self) -> "Settings":
         if self.jwt_secret is not None and len(self.jwt_secret.get_secret_value()) < 32:

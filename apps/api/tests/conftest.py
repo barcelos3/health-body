@@ -3,6 +3,7 @@ import uuid
 from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime
 from email.message import EmailMessage
+from typing import Any
 
 import httpx2
 import pytest
@@ -124,6 +125,7 @@ class Api:
         admin: AsyncEngine,
     ) -> None:
         self.http, self.mailer, self.db, self.settings, self.admin = http, mailer, app_db, settings, admin
+        self.app: Any = None  # a aplicação FastAPI, para trocar dependências (fila, armazenamento) nos testes
 
     async def post(self, path: str, **json: object) -> httpx2.Response:
         return await self.http.post(path, json=json)
@@ -223,7 +225,9 @@ async def make_api(
         transport = httpx2.ASGITransport(app=app)
         http = httpx2.AsyncClient(transport=transport, base_url="https://testserver", headers=CSRF)
         opened.append((http, redis))  # type: ignore[arg-type]
-        return Api(http, mailer, app_db, settings, migrator_engine)
+        api = Api(http, mailer, app_db, settings, migrator_engine)
+        api.app = app
+        return api
 
     yield build
 

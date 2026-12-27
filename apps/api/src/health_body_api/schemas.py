@@ -257,3 +257,58 @@ class PasswordChanged(BaseModel):
 
 class SessionsEnded(BaseModel):
     sessions_ended: int
+
+
+# --- documentos (Fase 2) ---
+
+
+def normalize_filename(raw: str) -> str:
+    """Nome mostrado ao dono: NFC, sem caminho, de 1 a 255 caracteres e sem caracteres de controle."""
+    value = unicodedata.normalize("NFC", raw).replace("\\", "/").rsplit("/", 1)[-1].strip()
+    if not 1 <= len(value) <= 255:
+        raise ValueError("o nome do arquivo precisa ter de 1 a 255 caracteres")
+    if any(unicodedata.category(c).startswith("C") for c in value):
+        raise ValueError("o nome do arquivo tem caracteres não permitidos")
+    return value
+
+
+FileName = Annotated[str, Field(max_length=1024), AfterValidator(normalize_filename)]
+Sha256Hex = Annotated[str, Field(pattern=r"^[0-9a-fA-F]{64}$")]
+DocumentStatus = Literal["pending", "uploaded", "scanning", "stored", "rejected", "expired"]
+
+
+class DocumentCreateIn(Strict):
+    filename: FileName
+    size_bytes: Annotated[int, Field(gt=0)]
+    sha256: Sha256Hex  # do arquivo inteiro, em hexadecimal; o armazenamento recusa conteúdo diferente
+
+
+class UploadTarget(BaseModel):
+    """PUT direto ao armazenamento. Os cabeçalhos fazem parte da assinatura e precisam ir iguais."""
+
+    url: str
+    method: Literal["PUT"] = "PUT"
+    headers: dict[str, str]
+    expires_in: int
+
+
+class DocumentOut(BaseModel):
+    id: uuid.UUID
+    filename: str
+    size_bytes: int
+    status: DocumentStatus
+    reject_reason: str | None
+    page_count: int | None
+    created_at: datetime
+    uploaded_at: datetime | None
+    stored_at: datetime | None
+
+
+class DocumentCreated(BaseModel):
+    document: DocumentOut
+    upload: UploadTarget
+
+
+class DocumentsOut(BaseModel):
+    documents: list[DocumentOut]
+    next_before: datetime | None  # cursor da página seguinte (mais antiga); None quando acabou
