@@ -2,7 +2,7 @@
 
 Interface do Health Body (Next.js 16, App Router, React 19, TypeScript estrito, Tailwind CSS v4).
 
-**Status:** Fase 1, PR 8: proxy da API, cabeçalhos de segurança, cliente tipado e sessão em memória. As telas entram no PR 9.
+**Status:** Fase 1. Telas de entrada prontas (PR 9a): cadastro, confirmação de e-mail, login com MFA e código de recuperação, recuperação de senha. Perfil, privacidade e segurança entram no PR 9b.
 
 | Comando | O que faz |
 |---|---|
@@ -18,6 +18,26 @@ Interface do Health Body (Next.js 16, App Router, React 19, TypeScript estrito, 
 Requer Node.js 22.22.2 ou mais novo (ver `.nvmrc`).
 
 **Tokens:** `src/app/globals.css` importa `design/tokens/tokens.css` e `design/tokens/tailwind.css`. Não defina cores, raios ou tamanhos de fonte à mão; use os utilitários gerados (`bg-surface`, `text-fg-muted`, `bg-attention-bg`…). Para mudar um token, altere no Penpot e rode `make tokens` na raiz.
+
+## Telas de entrada
+
+Iguais ao Penpot (arquivo "Health Body - Design System e Telas", páginas Telas Desktop e Telas Mobile). Rotas em pt-BR, as mesmas dos links dos e-mails:
+
+| Rota | Telas do Penpot |
+|---|---|
+| `/entrar` | Login, Login erro, Login bloqueado, MFA, MFA usar código de recuperação |
+| `/criar-conta` | Cadastro e, depois do envio, Verificar e-mail |
+| `/verificar-email#token=` | E-mail confirmado e Link inválido (com pedido de link novo) |
+| `/esqueci-senha` | Esqueci a senha e Enviado |
+| `/nova-senha#token=` | Nova senha e Link inválido |
+| `/` | Entrada autenticada provisória ("Olá, nome", Sair) até o Resumo |
+
+- **Etapas na mesma página:** "Confirme seu e-mail", o MFA e o código de recuperação trocam de etapa sem navegar, então o e-mail e o `mfa_token` ficam só na memória, nunca na URL. O token dos links de e-mail é lido do fragmento uma vez e apagado do endereço (`history.replaceState`).
+- **Erros:** a API manda códigos; as mensagens ficam em `src/lib/api/problems.ts`. Formulário com mais de um erro mostra um resumo com link para cada campo, que recebe o foco; cada campo traz `aria-invalid` e a mensagem ligada por `aria-describedby`. Bloqueio de login e limite do MFA mostram a contagem regressiva do `Retry-After`.
+- **Senha:** medidor com o zxcvbn (`@zxcvbn-ts`, dicionários comum, inglês e português), carregado só nas telas de senha. Ele é igual ou mais exigente que o servidor, que continua decidindo. `autocomplete` correto em todos os campos (`email`, `current-password`, `new-password`, `one-time-code`, `bday`, `nickname`), colar liberado e botão de mostrar a senha com `aria-pressed`.
+- **Código do MFA:** um único campo real com `autocomplete="one-time-code"` (aceita colar e o preenchimento do sistema), desenhado como seis caixas; envia sozinho ao completar 6 dígitos.
+- **Consentimentos:** o cadastro mostra os textos de `src/content/consent.json`, exportado do catálogo pela API (`make contracts`), e envia a versão do texto mostrado. O texto completo abre num `<dialog>` nativo.
+- **Diferenças decididas em relação ao Penpot antigo, já corrigidas nele:** sem "Confiar neste dispositivo por 30 dias" (a API não tem e enfraqueceria o segundo fator); código de recuperação no formato real `xxxx-xxxx-xxxx`; aceite só dos Termos de uso, porque a Política de privacidade ainda não existe (pendência jurídica, documento 05).
 
 ## API: proxy `/api`
 

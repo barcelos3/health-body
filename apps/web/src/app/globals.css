@@ -18,6 +18,11 @@ body {
   outline-offset: 2px;
 }
 
+/* Foco movido pelo código (título da etapa, aviso de erro): o leitor de tela anuncia, sem anel visível. */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

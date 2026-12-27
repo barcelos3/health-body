@@ -87,8 +87,10 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
-      - name: Contrato OpenAPI em dia (packages/contracts/openapi.json)
-        run: uv run python scripts/export_openapi.py --check
+      - name: Contrato OpenAPI e textos de consentimento do web em dia
+        run: |
+          uv run python scripts/export_openapi.py --check
+          uv run python scripts/export_consent.py --check
       - name: Papéis do banco
         run: bash ../../infra/postgres/init/01-roles.sh
         env:
