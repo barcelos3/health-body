@@ -35,8 +35,7 @@ async def _validation_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)  # noqa: S101
     # Só campo e tipo do erro. O valor enviado (`input`) e o contexto ficam de fora: podem ser senhas.
     errors = [
-        {"field": ".".join(str(p) for p in e["loc"][1:]) or str(e["loc"][0]), "code": e["type"]}
-        for e in exc.errors()
+        {"field": ".".join(str(p) for p in e["loc"][1:]) or str(e["loc"][0]), "code": e["type"]} for e in exc.errors()
     ]
     return problem(422, "Dados inválidos", errors=errors)
 

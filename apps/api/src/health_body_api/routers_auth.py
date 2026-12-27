@@ -1,0 +1,155 @@
+"""Cadastro e verificação de e-mail.
+
+Cadastro e reenvio respondem sempre o mesmo (202, mesmo corpo), exista a conta ou não: quem consulta
+a API não descobre quais e-mails têm conta. O que difere (e-mail de verificação para quem é novo, aviso
+"já existe uma conta" para quem já tem) acontece só na caixa de entrada do dono do endereço.
+"""
+
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Annotated
+
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+from starlette.exceptions import HTTPException
+
+from health_body_api import audit
+from health_body_api.config import Settings, get_settings
+from health_body_api.consent import CURRENT_VERSIONS
+from health_body_api.db import Database
+from health_body_api.deps import get_database, get_mailer, get_passwords
+from health_body_api.errors import problem
+from health_body_api.mail import Mailer, account_exists_email, send_safely, verification_email
+from health_body_api.models import Consent, EmailToken, User
+from health_body_api.schemas import Accepted, RegisterIn, ResendIn, Verified, VerifyEmailIn
+from health_body_api.security.net import ip_hash
+from health_body_api.security.passwords import PasswordService, normalize_password
+from health_body_api.security.tokens import issue_token, parse_token
+
+
+def _no_store(response: Response) -> None:
+    response.headers["Cache-Control"] = "no-store"
+
+
+router = APIRouter(prefix="/v1/auth", tags=["auth"], dependencies=[Depends(_no_store)])
+
+DatabaseDep = Annotated[Database, Depends(get_database)]
+SettingsDep = Annotated[Settings, Depends(get_settings)]
+MailerDep = Annotated[Mailer, Depends(get_mailer)]
+PasswordsDep = Annotated[PasswordService, Depends(get_passwords)]
+
+
+def _is_duplicate_email(exc: IntegrityError) -> bool:
+    diag = getattr(exc.orig, "diag", None)
+    return getattr(diag, "constraint_name", None) == "uq_users_email"
+
+
+@router.post("/register", status_code=202, response_model=Accepted)
+async def register(
+    body: RegisterIn,
+    request: Request,
+    background: BackgroundTasks,
+    db: DatabaseDep,
+    settings: SettingsDep,
+    mailer: MailerDep,
+    passwords: PasswordsDep,
+) -> Accepted | Response:
+    if (body.terms_version, body.health_data_version) != (
+        CURRENT_VERSIONS["terms"],
+        CURRENT_VERSIONS["health_data"],
+    ):
+        return problem(
+            409,
+            "O texto de consentimento mudou. Recarregue a página e leia de novo.",
+            code="consent_version_outdated",
+        )
+
+    password = normalize_password(body.password)
+    if violations := passwords.policy.violations(password, email=body.email):
+        return problem(422, "Dados inválidos", errors=[{"field": "password", "code": c} for c in violations])
+
+    # O hash roda sempre, antes de saber se o e-mail existe: o tempo não revela a conta.
+    password_hash = await passwords.hash(password)
+
+    user_id = uuid.uuid4()
+    token = issue_token(user_id)
+    ip = ip_hash(request, settings)
+    expires = datetime.now(UTC) + timedelta(hours=settings.email_verify_ttl_hours)
+    try:
+        async with db.session(user_id) as s:
+            s.add(User(id=user_id, email=body.email, password_hash=password_hash))
+            await s.flush()
+            for kind in ("terms", "health_data"):
+                s.add(Consent(user_id=user_id, type=kind, version=CURRENT_VERSIONS[kind], ip_hash=ip))
+            s.add(EmailToken(user_id=user_id, purpose="verify_email", token_hash=token.digest, expires_at=expires))
+            await audit.record(s, action="register", user_id=user_id, ip_hash=ip)
+    except IntegrityError as exc:
+        if not _is_duplicate_email(exc):
+            raise
+        async with db.session() as s:
+            await audit.record(s, actor="anonymous", action="register_duplicate", ip_hash=ip)
+        background.add_task(send_safely, mailer, account_exists_email(settings, body.email))
+    else:
+        background.add_task(send_safely, mailer, verification_email(settings, body.email, token.value))
+    return Accepted(status="verification_sent")
+
+
+@router.post("/verify-email", response_model=Verified)
+async def verify_email(body: VerifyEmailIn, request: Request, db: DatabaseDep, settings: SettingsDep) -> Verified:
+    parsed = parse_token(body.token)
+    if parsed is None:
+        raise _invalid_link()
+    user_id, digest = parsed
+    async with db.session(user_id) as s:
+        # Uma só instrução: marca como usado só se ainda for válido (sem corrida entre dois cliques).
+        used = (
+            await s.execute(
+                text(
+                    "UPDATE email_tokens SET used_at = now() WHERE token_hash = :h AND purpose = 'verify_email' "
+                    "AND used_at IS NULL AND expires_at > now() RETURNING id"
+                ),
+                {"h": digest},
+            )
+        ).first()
+        if used is None:
+            raise _invalid_link()
+        await s.execute(
+            text(
+                "UPDATE users SET email_verified_at = coalesce(email_verified_at, now()), "
+                "updated_at = now() WHERE id = :u"
+            ),
+            {"u": user_id},
+        )
+        await audit.record(s, action="email_verified", user_id=user_id, ip_hash=ip_hash(request, settings))
+    return Verified(status="verified")
+
+
+def _invalid_link() -> HTTPException:
+    # Mesma resposta para token malformado, desconhecido, expirado ou já usado.
+    return HTTPException(400, "Link inválido ou expirado")
+
+
+@router.post("/resend-verification", status_code=202, response_model=Accepted)
+async def resend_verification(
+    body: ResendIn,
+    request: Request,
+    background: BackgroundTasks,
+    db: DatabaseDep,
+    settings: SettingsDep,
+    mailer: MailerDep,
+) -> Accepted:
+    async with db.session() as s:
+        account = (await s.execute(text("SELECT * FROM auth_lookup_user(:e)"), {"e": body.email})).first()
+    if account is not None and account.status == "active" and account.email_verified_at is None:
+        token = issue_token(account.id)
+        expires = datetime.now(UTC) + timedelta(hours=settings.email_verify_ttl_hours)
+        async with db.session(account.id) as s:
+            # O link anterior deixa de valer: só o mais recente funciona.
+            await s.execute(
+                text("UPDATE email_tokens SET used_at = now() WHERE purpose = 'verify_email' AND used_at IS NULL")
+            )
+            s.add(EmailToken(user_id=account.id, purpose="verify_email", token_hash=token.digest, expires_at=expires))
+            await audit.record(s, action="verification_resent", user_id=account.id, ip_hash=ip_hash(request, settings))
+        background.add_task(send_safely, mailer, verification_email(settings, body.email, token.value))
+    return Accepted(status="verification_sent")

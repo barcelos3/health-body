@@ -14,6 +14,9 @@ from health_body_api.db import Database
 from health_body_api.deps import get_database
 from health_body_api.errors import install_error_handlers
 from health_body_api.logging import configure_logging, request_context
+from health_body_api.mail import SmtpMailer
+from health_body_api.routers_auth import router as auth_router
+from health_body_api.security.passwords import PasswordService
 
 
 class Health(BaseModel):
@@ -43,9 +46,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Health Body API", version=__version__, lifespan=lifespan)
     app.state.db = None
+    app.state.mailer = SmtpMailer(settings)
+    app.state.passwords = PasswordService(settings)
     app.dependency_overrides[get_settings] = lambda: settings
     app.middleware("http")(request_context)
     install_error_handlers(app)
+    app.include_router(auth_router)
 
     @app.get("/health", tags=["infra"])
     def health(settings: Annotated[Settings, Depends(get_settings)]) -> Health:

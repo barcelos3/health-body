@@ -45,7 +45,7 @@ As decisões formais estão em [`docs/adr`](adr/).
 
 ### 1. Cadastro e login
 1. O usuário informa e-mail e senha e aceita os termos e o **consentimento específico** para tratar dados de saúde (registrado com versão do texto, data e IP anonimizado).
-2. A API grava o usuário (senha com argon2id) e envia o e-mail de verificação.
+2. A API grava o usuário (senha com argon2id) e envia o e-mail de verificação (token de uso único, 24 h, no fragmento do link). A resposta é a mesma exista o e-mail ou não; quem já tem conta recebe um aviso por e-mail. O login só é liberado depois da verificação.
 3. No login, a API emite o JWT de acesso (10 a 15 min) e o refresh rotativo em cookie `HttpOnly`/`Secure`/`SameSite=Strict`. Com MFA ativo, pede o código TOTP.
 
 ### 2. Envio de PDFs

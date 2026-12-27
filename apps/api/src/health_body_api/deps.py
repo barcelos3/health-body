@@ -8,6 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.exceptions import HTTPException
 
 from health_body_api.db import Database
+from health_body_api.mail import Mailer
+from health_body_api.security.passwords import PasswordService
 
 
 def get_database(request: Request) -> Database:
@@ -15,6 +17,16 @@ def get_database(request: Request) -> Database:
     if db is None:
         raise HTTPException(503, "Banco de dados não configurado")
     return db
+
+
+def get_mailer(request: Request) -> Mailer:
+    mailer: Mailer = request.app.state.mailer
+    return mailer
+
+
+def get_passwords(request: Request) -> PasswordService:
+    passwords: PasswordService = request.app.state.passwords
+    return passwords
 
 
 async def get_anonymous_session(

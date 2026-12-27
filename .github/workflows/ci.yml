@@ -51,9 +51,16 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U ci_superuser -d healthbody"
           --health-interval 5s --health-timeout 3s --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1.35.1
+        ports: ["1025:1025", "8025:8025"]
     env:
       # Valores só deste job efêmero; nada disto é segredo de verdade.
       HB_REQUIRE_DB: "1"
+      HB_REQUIRE_MAIL: "1"
+      HB_SMTP_HOST: localhost
+      HB_SMTP_PORT: "1025"
+      HB_MAILPIT_API: http://localhost:8025
       HB_MIGRATOR_PASSWORD: ci-only-migrator
       HB_APP_PASSWORD: ci-only-app
       HB_DATABASE_URL: postgresql+psycopg://hb_app:ci-only-app@localhost:5432/healthbody

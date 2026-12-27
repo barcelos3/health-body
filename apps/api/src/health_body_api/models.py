@@ -66,9 +66,7 @@ class Profile(Base):
         CheckConstraint("weight_kg BETWEEN 10 AND 500", name="weight_kg_range"),
     )
 
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
-    )
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     birth_date_enc: Mapped[bytes | None] = mapped_column(LargeBinary)
     sex_at_birth: Mapped[str | None] = mapped_column(Text)
     height_cm: Mapped[int | None] = mapped_column(SmallInteger)
@@ -83,9 +81,7 @@ class Consent(Base):
     __table_args__ = (
         CheckConstraint("type IN ('terms', 'health_data', 'ai_processing')", name="type_valid"),
         # Só um consentimento ativo por tipo; o histórico de revogados permanece.
-        Index(
-            "uq_consents_active", "user_id", "type", unique=True, postgresql_where=text("revoked_at IS NULL")
-        ),
+        Index("uq_consents_active", "user_id", "type", unique=True, postgresql_where=text("revoked_at IS NULL")),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, server_default=_UUID_DEFAULT)
@@ -132,9 +128,7 @@ class RefreshToken(Base):
     __tablename__ = "refresh_tokens"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, server_default=_UUID_DEFAULT)
-    session_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("sessions.id", ondelete="CASCADE"), index=True
-    )
+    session_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("sessions.id", ondelete="CASCADE"), index=True)
     # Repetido aqui para a política de RLS não depender de join.
     user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"))
     token_hash: Mapped[bytes] = mapped_column(LargeBinary, unique=True)
