@@ -1,7 +1,7 @@
 -include .env
 export
 
-.PHONY: help up up-av storage-init down logs ps config tokens tokens-check install lint typecheck test fixtures fixtures-check db-init migrate
+.PHONY: help up up-av storage-init down logs ps config tokens tokens-check install lint typecheck test fixtures fixtures-check db-init migrate catalog
 
 help: ## Lista os comandos
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -81,5 +81,9 @@ fixtures-check: ## Confere se os laudos versionados batem com a geração
 db-init: ## Cria/atualiza os papéis hb_app e hb_migrator num banco já existente (volume antigo)
 	docker compose exec -T postgres bash /docker-entrypoint-initdb.d/01-roles.sh
 
-migrate: ## Aplica as migrações do banco (papel hb_migrator)
+migrate: ## Aplica as migrações do banco (papel hb_migrator) e carrega o catálogo de analitos
 	cd apps/api && uv run alembic upgrade head
+	$(MAKE) catalog
+
+catalog: ## Valida e carrega o catálogo de analitos (catalog/analytes) no banco; pode repetir
+	cd apps/api && uv run python scripts/load_catalog.py

@@ -1,0 +1,154 @@
+# Hemograma. Faixas de adultos, de referência geral; revisão clínica pendente (Fase 4).
+category: hemograma
+analytes:
+  - slug: hemoglobina
+    loinc: 718-7
+    name_pt: Hemoglobina
+    canonical_unit: g/dL
+    decimals: 1
+    units: {g/dL: 1, g/L: 0.1, mmol/L: 1.611}
+    synonyms: [Hb, Hgb, Hemoglobina total]
+    reference:
+      - {sex: F, low: 12.0, high: 16.0}
+      - {sex: M, low: 13.5, high: 17.5}
+    critical: {low: 7.0, high: 20.0}
+    plausible: {min: 2, max: 25}
+  - slug: hematocrito
+    loinc: 4544-3
+    name_pt: Hematócrito
+    canonical_unit: "%"
+    decimals: 1
+    units: {"%": 1, L/L: 100}
+    synonyms: [Ht, Hct]
+    reference:
+      - {sex: F, low: 36.0, high: 46.0}
+      - {sex: M, low: 40.0, high: 52.0}
+    critical: {low: 20, high: 60}
+    plausible: {min: 8, max: 75}
+  - slug: hemacias
+    loinc: 789-8
+    name_pt: Hemácias
+    canonical_unit: milhões/µL
+    decimals: 2
+    units: {milhões/µL: 1, milhões/mm³: 1, x10^6/µL: 1, x10^12/L: 1, tera/L: 1}
+    synonyms: [Eritrócitos, Glóbulos vermelhos, Contagem de hemácias, RBC]
+    reference:
+      - {sex: F, low: 4.0, high: 5.2}
+      - {sex: M, low: 4.5, high: 5.9}
+    plausible: {min: 1, max: 9}
+  - slug: vcm
+    loinc: 787-2
+    name_pt: VCM
+    canonical_unit: fL
+    decimals: 1
+    units: {fL: 1, µ³: 1}
+    synonyms: [Volume corpuscular médio, MCV]
+    reference: [{low: 80, high: 100}]
+    plausible: {min: 50, max: 150}
+  - slug: hcm
+    loinc: 785-6
+    name_pt: HCM
+    canonical_unit: pg
+    decimals: 1
+    units: {pg: 1}
+    synonyms: [Hemoglobina corpuscular média, MCH]
+    reference: [{low: 27, high: 33}]
+    plausible: {min: 15, max: 50}
+  - slug: chcm
+    loinc: 786-4
+    name_pt: CHCM
+    canonical_unit: g/dL
+    decimals: 1
+    units: {g/dL: 1, "%": 1, g/L: 0.1}
+    synonyms: [Concentração de hemoglobina corpuscular média, MCHC]
+    reference: [{low: 32, high: 36}]
+    plausible: {min: 22, max: 42}
+  - slug: rdw
+    loinc: 788-0
+    name_pt: RDW
+    canonical_unit: "%"
+    decimals: 1
+    units: {"%": 1}
+    synonyms: [RDW-CV, Amplitude de distribuição dos eritrócitos, Índice de anisocitose]
+    reference: [{low: 11.5, high: 14.5}]
+    plausible: {min: 8, max: 35}
+  - slug: leucocitos
+    loinc: 6690-2
+    name_pt: Leucócitos
+    canonical_unit: /µL
+    decimals: 0
+    units: {/µL: 1, /mm³: 1, mil/µL: 1000, mil/mm³: 1000, x10^3/µL: 1000, x10^9/L: 1000, giga/L: 1000}
+    synonyms: [Leucócitos totais, Glóbulos brancos, Contagem de leucócitos, WBC, Leucograma]
+    reference: [{low: 4000, high: 11000}]
+    critical: {low: 2000, high: 30000}
+    plausible: {min: 300, max: 200000}
+  - slug: neutrofilos
+    loinc: 751-8
+    name_pt: Neutrófilos
+    canonical_unit: /µL
+    decimals: 0
+    units: {/µL: 1, /mm³: 1, mil/µL: 1000, x10^3/µL: 1000, x10^9/L: 1000}
+    percent_of: leucocitos
+    synonyms: [Neutrófilos totais, Segmentados, Neutrófilos segmentados]
+    reference: [{low: 1800, high: 7500}]
+    critical: {low: 500}
+    plausible: {min: 0, max: 150000}
+  - slug: linfocitos
+    loinc: 731-0
+    name_pt: Linfócitos
+    canonical_unit: /µL
+    decimals: 0
+    units: {/µL: 1, /mm³: 1, mil/µL: 1000, x10^3/µL: 1000, x10^9/L: 1000}
+    percent_of: leucocitos
+    synonyms: [Linfócitos típicos]
+    reference: [{low: 1000, high: 4000}]
+    plausible: {min: 0, max: 150000}
+  - slug: monocitos
+    loinc: 742-7
+    name_pt: Monócitos
+    canonical_unit: /µL
+    decimals: 0
+    units: {/µL: 1, /mm³: 1, mil/µL: 1000, x10^3/µL: 1000, x10^9/L: 1000}
+    percent_of: leucocitos
+    synonyms: []
+    reference: [{low: 200, high: 1000}]
+    plausible: {min: 0, max: 50000}
+  - slug: eosinofilos
+    loinc: 711-2
+    name_pt: Eosinófilos
+    canonical_unit: /µL
+    decimals: 0
+    units: {/µL: 1, /mm³: 1, mil/µL: 1000, x10^3/µL: 1000, x10^9/L: 1000}
+    percent_of: leucocitos
+    synonyms: []
+    reference: [{low: 0, high: 500}]
+    plausible: {min: 0, max: 50000}
+  - slug: basofilos
+    loinc: 704-7
+    name_pt: Basófilos
+    canonical_unit: /µL
+    decimals: 0
+    units: {/µL: 1, /mm³: 1, mil/µL: 1000, x10^3/µL: 1000, x10^9/L: 1000}
+    percent_of: leucocitos
+    synonyms: []
+    reference: [{low: 0, high: 200}]
+    plausible: {min: 0, max: 20000}
+  - slug: plaquetas
+    loinc: 777-3
+    name_pt: Plaquetas
+    canonical_unit: mil/µL
+    decimals: 0
+    units: {mil/µL: 1, mil/mm³: 1, x10^3/µL: 1, x10^9/L: 1, giga/L: 1, /µL: 0.001, /mm³: 0.001}
+    synonyms: [Contagem de plaquetas, Plaquetometria, PLT]
+    reference: [{low: 150, high: 450}]
+    critical: {low: 20, high: 1000}
+    plausible: {min: 1, max: 3000}
+  - slug: vpm
+    loinc: 32623-1
+    name_pt: VPM
+    canonical_unit: fL
+    decimals: 1
+    units: {fL: 1}
+    synonyms: [Volume plaquetário médio, MPV]
+    reference: [{low: 7.5, high: 11.5}]
+    plausible: {min: 4, max: 20}

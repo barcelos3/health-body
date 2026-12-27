@@ -1,0 +1,43 @@
+# Função renal. Revisão clínica pendente (Fase 4).
+category: rins
+analytes:
+  - slug: creatinina
+    loinc: 2160-0
+    name_pt: Creatinina
+    canonical_unit: mg/dL
+    decimals: 2
+    units: {mg/dL: 1, µmol/L: 0.011312}
+    synonyms: [Creatinina sérica]
+    reference:
+      - {sex: F, low: 0.50, high: 1.10}
+      - {sex: M, low: 0.70, high: 1.30}
+    plausible: {min: 0.1, max: 25}
+  - slug: ureia
+    loinc: 3091-6
+    name_pt: Ureia
+    canonical_unit: mg/dL
+    decimals: 0
+    units: {mg/dL: 1, mmol/L: 6.006}
+    synonyms: [Uréia, Ureia sérica]
+    reference: [{low: 15, high: 45}]
+    plausible: {min: 2, max: 500}
+  - slug: tfg
+    loinc: 98979-8
+    name_pt: Taxa de filtração glomerular estimada
+    canonical_unit: "mL/min/1,73m²"
+    decimals: 0
+    units: {"mL/min/1,73m²": 1, "mL/min/1.73m²": 1, mL/min: 1}
+    synonyms: [TFG, TFGe, eGFR, Filtração glomerular estimada, TFG estimada (CKD-EPI)]
+    reference: [{low: 60}]
+    plausible: {min: 1, max: 200}
+  - slug: acido-urico
+    loinc: 3084-1
+    name_pt: Ácido úrico
+    canonical_unit: mg/dL
+    decimals: 1
+    units: {mg/dL: 1, µmol/L: 0.01681}
+    synonyms: [Urato]
+    reference:
+      - {sex: F, low: 2.4, high: 6.0}
+      - {sex: M, low: 3.4, high: 7.0}
+    plausible: {min: 0.5, max: 25}

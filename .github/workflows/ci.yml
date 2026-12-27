@@ -116,6 +116,8 @@ jobs:
           PGPASSWORD: ci-only-postgres
           POSTGRES_DB: healthbody
       - run: uv run alembic upgrade head
+      - name: Catálogo de analitos
+        run: uv run python scripts/load_catalog.py
       - name: Buckets, CORS e ciclo de vida
         run: uv run python scripts/init_storage.py
       - name: Testes com cobertura (piso de 90%, com ramos)

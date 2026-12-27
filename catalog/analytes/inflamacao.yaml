@@ -1,0 +1,32 @@
+# Inflamação. Revisão clínica pendente (Fase 4).
+category: inflamacao
+analytes:
+  - slug: pcr
+    loinc: 1988-5
+    name_pt: Proteína C reativa
+    canonical_unit: mg/L
+    decimals: 1
+    units: {mg/L: 1, mg/dL: 10}
+    synonyms: [PCR, Proteína C-reativa, PCR quantitativa]
+    reference: [{high: 5.0}]
+    plausible: {min: 0, max: 600}
+  - slug: pcr-us
+    loinc: 30522-7
+    name_pt: Proteína C reativa ultrassensível
+    canonical_unit: mg/L
+    decimals: 2
+    units: {mg/L: 1, mg/dL: 10}
+    synonyms: [PCR ultrassensível, PCR-us, PCR ultra-sensível, hs-CRP]
+    reference: [{high: 3.0}]
+    plausible: {min: 0, max: 600}
+  - slug: vhs
+    loinc: 4537-7
+    name_pt: VHS
+    canonical_unit: mm/h
+    decimals: 0
+    units: {mm/h: 1, mm/1ª hora: 1}
+    synonyms: [Velocidade de hemossedimentação, Hemossedimentação, VSG]
+    reference:
+      - {sex: F, high: 20}
+      - {sex: M, high: 15}
+    plausible: {min: 0, max: 150}

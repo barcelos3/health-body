@@ -1,0 +1,69 @@
+# Eletrólitos. Revisão clínica pendente (Fase 4).
+category: eletrolitos
+analytes:
+  - slug: sodio
+    loinc: 2951-2
+    name_pt: Sódio
+    canonical_unit: mmol/L
+    decimals: 0
+    units: {mmol/L: 1, mEq/L: 1}
+    synonyms: [Na, Sódio sérico]
+    reference: [{low: 136, high: 145}]
+    critical: {low: 120, high: 160}
+    plausible: {min: 90, max: 200}
+  - slug: potassio
+    loinc: 2823-3
+    name_pt: Potássio
+    canonical_unit: mmol/L
+    decimals: 1
+    units: {mmol/L: 1, mEq/L: 1}
+    synonyms: [K, Potássio sérico]
+    reference: [{low: 3.5, high: 5.1}]
+    critical: {low: 2.8, high: 6.2}
+    plausible: {min: 1, max: 12}
+  - slug: cloro
+    loinc: 2075-0
+    name_pt: Cloro
+    canonical_unit: mmol/L
+    decimals: 0
+    units: {mmol/L: 1, mEq/L: 1}
+    synonyms: [Cloreto, Cl]
+    reference: [{low: 98, high: 107}]
+    plausible: {min: 60, max: 150}
+  - slug: calcio
+    loinc: 17861-6
+    name_pt: Cálcio total
+    canonical_unit: mg/dL
+    decimals: 1
+    units: {mg/dL: 1, mmol/L: 4.008}
+    synonyms: [Cálcio, Cálcio sérico, Ca]
+    reference: [{low: 8.6, high: 10.2}]
+    critical: {low: 6.5, high: 13.0}
+    plausible: {min: 3, max: 20}
+  - slug: calcio-ionico
+    loinc: 1994-3
+    name_pt: Cálcio iônico
+    canonical_unit: mmol/L
+    decimals: 2
+    units: {mmol/L: 1, mg/dL: 0.2495}
+    synonyms: [Cálcio ionizado, Ca++, Ca iônico]
+    reference: [{low: 1.15, high: 1.32}]
+    plausible: {min: 0.4, max: 3}
+  - slug: magnesio
+    loinc: 19123-9
+    name_pt: Magnésio
+    canonical_unit: mg/dL
+    decimals: 1
+    units: {mg/dL: 1, mmol/L: 2.431, mEq/L: 1.2155}
+    synonyms: [Mg, Magnésio sérico]
+    reference: [{low: 1.6, high: 2.6}]
+    plausible: {min: 0.3, max: 10}
+  - slug: fosforo
+    loinc: 2777-1
+    name_pt: Fósforo
+    canonical_unit: mg/dL
+    decimals: 1
+    units: {mg/dL: 1, mmol/L: 3.097}
+    synonyms: [Fosfato, Fósforo inorgânico, P]
+    reference: [{low: 2.5, high: 4.5}]
+    plausible: {min: 0.3, max: 20}

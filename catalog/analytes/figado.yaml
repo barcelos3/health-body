@@ -1,0 +1,90 @@
+# Função hepática. Revisão clínica pendente (Fase 4).
+category: figado
+analytes:
+  - slug: tgo
+    loinc: 1920-8
+    name_pt: TGO (AST)
+    canonical_unit: U/L
+    decimals: 0
+    units: {U/L: 1, UI/L: 1}
+    synonyms: [TGO, AST, Aspartato aminotransferase, Transaminase oxalacética]
+    reference:
+      - {sex: F, high: 32}
+      - {sex: M, high: 40}
+    plausible: {min: 1, max: 20000}
+  - slug: tgp
+    loinc: 1742-6
+    name_pt: TGP (ALT)
+    canonical_unit: U/L
+    decimals: 0
+    units: {U/L: 1, UI/L: 1}
+    synonyms: [TGP, ALT, Alanina aminotransferase, Transaminase pirúvica]
+    reference:
+      - {sex: F, high: 33}
+      - {sex: M, high: 41}
+    plausible: {min: 1, max: 20000}
+  - slug: ggt
+    loinc: 2324-2
+    name_pt: Gama GT
+    canonical_unit: U/L
+    decimals: 0
+    units: {U/L: 1, UI/L: 1}
+    synonyms: [GGT, Gama-glutamiltransferase, Gama glutamil transferase, Gamaglutamiltransferase]
+    reference:
+      - {sex: F, low: 5, high: 36}
+      - {sex: M, low: 8, high: 61}
+    plausible: {min: 1, max: 5000}
+  - slug: fosfatase-alcalina
+    loinc: 6768-6
+    name_pt: Fosfatase alcalina
+    canonical_unit: U/L
+    decimals: 0
+    units: {U/L: 1, UI/L: 1}
+    synonyms: [FA, FAL, ALP]
+    reference: [{low: 35, high: 105}]
+    plausible: {min: 5, max: 5000}
+  - slug: bilirrubina-total
+    loinc: 1975-2
+    name_pt: Bilirrubina total
+    canonical_unit: mg/dL
+    decimals: 2
+    units: {mg/dL: 1, µmol/L: 0.05848}
+    synonyms: [Bilirrubinas totais, BT]
+    reference: [{low: 0.2, high: 1.2}]
+    plausible: {min: 0, max: 50}
+  - slug: bilirrubina-direta
+    loinc: 1968-7
+    name_pt: Bilirrubina direta
+    canonical_unit: mg/dL
+    decimals: 2
+    units: {mg/dL: 1, µmol/L: 0.05848}
+    synonyms: [Bilirrubina conjugada, BD]
+    reference: [{high: 0.3}]
+    plausible: {min: 0, max: 40}
+  - slug: bilirrubina-indireta
+    loinc: 1971-1
+    name_pt: Bilirrubina indireta
+    canonical_unit: mg/dL
+    decimals: 2
+    units: {mg/dL: 1, µmol/L: 0.05848}
+    synonyms: [Bilirrubina não conjugada, BI]
+    reference: [{low: 0.1, high: 1.0}]
+    plausible: {min: 0, max: 40}
+  - slug: albumina
+    loinc: 1751-7
+    name_pt: Albumina
+    canonical_unit: g/dL
+    decimals: 1
+    units: {g/dL: 1, g/L: 0.1}
+    synonyms: [Albumina sérica]
+    reference: [{low: 3.5, high: 5.2}]
+    plausible: {min: 0.5, max: 7}
+  - slug: proteinas-totais
+    loinc: 2885-2
+    name_pt: Proteínas totais
+    canonical_unit: g/dL
+    decimals: 1
+    units: {g/dL: 1, g/L: 0.1}
+    synonyms: [Proteína total, Proteínas totais séricas]
+    reference: [{low: 6.4, high: 8.3}]
+    plausible: {min: 2, max: 15}
