@@ -42,8 +42,7 @@ def _secure() -> None:
     # antes do INSERT, então o WITH CHECK também vale.
     op.execute("ALTER TABLE users ENABLE ROW LEVEL SECURITY")
     op.execute(
-        "CREATE POLICY own_row ON users "
-        "USING (id = app_current_user_id()) WITH CHECK (id = app_current_user_id())"
+        "CREATE POLICY own_row ON users USING (id = app_current_user_id()) WITH CHECK (id = app_current_user_id())"
     )
 
     # audit_logs: cada um lê só o que é seu; qualquer um pode acrescentar um registro seu ou sem
@@ -51,8 +50,7 @@ def _secure() -> None:
     op.execute("ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY")
     op.execute("CREATE POLICY read_own ON audit_logs FOR SELECT USING (user_id = app_current_user_id())")
     op.execute(
-        "CREATE POLICY append ON audit_logs FOR INSERT "
-        "WITH CHECK (user_id IS NULL OR user_id = app_current_user_id())"
+        "CREATE POLICY append ON audit_logs FOR INSERT WITH CHECK (user_id IS NULL OR user_id = app_current_user_id())"
     )
 
     # Privilégios: o default do hb_migrator dá SELECT/INSERT/UPDATE/DELETE; aqui se restringe.
@@ -106,9 +104,7 @@ def upgrade() -> None:
         sa.Column("mfa_enabled_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("mfa_last_used_step", sa.BigInteger(), nullable=True),
         sa.Column("status", sa.Text(), server_default="active", nullable=False),
-        sa.Column(
-            "password_changed_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
-        ),
+        sa.Column("password_changed_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.CheckConstraint("status IN ('active', 'blocked')", name=op.f("ck_users_status_valid")),
@@ -125,12 +121,8 @@ def upgrade() -> None:
         sa.Column("granted_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("ip_hash", sa.LargeBinary(), nullable=True),
-        sa.CheckConstraint(
-            "type IN ('terms', 'health_data', 'ai_processing')", name=op.f("ck_consents_type_valid")
-        ),
-        sa.ForeignKeyConstraint(
-            ["user_id"], ["users.id"], name=op.f("fk_consents_user_id_users"), ondelete="CASCADE"
-        ),
+        sa.CheckConstraint("type IN ('terms', 'health_data', 'ai_processing')", name=op.f("ck_consents_type_valid")),
+        sa.ForeignKeyConstraint(["user_id"], ["users.id"], name=op.f("fk_consents_user_id_users"), ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_consents")),
     )
     op.create_index(op.f("ix_consents_user_id"), "consents", ["user_id"], unique=False)
@@ -150,9 +142,7 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("used_at", sa.DateTime(timezone=True), nullable=True),
-        sa.CheckConstraint(
-            "purpose IN ('verify_email', 'reset_password')", name=op.f("ck_email_tokens_purpose_valid")
-        ),
+        sa.CheckConstraint("purpose IN ('verify_email', 'reset_password')", name=op.f("ck_email_tokens_purpose_valid")),
         sa.ForeignKeyConstraint(
             ["user_id"], ["users.id"], name=op.f("fk_email_tokens_user_id_users"), ondelete="CASCADE"
         ),
@@ -186,9 +176,7 @@ def upgrade() -> None:
         sa.CheckConstraint("sex_at_birth IN ('female', 'male')", name=op.f("ck_profiles_sex_at_birth_valid")),
         sa.CheckConstraint("height_cm BETWEEN 50 AND 250", name=op.f("ck_profiles_height_cm_range")),
         sa.CheckConstraint("weight_kg BETWEEN 10 AND 500", name=op.f("ck_profiles_weight_kg_range")),
-        sa.ForeignKeyConstraint(
-            ["user_id"], ["users.id"], name=op.f("fk_profiles_user_id_users"), ondelete="CASCADE"
-        ),
+        sa.ForeignKeyConstraint(["user_id"], ["users.id"], name=op.f("fk_profiles_user_id_users"), ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("user_id", name=op.f("pk_profiles")),
     )
     op.create_table(
@@ -196,17 +184,13 @@ def upgrade() -> None:
         sa.Column("id", sa.Uuid(), server_default=sa.text("gen_random_uuid()"), nullable=False),
         sa.Column("user_id", sa.Uuid(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
-        sa.Column(
-            "last_used_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
-        ),
+        sa.Column("last_used_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("revoked_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("revoked_reason", sa.Text(), nullable=True),
         sa.Column("device_label", sa.Text(), nullable=True),
         sa.Column("ip_hash", sa.LargeBinary(), nullable=True),
-        sa.ForeignKeyConstraint(
-            ["user_id"], ["users.id"], name=op.f("fk_sessions_user_id_users"), ondelete="CASCADE"
-        ),
+        sa.ForeignKeyConstraint(["user_id"], ["users.id"], name=op.f("fk_sessions_user_id_users"), ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_sessions")),
     )
     op.create_index(op.f("ix_sessions_user_id"), "sessions", ["user_id"], unique=False)

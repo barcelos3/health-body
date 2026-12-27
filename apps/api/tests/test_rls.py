@@ -51,9 +51,7 @@ async def test_papel_da_aplicacao_nao_ignora_rls(app_db: Database) -> None:
     async with app_db.session() as s:
         row = (
             await s.execute(
-                text(
-                    "SELECT rolsuper, rolbypassrls, rolcreaterole FROM pg_roles WHERE rolname = current_user"
-                )
+                text("SELECT rolsuper, rolbypassrls, rolcreaterole FROM pg_roles WHERE rolname = current_user")
             )
         ).one()
     assert tuple(row) == (False, False, False)
@@ -62,9 +60,7 @@ async def test_papel_da_aplicacao_nao_ignora_rls(app_db: Database) -> None:
 @pytest.mark.usefixtures("probe")
 async def test_cada_usuario_ve_so_as_proprias_linhas(app_db: Database) -> None:
     async with app_db.session(USER_A) as s:
-        await s.execute(
-            text("INSERT INTO rls_probe (user_id, note) VALUES (:u, 'a1'), (:u, 'a2')"), {"u": USER_A}
-        )
+        await s.execute(text("INSERT INTO rls_probe (user_id, note) VALUES (:u, 'a1'), (:u, 'a2')"), {"u": USER_A})
     async with app_db.session(USER_B) as s:
         await s.execute(text("INSERT INTO rls_probe (user_id, note) VALUES (:u, 'b1')"), {"u": USER_B})
 

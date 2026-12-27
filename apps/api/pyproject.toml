@@ -11,9 +11,13 @@ dependencies = [
     "pydantic-settings==2.16.4",
     "sqlalchemy[asyncio]==2.1.10",
     "psycopg[binary]==3.3.11",
+    "aiosmtplib==5.1.5",
     "alembic==1.20.1",
+    "argon2-cffi==25.1.0",
+    "email-validator==2.4.0",
     "structlog==26.1.0",
     "uvicorn==0.58.0",
+    "zxcvbn==4.5.0",
 ]
 
 [dependency-groups]
@@ -33,7 +37,7 @@ build-backend = "hatchling.build"
 packages = ["src/health_body_api"]
 
 [tool.ruff]
-line-length = 110
+line-length = 120
 target-version = "py312"
 
 [tool.ruff.lint]
@@ -51,6 +55,10 @@ strict = true
 python_version = "3.12"
 packages = ["health_body_api"]
 mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["zxcvbn"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

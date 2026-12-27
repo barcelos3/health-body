@@ -102,8 +102,9 @@ Ordem de dependência: 0 e 1 em paralelo; 2 depende de 1; 3 a 7 dependem de 2; 8
 |---|---|
 | 0 · Telas que faltam no Penpot | A fazer |
 | 1 · Base da API (banco, Alembic, papéis, RLS, erros, logs, CI com PostgreSQL) | Feito (PR #12) |
-| 2 · Tabelas de identidade com RLS, privilégios mínimos e `auth_lookup_user` | Em revisão |
-| 3 a 10 | A fazer |
+| 2 · Tabelas de identidade com RLS, privilégios mínimos e `auth_lookup_user` | Feito (PR #14) |
+| 3 · Cadastro e verificação de e-mail | Em revisão. **Ainda sem limites de requisição** (chegam no PR 4): cadastro e reenvio podem ser usados para enviar e-mail em massa, então não publicar a API antes do PR 4 |
+| 4 a 10 | A fazer |
 
 ## 8. Fora do escopo
 

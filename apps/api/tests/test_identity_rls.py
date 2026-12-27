@@ -46,10 +46,7 @@ async def _seed(db: Database, uid: uuid.UUID) -> None:
             {"s": sid, "u": uid, "exp": FUTURE},
         )
         await s.execute(
-            text(
-                "INSERT INTO refresh_tokens (session_id, user_id, token_hash, expires_at) "
-                "VALUES (:s, :u, :h, :exp)"
-            ),
+            text("INSERT INTO refresh_tokens (session_id, user_id, token_hash, expires_at) VALUES (:s, :u, :h, :exp)"),
             {"s": sid, "u": uid, "h": _digest(f"refresh-{uid}"), "exp": FUTURE},
         )
         await s.execute(
@@ -195,16 +192,12 @@ async def test_auditoria_aceita_evento_sem_usuario_mas_nao_o_de_outro(
     assert await _count(app_db, "audit_logs", a) == 1  # o evento sem usuário não aparece para ninguém
 
 
-async def test_consentimento_e_historico_so_revogavel(
-    users: tuple[uuid.UUID, uuid.UUID], app_db: Database
-) -> None:
+async def test_consentimento_e_historico_so_revogavel(users: tuple[uuid.UUID, uuid.UUID], app_db: Database) -> None:
     a, _ = users
     async with app_db.session(a) as s:
         await s.execute(text("UPDATE consents SET revoked_at = now() WHERE type = 'terms'"))
         # Revogado, o mesmo tipo pode ser concedido de novo (nova versão); o histórico fica.
-        await s.execute(
-            text("INSERT INTO consents (user_id, type, version) VALUES (:u, 'terms', '2027-01')"), {"u": a}
-        )
+        await s.execute(text("INSERT INTO consents (user_id, type, version) VALUES (:u, 'terms', '2027-01')"), {"u": a})
     assert await _count(app_db, "consents", a) == 2
     for statement in ("UPDATE consents SET version = 'adulterada'", "DELETE FROM consents"):
         with pytest.raises(DBAPIError, match="permission denied"):
@@ -224,9 +217,7 @@ async def test_nao_ha_dois_consentimentos_ativos_do_mesmo_tipo(
             )
 
 
-async def test_usuario_nao_e_apagado_pela_aplicacao(
-    users: tuple[uuid.UUID, uuid.UUID], app_db: Database
-) -> None:
+async def test_usuario_nao_e_apagado_pela_aplicacao(users: tuple[uuid.UUID, uuid.UUID], app_db: Database) -> None:
     a, _ = users
     with pytest.raises(DBAPIError, match="permission denied"):
         async with app_db.session(a) as s:
@@ -238,9 +229,7 @@ async def test_lookup_acha_a_conta_pelo_email_sem_usuario_na_transacao(
 ) -> None:
     a, _ = users
     async with app_db.session() as s:
-        row = (
-            await s.execute(text("SELECT * FROM auth_lookup_user(:e)"), {"e": f"a-{a}@exemplo.test"})
-        ).one()
+        row = (await s.execute(text("SELECT * FROM auth_lookup_user(:e)"), {"e": f"a-{a}@exemplo.test"})).one()
         missing = (await s.execute(text("SELECT * FROM auth_lookup_user('ninguem@exemplo.test')"))).all()
     assert row.id == a
     assert row.password_hash == "argon2id$dummy"  # noqa: S105
@@ -261,9 +250,7 @@ async def test_email_precisa_estar_normalizado(app_db: Database) -> None:
     with pytest.raises(DBAPIError, match="email_normalized"):
         async with app_db.session(uid) as s:
             await s.execute(
-                text(
-                    "INSERT INTO users (id, email, password_hash) VALUES (:id, 'Maiuscula@Exemplo.test', 'h')"
-                ),
+                text("INSERT INTO users (id, email, password_hash) VALUES (:id, 'Maiuscula@Exemplo.test', 'h')"),
                 {"id": uid},
             )
 

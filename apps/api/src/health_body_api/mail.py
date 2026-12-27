@@ -1,0 +1,107 @@
+"""Envio de e-mail (SMTP) e modelos das mensagens em pt-BR.
+
+As mensagens nunca levam a senha. O link com o token usa o fragmento (`#token=...`): o navegador não
+o envia ao servidor nem o repassa em `Referer`, então ele não vai parar em logs de acesso.
+"""
+
+import html
+from email.message import EmailMessage
+from typing import Protocol
+
+import aiosmtplib
+import structlog
+
+from health_body_api.config import Settings
+
+_log = structlog.get_logger("mail")
+
+
+class Mailer(Protocol):
+    async def send(self, message: EmailMessage) -> None: ...
+
+
+class SmtpMailer:
+    def __init__(self, settings: Settings) -> None:
+        self._s = settings
+
+    async def send(self, message: EmailMessage) -> None:
+        s = self._s
+        await aiosmtplib.send(
+            message,
+            hostname=s.smtp_host,
+            port=s.smtp_port,
+            start_tls=s.smtp_start_tls,
+            username=s.smtp_username,
+            password=s.smtp_password.get_secret_value() if s.smtp_password else None,
+            timeout=10,
+        )
+
+
+async def send_safely(mailer: Mailer, message: EmailMessage) -> None:
+    """Envia em segundo plano. Falha de e-mail não pode mudar a resposta da API (nem revelar nada)."""
+    try:
+        await mailer.send(message)
+    except Exception as exc:
+        # Sem destinatário no log: só o tipo do erro.
+        _log.error("mail_failed", exc_type=type(exc).__name__)
+
+
+def _build(settings: Settings, to: str, subject: str, text: str, html_body: str) -> EmailMessage:
+    message = EmailMessage()
+    message["From"] = settings.mail_from
+    message["To"] = to
+    message["Subject"] = subject
+    message.set_content(text)
+    message.add_alternative(html_body, subtype="html")
+    return message
+
+
+def _page(title: str, paragraphs: list[str], link: str | None, button: str) -> str:
+    body = "".join(f"<p>{html.escape(p)}</p>" for p in paragraphs)
+    cta = (
+        f'<p><a href="{html.escape(link, quote=True)}" style="background:#0f766e;color:#fff;'
+        f'padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:600">{html.escape(button)}</a></p>'
+        if link
+        else ""
+    )
+    return (
+        '<!doctype html><html lang="pt-BR"><body style="font-family:system-ui,sans-serif;color:#0f172a;'
+        f'max-width:520px;margin:auto"><h1 style="font-size:20px">{html.escape(title)}</h1>{body}{cta}'
+        '<p style="color:#5f6c80;font-size:12px">Health Body é informativo e não substitui avaliação médica.</p>'
+        "</body></html>"
+    )
+
+
+def verification_email(settings: Settings, to: str, token: str) -> EmailMessage:
+    link = f"{settings.web_base_url}/verificar-email#token={token}"
+    hours = settings.email_verify_ttl_hours
+    lines = [
+        "Para ativar sua conta no Health Body, confirme este endereço de e-mail.",
+        f"O link vale por {hours} horas e só pode ser usado uma vez.",
+        "Se você não criou uma conta, ignore esta mensagem: sem a confirmação, ninguém entra com este e-mail.",
+    ]
+    text = f"{lines[0]}\n\n{link}\n\n{lines[1]}\n{lines[2]}\n"
+    return _build(
+        settings,
+        to,
+        "Confirme seu e-mail no Health Body",
+        text,
+        _page("Confirme seu e-mail", lines, link, "Confirmar e-mail"),
+    )
+
+
+def account_exists_email(settings: Settings, to: str) -> EmailMessage:
+    login = f"{settings.web_base_url}/entrar"
+    forgot = f"{settings.web_base_url}/esqueci-senha"
+    lines = [
+        "Alguém tentou criar uma conta no Health Body com este endereço, mas ele já está cadastrado.",
+        "Se foi você, entre na sua conta ou redefina a senha. Se não foi, ignore: nada mudou na sua conta.",
+    ]
+    text = f"{lines[0]}\n\n{lines[1]}\n\nEntrar: {login}\nRedefinir senha: {forgot}\n"
+    return _build(
+        settings,
+        to,
+        "Tentativa de cadastro com seu e-mail",
+        text,
+        _page("Você já tem uma conta", lines, login, "Entrar"),
+    )
