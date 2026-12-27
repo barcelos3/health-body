@@ -349,13 +349,15 @@ async def document_events(
 
     async def stream() -> AsyncIterator[str]:
         loop = asyncio.get_running_loop()
-        last = start
+        # API e worker publicam em paralelo: as mensagens podem chegar fora de ordem. Lembra o que já foi enviado em
+        # vez de exigir ordem (um id menor que o último ainda pode ser novo).
+        sent: set[int] = set()
         try:
             yield "retry: 3000\n\n"
             async with db.session(user_id) as s:
-                backlog = await events.since(s, last)
+                backlog = await events.since(s, start)
             for message in backlog:
-                last = message["id"]
+                sent.add(message["id"])
                 yield _sse(message)
             deadline = loop.time() + settings.events_max_seconds
             next_beat = loop.time() + settings.events_heartbeat_seconds
@@ -364,8 +366,8 @@ async def document_events(
                 raw = await pubsub.get_message(ignore_subscribe_messages=True, timeout=wait)
                 if raw is not None:
                     message = json.loads(raw["data"])
-                    if message["id"] > last:
-                        last = message["id"]
+                    if message["id"] > start and message["id"] not in sent:
+                        sent.add(message["id"])
                         yield _sse(message)
                 if loop.time() >= next_beat:
                     async with db.session(user_id) as s:

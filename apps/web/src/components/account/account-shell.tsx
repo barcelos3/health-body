@@ -9,8 +9,9 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { getMe, type Me } from "@/lib/api/auth";
 import { isAuthenticated, logout, onSessionChange, refreshSession } from "@/lib/api/session";
 
-/* Moldura das telas da conta (Penpot: Perfil de saúde, Segurança, Privacidade). Desktop: barra lateral de 264 px e
-   conteúdo; celular: topo com voltar e abas segmentadas. Sem sessão, vai para o login. */
+/* Moldura das telas autenticadas (Penpot: Perfil de saúde, Segurança, Privacidade, Documentos). Desktop: barra lateral
+   de 264 px e conteúdo; celular: topo com voltar e o título. Sem sessão, vai para o login. `AccountShell` é a moldura do
+   Perfil (com as abas); `AppShell` serve às outras telas. */
 
 type AccountContext = { me: Me; reload: () => Promise<void> };
 const Ctx = createContext<AccountContext | null>(null);
@@ -24,7 +25,7 @@ export function useAccount(): AccountContext {
 const MENU: { icon: IconName; label: string; href?: string }[] = [
   { icon: "layout-grid", label: "Resumo", href: "/" },
   { icon: "flask-conical", label: "Exames" },
-  { icon: "file-text", label: "Documentos" },
+  { icon: "file-text", label: "Documentos", href: "/documentos" },
   { icon: "trending-up", label: "Tendências" },
   { icon: "sparkles", label: "Insights" },
 ];
@@ -43,6 +44,8 @@ export function initials(name: string | null | undefined, email: string): string
 }
 
 function Sidebar({ onExit }: { onExit: () => void }) {
+  const pathname = usePathname();
+  const inProfile = pathname.startsWith("/perfil");
   return (
     <aside className="sticky top-0 hidden h-dvh w-66 shrink-0 flex-col border-r border-line bg-surface px-4 py-6 lg:flex">
       <div className="px-2">
@@ -55,7 +58,12 @@ function Sidebar({ onExit }: { onExit: () => void }) {
             <Link
               key={item.label}
               href={item.href}
-              className="flex min-h-12 items-center gap-3 rounded-md px-3 text-sm text-fg-secondary hover:bg-subtle hover:text-fg"
+              aria-current={pathname === item.href ? "page" : undefined}
+              className={`flex min-h-12 items-center gap-3 rounded-md px-3 text-sm ${
+                pathname === item.href
+                  ? "bg-brand-subtle font-semibold text-brand"
+                  : "text-fg-secondary hover:bg-subtle hover:text-fg"
+              }`}
             >
               <Icon name={item.icon} />
               {item.label}
@@ -81,8 +89,10 @@ function Sidebar({ onExit }: { onExit: () => void }) {
         </div>
         <Link
           href="/perfil"
-          aria-current="page"
-          className="flex min-h-12 items-center gap-3 rounded-md bg-brand-subtle px-3 text-sm font-semibold text-brand"
+          aria-current={inProfile ? "page" : undefined}
+          className={`flex min-h-12 items-center gap-3 rounded-md px-3 text-sm ${
+            inProfile ? "bg-brand-subtle font-semibold text-brand" : "text-fg-secondary hover:bg-subtle hover:text-fg"
+          }`}
         >
           <Icon name="user" />
           Perfil
@@ -146,15 +156,20 @@ function Tabs() {
   );
 }
 
-export function AccountShell({ children }: { children: ReactNode }) {
+type AppShellProps = {
+  title: string;
+  /** Linha abaixo do título (só no desktop). */
+  subtitle?: ReactNode;
+  /** Algo entre o título e o conteúdo (as abas do Perfil). */
+  below?: ReactNode;
+  /** Botão à direita do título no desktop (ex.: "Selecionar arquivos"). */
+  action?: ReactNode;
+  children: ReactNode;
+};
+
+export function AppShell({ title, subtitle, below, action, children }: AppShellProps) {
   const router = useRouter();
-  const pathname = usePathname();
   const [me, setMe] = useState<Me | null>(null);
-  const subtitle = {
-    "/perfil": "Seus dados de saúde ajudam a escolher as faixas de referência certas",
-    "/perfil/seguranca": "Senha, verificação em duas etapas e dispositivos conectados",
-    "/perfil/privacidade": "Consentimentos, seus dados e atividade da conta",
-  }[pathname];
 
   const reload = useCallback(async () => {
     const result = await getMe();
@@ -205,7 +220,7 @@ export function AccountShell({ children }: { children: ReactNode }) {
             <span className="text-sm font-medium text-fg">{me.display_name ?? me.email}</span>
           </header>
           <main id="conteudo" className="flex w-full max-w-[1112px] flex-col gap-5 px-5 py-6 lg:gap-6 lg:px-8 lg:py-4">
-            <div className="flex items-center gap-3 lg:block">
+            <div className="flex items-center gap-3 lg:flex-row lg:items-start lg:justify-between">
               <Link
                 href="/"
                 aria-label="Voltar"
@@ -213,14 +228,15 @@ export function AccountShell({ children }: { children: ReactNode }) {
               >
                 <Icon name="chevron-left" />
               </Link>
-              <div>
-                <h1 className="text-2xl font-extrabold text-fg lg:text-4xl">Perfil</h1>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-2xl font-extrabold text-fg lg:text-4xl">{title}</h1>
                 {subtitle && <p className="mt-1 hidden text-md text-fg-secondary lg:block">{subtitle}</p>}
               </div>
+              {action && <div className="hidden shrink-0 lg:block">{action}</div>}
             </div>
-            <Tabs />
+            {below}
             {children}
-            {/* No celular não há barra lateral: a saída fica no fim de toda tela da conta (ASVS 7.4.4). */}
+            {/* No celular não há barra lateral: a saída fica no fim de toda tela autenticada (ASVS 7.4.4). */}
             <button
               type="button"
               onClick={exit}
@@ -233,6 +249,20 @@ export function AccountShell({ children }: { children: ReactNode }) {
         </div>
       </div>
     </Ctx.Provider>
+  );
+}
+
+export function AccountShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const subtitle = {
+    "/perfil": "Seus dados de saúde ajudam a escolher as faixas de referência certas",
+    "/perfil/seguranca": "Senha, verificação em duas etapas e dispositivos conectados",
+    "/perfil/privacidade": "Consentimentos, seus dados e atividade da conta",
+  }[pathname];
+  return (
+    <AppShell title="Perfil" subtitle={subtitle} below={<Tabs />}>
+      {children}
+    </AppShell>
   );
 }
 

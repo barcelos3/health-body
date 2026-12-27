@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { proxy } from "@/proxy";
 
-import { contentSecurityPolicy, newNonce, staticSecurityHeaders } from "./headers";
+import { contentSecurityPolicy, newNonce, staticSecurityHeaders, storageOrigin } from "./headers";
 
 const directives = (csp: string) =>
   Object.fromEntries(csp.split(";").map((d) => d.trim().split(/\s+/)).map(([k, ...v]) => [k, v]));
@@ -30,6 +30,15 @@ describe("CSP", () => {
     expect(d["script-src"]).toContain("'unsafe-eval'");
     expect(d["style-src"]).toContain("'unsafe-inline'");
     expect(d["connect-src"]).toContain("ws:");
+  });
+
+  it("o envio dos PDFs abre connect-src só para a origem do armazenamento", () => {
+    expect(storageOrigin("https://arquivos.exemplo.com.br/hb-quarantine?x=1")).toBe("https://arquivos.exemplo.com.br");
+    expect(storageOrigin("http://localhost:8333")).toBe("http://localhost:8333");
+    for (const bad of [undefined, "", "javascript:alert(1)", "ftp://x", "nao-e-url", "*"]) expect(storageOrigin(bad)).toBeNull();
+    const d = directives(contentSecurityPolicy({ nonce: "abc", dev: false, storageOrigin: "https://arquivos.exemplo.com.br" }));
+    expect(d["connect-src"]).toEqual(["'self'", "https://arquivos.exemplo.com.br"]);
+    expect(d["default-src"]).toEqual(["'self'"]);
   });
 
   it("o nonce tem 16 bytes aleatórios e muda a cada vez", () => {

@@ -89,3 +89,29 @@ async def test_sem_login_nao_conecta(doc_api: Callable[..., Api]) -> None:
     assert (await api.http.get("/v1/documents/events")).status_code == 401
     h = await _user(api)
     assert (await api.http.get("/v1/documents/events", params={"after": -1}, headers=h)).status_code == 422
+
+
+async def test_mensagens_fora_de_ordem_chegam_todas(doc_api: Callable[..., Api]) -> None:
+    """API e worker publicam em paralelo: um id menor pode chegar depois de um maior e ainda é novo."""
+    from health_body_api import events
+
+    api = _quick(doc_api)
+    h = await _user(api)
+    doc = (await _start(api, h, _pdf())).json()["document"]["id"]
+    user_id = await api.user_id((await api.http.get("/v1/me", headers=h)).json()["email"])
+    base = (await api.http.get("/v1/documents/events", params={"after": 0}, headers=h)).text
+    first = max(e["id"] for e in _events(base))  # type: ignore[type-var]
+
+    async def publish_reversed() -> None:
+        await asyncio.sleep(0.4)
+        import uuid
+        from datetime import UTC, datetime
+
+        msgs = [
+            events.payload(first + n, uuid.UUID(doc), "scan", s, None, datetime.now(UTC))
+            for n, s in ((2, "started"), (1, "x"))
+        ]
+        await events.publish(api.app.state.redis, api.settings.events_prefix, user_id, msgs)
+
+    stream, _ = await asyncio.gather(api.http.get("/v1/documents/events", headers=h), publish_reversed())
+    assert [e["id"] for e in _events(stream.text)] == [first + 2, first + 1]

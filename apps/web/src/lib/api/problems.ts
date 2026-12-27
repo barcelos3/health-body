@@ -12,6 +12,8 @@ export type Problem = {
   errors: FieldError[];
   /** Segundos até poder tentar de novo (429). */
   retryAfter?: number;
+  /** Campos próprios de cada erro (ex.: `document_id` e `created_at` do arquivo repetido). */
+  extra?: Record<string, unknown>;
 };
 
 /**
@@ -36,6 +38,7 @@ export async function readProblem(response: Response, parsed?: unknown): Promise
     title: typeof body.title === "string" ? body.title : undefined,
     errors: Array.isArray(body.errors) ? (body.errors as FieldError[]) : [],
     retryAfter: Number.isFinite(header) && header > 0 ? header : fromBody,
+    extra: body,
   };
 }
 

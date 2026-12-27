@@ -3,12 +3,24 @@
  *
  * CSP estrita com nonce por requisição: só roda script que traz o nonce (os do Next recebem o nonce
  * sozinhos ao renderizar). Sem 'unsafe-inline' nem 'unsafe-eval' em produção. Tudo vem da mesma origem:
- * a API é chamada por /api (proxy no próprio Next) e as fontes são servidas pelo next/font.
+ * a API é chamada por /api (proxy no próprio Next) e as fontes são servidas pelo next/font. A única exceção é o
+ * envio dos PDFs, que vai direto ao armazenamento por URL pré-assinada (Fase 2): a origem dele entra em `connect-src`.
  */
 
-export type CspOptions = { nonce: string; dev: boolean };
+export type CspOptions = { nonce: string; dev: boolean; storageOrigin?: string | null };
 
-export function contentSecurityPolicy({ nonce, dev }: CspOptions): string {
+/** Origem (esquema, host e porta) de uma URL http(s), ou null. Nada de caminho, curinga ou outro esquema. */
+export function storageOrigin(url: string | undefined): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+export function contentSecurityPolicy({ nonce, dev, storageOrigin: storage }: CspOptions): string {
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
     // 'strict-dynamic': os scripts com nonce podem carregar os pedaços do app; listas de origens são ignoradas.
@@ -17,7 +29,7 @@ export function contentSecurityPolicy({ nonce, dev }: CspOptions): string {
     "style-src": ["'self'", dev ? "'unsafe-inline'" : `'nonce-${nonce}'`],
     "img-src": ["'self'", "blob:", "data:"],
     "font-src": ["'self'"],
-    "connect-src": ["'self'", ...(dev ? ["ws:"] : [])],
+    "connect-src": ["'self'", ...(storage ? [storage] : []), ...(dev ? ["ws:"] : [])],
     "object-src": ["'none'"],
     "base-uri": ["'none'"],
     "form-action": ["'self'"],
