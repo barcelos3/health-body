@@ -105,8 +105,9 @@ Ordem de dependência: 0 e 1 em paralelo; 2 depende de 1; 3 a 7 dependem de 2; 8
 | 2 · Tabelas de identidade com RLS, privilégios mínimos e `auth_lookup_user` | Feito (PR #14) |
 | 3 · Cadastro e verificação de e-mail | Feito (PR #15) |
 | 4 · Login, sessão e limites | Feito (PR #17) |
-| 5 · MFA TOTP e códigos de recuperação | Em revisão |
-| 6 a 10 | A fazer |
+| 5 · MFA TOTP e códigos de recuperação | Feito (PR #18) |
+| 6 · Recuperação de senha | Em revisão |
+| 7 a 10 | A fazer |
 
 ## 8. Fora do escopo
 

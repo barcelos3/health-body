@@ -111,3 +111,20 @@ class MfaEnrollOut(BaseModel):
 
 class MfaCodesOut(BaseModel):
     recovery_codes: list[str]
+
+
+class ForgotIn(Strict):
+    email: Email
+
+
+class ResetRequested(BaseModel):
+    status: Literal["reset_sent"]
+
+
+class ResetIn(Strict):
+    token: Annotated[str, Field(min_length=1, max_length=2048)]
+    password: Annotated[str, Field(max_length=1024)]
+
+
+class PasswordResetDone(BaseModel):
+    status: Literal["password_reset"]

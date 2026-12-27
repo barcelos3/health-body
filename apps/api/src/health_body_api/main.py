@@ -19,6 +19,7 @@ from health_body_api.mail import SmtpMailer
 from health_body_api.routers_auth import router as auth_router
 from health_body_api.routers_me import router as me_router
 from health_body_api.routers_mfa import router as mfa_router
+from health_body_api.routers_password import router as password_router
 from health_body_api.routers_session import router as session_router
 from health_body_api.security.crypto import ColumnCipher, parse_key
 from health_body_api.security.jwt import TokenService
@@ -71,6 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(session_router)
     app.include_router(mfa_router)
+    app.include_router(password_router)
     app.include_router(me_router)
 
     @app.get("/health", tags=["infra"])

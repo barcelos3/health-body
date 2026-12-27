@@ -110,6 +110,14 @@ class RateLimiter:
         except RedisError as exc:
             raise LimiterUnavailableError from exc
 
+    async def unlock_account(self, email: str) -> None:
+        """Libera a conta (depois de redefinir a senha pelo link do e-mail): apaga bloqueio, falhas e histórico."""
+        acct = identifier(email)
+        try:
+            await self._r.delete(self._key("lock", acct), self._key("login_fail", acct), self._key("strikes", acct))
+        except RedisError as exc:
+            raise LimiterUnavailableError from exc
+
     # --- MFA ---
 
     async def mfa_blocked_for(self, user_id: object) -> int:

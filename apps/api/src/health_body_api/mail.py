@@ -123,3 +123,39 @@ def lockout_email(settings: Settings, to: str, minutes: int) -> EmailMessage:
         text,
         _page("Bloqueio temporário de acesso", lines, forgot, "Redefinir senha"),
     )
+
+
+def password_reset_email(settings: Settings, to: str, token: str) -> EmailMessage:
+    link = f"{settings.web_base_url}/nova-senha#token={token}"
+    minutes = settings.password_reset_ttl_minutes
+    lines = [
+        "Recebemos um pedido para redefinir a senha da sua conta no Health Body.",
+        f"O link vale por {minutes} minutos e só pode ser usado uma vez. "
+        "Ao redefinir, todos os aparelhos saem da conta.",
+        "Se não foi você, ignore esta mensagem: a senha atual continua valendo.",
+    ]
+    text = f"{lines[0]}\n\n{link}\n\n{lines[1]}\n{lines[2]}\n"
+    return _build(
+        settings,
+        to,
+        "Redefina sua senha do Health Body",
+        text,
+        _page("Redefinir senha", lines, link, "Escolher nova senha"),
+    )
+
+
+def password_changed_email(settings: Settings, to: str) -> EmailMessage:
+    forgot = f"{settings.web_base_url}/esqueci-senha"
+    lines = [
+        "A senha da sua conta no Health Body acabou de ser alterada e todos os aparelhos saíram da conta.",
+        "Se foi você, não precisa fazer nada. "
+        "Se não foi, redefina a senha agora e revise a verificação em duas etapas.",
+    ]
+    text = f"{lines[0]}\n\n{lines[1]}\n\nRedefinir senha: {forgot}\n"
+    return _build(
+        settings,
+        to,
+        "Sua senha do Health Body foi alterada",
+        text,
+        _page("Senha alterada", lines, forgot, "Redefinir senha"),
+    )
