@@ -124,8 +124,11 @@ class MfaDisableIn(MfaFactorIn):
     password: str = Field(max_length=1024)
 
 
-class MfaCodeIn(Strict):
+class MfaConfirmIn(Strict):
+    """Mudança na configuração do MFA: senha atual (reautenticação) e um código do app."""
+
     code: str = Field(max_length=16)
+    password: str = Field(min_length=1, max_length=1024)
 
 
 class MfaEnrollOut(BaseModel):

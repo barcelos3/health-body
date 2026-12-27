@@ -159,3 +159,32 @@ def password_changed_email(settings: Settings, to: str) -> EmailMessage:
         text,
         _page("Senha alterada", lines, forgot, "Redefinir senha"),
     )
+
+
+_MFA_EVENTS = {
+    "enabled": (
+        "Verificação em duas etapas ativada",
+        "A verificação em duas etapas foi ativada na sua conta do Health Body. "
+        "A partir de agora, o login pede um código do app autenticador.",
+    ),
+    "disabled": (
+        "Verificação em duas etapas desativada",
+        "A verificação em duas etapas foi desativada na sua conta do Health Body. Agora só a senha protege a conta.",
+    ),
+    "codes": (
+        "Novos códigos de recuperação",
+        "Novos códigos de recuperação foram gerados na sua conta do Health Body. Os anteriores deixaram de funcionar.",
+    ),
+}
+
+
+def mfa_change_email(settings: Settings, to: str, event: str) -> EmailMessage:
+    """Aviso de mudança no segundo fator (ASVS 6.3.7). Nunca leva códigos nem a chave."""
+    title, first = _MFA_EVENTS[event]
+    forgot = f"{settings.web_base_url}/esqueci-senha"
+    lines = [
+        first,
+        "Se foi você, não precisa fazer nada. Se não foi, redefina a senha agora e revise a segurança da conta.",
+    ]
+    text = f"{lines[0]}\n\n{lines[1]}\n\nRedefinir senha: {forgot}\n"
+    return _build(settings, to, f"{title} no Health Body", text, _page(title, lines, forgot, "Redefinir senha"))

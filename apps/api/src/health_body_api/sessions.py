@@ -132,9 +132,13 @@ async def revoke_all_sessions(s: AsyncSession, *, reason: str, except_session: u
 
 
 async def is_active(s: AsyncSession, session_id: uuid.UUID) -> bool:
+    """Sessão válida: não revogada, dentro do prazo e de uma conta ativa (conta bloqueada perde todas na hora)."""
     row = (
         await s.execute(
-            text("SELECT 1 FROM sessions WHERE id = :sid AND revoked_at IS NULL AND expires_at > now()"),
+            text(
+                "SELECT 1 FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = :sid "
+                "AND s.revoked_at IS NULL AND s.expires_at > now() AND u.status = 'active'"
+            ),
             {"sid": session_id},
         )
     ).first()

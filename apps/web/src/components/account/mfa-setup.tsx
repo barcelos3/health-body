@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import QRCode from "qrcode";
 
 import { AuthHeading } from "@/components/auth/auth-shell";
-import { Alert, Button, Checkbox, TextField } from "@/components/ui/controls";
+import { Alert, Button, Checkbox, PasswordField, TextField } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
 import { activateMfa, enrollMfa, regenerateRecoveryCodes } from "@/lib/api/account";
 import { getMe } from "@/lib/api/auth";
@@ -121,6 +121,7 @@ export function MfaSetup({ mode }: { mode: "activate" | "regenerate" }) {
   const router = useRouter();
   const [enrollment, setEnrollment] = useState<{ secret: string; qr: string } | null>(null);
   const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
   const [codes, setCodes] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -150,18 +151,20 @@ export function MfaSetup({ mode }: { mode: "activate" | "regenerate" }) {
   async function submit(event: FormEvent) {
     event.preventDefault();
     const value = code.replace(/\D/g, "");
+    if (!password) return setError("Confirme sua senha.");
     if (value.length !== 6) return setError("Digite os 6 dígitos que o app mostra.");
     setBusy(true);
     setError(null);
-    const r = mode === "activate" ? await activateMfa(value) : await regenerateRecoveryCodes(value);
+    const r = mode === "activate" ? await activateMfa(value, password) : await regenerateRecoveryCodes(value, password);
     setBusy(false);
     if (r.ok) return setCodes(r.data.recovery_codes);
     const p = r.problem;
+    if (p.code === "invalid_current_password") return setError("Senha incorreta.");
     setCode("");
     setError(
       p.code === "invalid_code"
         ? "Código incorreto. Confira se o relógio do celular está certo e tente de novo."
-        : p.code === "mfa_locked"
+        : p.code === "mfa_locked" || p.code === "reauth_locked"
           ? `Muitas tentativas. Tente de novo em ${formatWait(p.retryAfter ?? 600)}.`
           : genericMessage(p),
     );
@@ -175,6 +178,17 @@ export function MfaSetup({ mode }: { mode: "activate" | "regenerate" }) {
       </p>
     );
   }
+
+  // Mudar a configuração do MFA pede a senha de novo: quem tem só a sessão aberta não consegue trancar a conta.
+  const passwordField = (
+    <PasswordField
+      label="Sua senha"
+      autoComplete="current-password"
+      value={password}
+      onChange={(e) => setPassword(e.target.value)}
+      hint="Para confirmar que é você."
+    />
+  );
 
   const codeField = (
     <TextField
@@ -193,9 +207,10 @@ export function MfaSetup({ mode }: { mode: "activate" | "regenerate" }) {
     return (
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
         <AuthHeading title="Gerar novos códigos de recuperação" icon="key-round">
-          Digite um código do seu app autenticador. Os códigos antigos deixam de funcionar.
+          Confirme sua senha e digite um código do seu app autenticador. Os códigos antigos deixam de funcionar.
         </AuthHeading>
         {error && <Alert tone="error">{error}</Alert>}
+        {passwordField}
         {codeField}
         <Button type="submit" loading={busy}>
           Gerar códigos
@@ -243,6 +258,7 @@ export function MfaSetup({ mode }: { mode: "activate" | "regenerate" }) {
         </div>
       )}
       {codeField}
+      {passwordField}
       <Button type="submit" loading={busy} disabled={!enrollment}>
         Confirmar e ativar
       </Button>

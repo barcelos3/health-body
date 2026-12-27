@@ -113,8 +113,9 @@ Ordem de dependência: 0 e 1 em paralelo; 2 depende de 1; 3 a 7 dependem de 2; 8
 | 8b · Nome de exibição (`display_name`) no cadastro e em `PATCH /v1/me` | Feito (PR #23) |
 | 9a · Web: cadastro, verificação de e-mail, login, MFA e recuperação de senha | Feito (PR #24) |
 | 9b-api · Troca de senha na conta, sair dos outros dispositivos, datas em `/v1/me` | Feito (PR #25) |
-| 9b · Web: perfil de saúde, privacidade e segurança | Em revisão |
-| 10 | A fazer |
+| 9b · Web: perfil de saúde, privacidade e segurança | Feito (PR #26). Falta desenhar no Penpot os formulários de Alterar senha e Desativar MFA |
+| 10a · Lacunas do ASVS 5.0 (V6 e V7) que dependem só de código | Em revisão |
+| 10b · e2e (Playwright), checklist ASVS, desenho no Penpot e fecho da fase | A fazer |
 
 ## 8. Fora do escopo
 

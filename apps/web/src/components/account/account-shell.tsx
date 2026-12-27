@@ -220,6 +220,15 @@ export function AccountShell({ children }: { children: ReactNode }) {
             </div>
             <Tabs />
             {children}
+            {/* No celular não há barra lateral: a saída fica no fim de toda tela da conta (ASVS 7.4.4). */}
+            <button
+              type="button"
+              onClick={exit}
+              className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-line bg-surface text-sm font-semibold text-fg-secondary lg:hidden"
+            >
+              <Icon name="log-out" size={16} />
+              Sair da conta
+            </button>
           </main>
         </div>
       </div>

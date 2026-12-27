@@ -4,6 +4,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Alterado
+- Lacunas do ASVS 5.0 corrigidas (PR 10a da Fase 1): códigos de recuperação guardados com argon2id com sal (6.5.2; migração `0004` apaga os antigos, que precisam ser gerados de novo); conta bloqueada perde as sessões abertas na hora (7.4.2); ativar o MFA e gerar códigos novos pedem a senha (7.5.1); aviso por e-mail ao ativar, desativar e gerar códigos (6.3.7); "Sair da conta" nas telas da conta no celular (7.4.4).
+
 ### Adicionado
 - Telas da conta no web (PR 9b da Fase 1), desktop e celular, iguais ao Penpot: `/perfil` (dados de saúde e conta), `/perfil/seguranca` (troca de senha com a atual, MFA com códigos restantes e desativação, dispositivos conectados), `/perfil/privacidade` (consentimentos com o diálogo de revogação e o prazo de 30 dias, seus dados, atividade da conta) e `/verificacao-em-duas-etapas` (QR code, chave e códigos de recuperação com copiar e baixar). 18 testes de componente novos (74 no web) e uma volta completa no Chrome contra a API real, sem violação de CSP. `qrcode` 1.5.4.
 - Conta: `POST /v1/me/password` (troca de senha com a senha atual, limite de 5 erros em 15 min, encerra as outras sessões e mantém a atual), `DELETE /v1/me/sessions` (sair dos outros dispositivos), datas e códigos restantes em `GET /v1/me` e aparelho dos logins na auditoria. A redefinição pelo e-mail passa a atualizar `password_changed_at`.

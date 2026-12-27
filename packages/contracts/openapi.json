@@ -523,21 +523,6 @@
         "title": "MeUpdateIn",
         "type": "object"
       },
-      "MfaCodeIn": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "maxLength": 16,
-            "title": "Code",
-            "type": "string"
-          }
-        },
-        "required": [
-          "code"
-        ],
-        "title": "MfaCodeIn",
-        "type": "object"
-      },
       "MfaCodesOut": {
         "properties": {
           "recovery_codes": {
@@ -552,6 +537,29 @@
           "recovery_codes"
         ],
         "title": "MfaCodesOut",
+        "type": "object"
+      },
+      "MfaConfirmIn": {
+        "additionalProperties": false,
+        "description": "Mudança na configuração do MFA: senha atual (reautenticação) e um código do app.",
+        "properties": {
+          "code": {
+            "maxLength": 16,
+            "title": "Code",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "password"
+        ],
+        "title": "MfaConfirmIn",
         "type": "object"
       },
       "MfaDisableIn": {
@@ -1329,7 +1337,7 @@
     },
     "/v1/auth/mfa/activate": {
       "post": {
-        "description": "Confirma com um código do app, liga o MFA e devolve os códigos de recuperação (única vez).",
+        "description": "Confirma com a senha e um código do app, liga o MFA e devolve os códigos de recuperação (única vez).",
         "operationId": "activate_v1_auth_mfa_activate_post",
         "parameters": [
           {
@@ -1353,7 +1361,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MfaCodeIn"
+                "$ref": "#/components/schemas/MfaConfirmIn"
               }
             }
           },
@@ -1439,7 +1447,7 @@
     },
     "/v1/auth/mfa/recovery-codes": {
       "post": {
-        "description": "Gera 10 códigos novos (os antigos deixam de valer). Exige um código atual do app.",
+        "description": "Gera 10 códigos novos (os antigos deixam de valer). Exige a senha e um código atual do app.",
         "operationId": "regenerate_recovery_codes_v1_auth_mfa_recovery_codes_post",
         "parameters": [
           {
@@ -1463,7 +1471,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MfaCodeIn"
+                "$ref": "#/components/schemas/MfaConfirmIn"
               }
             }
           },

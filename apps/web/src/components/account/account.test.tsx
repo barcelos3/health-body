@@ -96,6 +96,7 @@ describe("moldura da conta", () => {
     const current = screen.getAllByRole("link", { current: "page" }).map((l) => l.textContent);
     expect(current).toContain("Segurança");
     expect(screen.getByText("Exames").closest("[aria-disabled]")).toBeTruthy(); // ainda não existe
+    expect(screen.getByRole("button", { name: "Sair da conta" })).toBeInTheDocument(); // celular
   });
 });
 
@@ -289,12 +290,17 @@ describe("ativar verificação em duas etapas", () => {
     routes["POST /api/v1/auth/mfa/enroll"] = () =>
       json(200, { secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", otpauth_uri: "otpauth://totp/Health%20Body:x?secret=JBSWY3DPEHPK3PXP&issuer=Health%20Body" });
     routes["POST /api/v1/auth/mfa/activate"] = (body) =>
-      (body as { code: string }).code === "482913"
+      (body as { code: string; password: string }).code === "482913" &&
+      (body as { password: string }).password === PASSWORD_FIXTURE
         ? json(200, { recovery_codes: Array.from({ length: 10 }, (_, i) => `aaaa-bbbb-cc${i}${i}`) })
         : json(400, { code: "invalid_code" });
     render(<MfaSetup mode="activate" />);
     expect(await screen.findByText("JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: /QR code/ }).getAttribute("src")).toMatch(/^data:image\/svg\+xml/);
+    type("Código de 6 dígitos", "482 913");
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar e ativar" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Confirme sua senha");
+    type("Sua senha", PASSWORD_FIXTURE);
     type("Código de 6 dígitos", "111 111");
     fireEvent.click(screen.getByRole("button", { name: "Confirmar e ativar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Código incorreto");

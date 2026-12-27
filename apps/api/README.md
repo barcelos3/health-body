@@ -53,7 +53,7 @@ Os testes marcados `db` rodam contra o PostgreSQL real e provam o isolamento por
 - **Erros de login**: senha errada, e-mail inexistente e conta bloqueada dão o mesmo `401 invalid_credentials`. E-mail não verificado (com senha correta) dá `403 email_not_verified`. E-mail inexistente também executa uma verificação argon2 descartável.
 - **Access token**: JWT HS256, `typ`, `iss` e `exp` obrigatórios, algoritmo fixo; só em memória no navegador.
 - **Refresh token**: opaco `<user_id>.<segredo>`, só o SHA-256 no banco, cookie `HttpOnly; Secure; SameSite=Strict`. Rotaciona a cada uso. Reuso de um token já usado fora da janela de 10 s revoga a sessão inteira; dentro da janela só é recusado (duas abas). Ocioso por 14 dias expira; teto absoluto de 30 dias.
-- **Revogação**: a sessão é conferida no banco a cada requisição autenticada (efeito imediato).
+- **Revogação**: a sessão é conferida no banco a cada requisição autenticada (efeito imediato), junto com o estado da conta: conta bloqueada perde todas as sessões na hora (ASVS 7.4.2).
 - **CSRF** nas rotas com cookie: exige o cabeçalho `X-Requested-With: health-body` e `Origin` igual a `HB_WEB_BASE_URL`.
 - **Limites (Redis)**: 5 falhas em 15 min bloqueiam a conta por 60, 300, 900 e 3600 s (progressivo, memória de 24 h; vale igual para e-mail inexistente); 30 falhas de login por IP em 15 min; 5 cadastros e 10 reenvios por IP por hora; no máximo 3 e-mails de segurança por endereço por hora (excedente é omitido sem mudar a resposta). Excesso dá `429` com `Retry-After`. **Redis fora do ar dá `503` (falha fechada).** O aviso de bloqueio vai só ao dono da conta.
 - **IP real**: `HB_TRUSTED_PROXY_COUNT` (padrão 0 ignora `X-Forwarded-For`; com N proxies usa o N-ésimo valor da direita). IP só entra no banco como HMAC.
@@ -64,14 +64,15 @@ Os testes marcados `db` rodam contra o PostgreSQL real e provam o isolamento por
 | Rota | O que faz |
 |---|---|
 | `POST /v1/auth/mfa/enroll` | (autenticado) Gera o segredo, ainda inativo, e o `otpauth_uri` do QR code. Refaz se ainda não foi ativado; `409` se já está ativo |
-| `POST /v1/auth/mfa/activate` | (autenticado) `{"code"}` com o código do app liga o MFA e devolve os 10 códigos de recuperação, **só nesta resposta** |
+| `POST /v1/auth/mfa/activate` | (autenticado) `{"code", "password"}`: senha atual e código do app ligam o MFA e devolve os 10 códigos de recuperação, **só nesta resposta** |
 | `POST /v1/auth/mfa/verify` | Segunda etapa do login: `{"mfa_token", "code"}` ou `{"mfa_token", "recovery_code"}`. Cria a sessão e o cookie como o login. Com código de recuperação, devolve `recovery_codes_left` |
-| `POST /v1/auth/mfa/recovery-codes` | (autenticado) `{"code"}` gera 10 códigos novos e invalida os antigos |
+| `POST /v1/auth/mfa/recovery-codes` | (autenticado) `{"code", "password"}` gera 10 códigos novos e invalida os antigos |
 | `DELETE /v1/auth/mfa` | (autenticado) `{"password", "code"}` ou `{"password", "recovery_code"}` desliga o MFA e apaga segredo e códigos |
 
 - TOTP de 6 dígitos, 30 s, janela de ±1 passo (`pyotp`). O segredo fica cifrado na coluna com AES-256-GCM, com o id do usuário como dado associado: o valor copiado para a linha de outro usuário não decifra. Formato do valor: 1 byte de versão, nonce de 12 bytes e texto cifrado.
 - Cada código TOTP vale uma vez: grava-se o último passo aceito (`mfa_last_used_step`) numa instrução atômica; passos menores ou iguais são recusados. Duas requisições simultâneas com o mesmo código: uma vence.
-- Códigos de recuperação: 12 caracteres (`xxxx-xxxx-xxxx`, sem caracteres ambíguos), só o SHA-256 no banco, uso único; maiúsculas, espaços e hífens são tolerados.
+- Códigos de recuperação: 12 caracteres (`xxxx-xxxx-xxxx`, sem caracteres ambíguos, cerca de 58 bits), guardados com **argon2id com sal** (19 MiB, 2 passadas: ASVS 6.5.2 pede hash de senha para segredos com menos de 112 bits), uso único; maiúsculas, espaços e hífens são tolerados. Para conferir, a API testa o código contra todos os não usados da pessoa (até 10).
+- Mudar a configuração do MFA pede a senha de novo (ASVS 7.5.1): ativar, gerar códigos novos e desativar. Senha errada conta no mesmo limite da troca de senha (5 em 15 min). Cada mudança avisa o dono por e-mail (ASVS 6.3.7), sem códigos nem chave no texto.
 - Erros de código (login, ativação, novos códigos, desativação) contam num limite único por usuário: 5 em 10 minutos, depois `429 mfa_locked` com `Retry-After`, até com o código certo. Acertar zera. Redis fora do ar dá `503`.
 - O `mfa_token` (JWT `typ=mfa`, 5 min) não serve como token de acesso e vice-versa. Conta bloqueada ou que desligou o MFA depois do desafio recebe `401 invalid_challenge`.
 - Auditoria: `mfa_enroll_started`, `mfa_enabled`, `mfa_failed`, `login_mfa_recovery`, `mfa_recovery_regenerated`, `mfa_disabled`; nunca o código.

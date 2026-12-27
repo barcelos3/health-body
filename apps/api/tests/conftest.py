@@ -176,6 +176,8 @@ def test_settings(app_url: str, redis_url: str) -> Settings:
         data_encryption_key=SecretStr("ZGV2LW9ubHkta2V5LWRvLW5vdC11c2UtaW4tcHJvZCE="),
         argon2_memory_kib=8192,  # leve: o custo real é calibrado em produção
         argon2_time_cost=1,
+        recovery_argon2_memory_kib=8192,
+        recovery_argon2_time_cost=1,
         web_base_url="https://app.exemplo.test",
     )
 
