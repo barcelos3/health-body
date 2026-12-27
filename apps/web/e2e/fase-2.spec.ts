@@ -72,9 +72,17 @@ test("ver, baixar e excluir um documento guardado", async ({ page, context }) =>
   await expect(list(page).getByText("Guardado")).toBeVisible({ timeout: 60_000 });
 
   // Ver: abre uma aba com o link de uso único; o mesmo link não serve duas vezes.
-  const [tab] = await Promise.all([context.waitForEvent("page"), page.getByRole("button", { name: "Ver hemograma março.pdf" }).click()]);
-  await tab.waitForURL(/\/api\/v1\/documents\/[0-9a-f-]+\/content\?t=/);
-  const again = await page.request.get(tab.url());
+  // A resposta é lida pelo evento de rede: o Chromium sem interface do CI não tem
+  // visualizador de PDF e trata a aba como download (a navegação é abortada).
+  const content = /\/api\/v1\/documents\/[0-9a-f-]+\/content\?t=/;
+  const [tab, first] = await Promise.all([
+    context.waitForEvent("page"),
+    context.waitForEvent("response", (r) => content.test(r.url())),
+    page.getByRole("button", { name: "Ver hemograma março.pdf" }).click(),
+  ]);
+  expect(first.status()).toBe(200);
+  expect(first.headers()["content-type"]).toContain("application/pdf");
+  const again = await page.request.get(first.url());
   expect(again.status()).toBe(404);
   await tab.close();
 
