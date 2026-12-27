@@ -105,4 +105,6 @@ Ordem: 0 e 1 em paralelo; 2 depende de 1; 3 e 4 dependem de 2; 5 depende de 4; 6
 | PR | Estado |
 |---|---|
 | Plano | Aprovado em 27/12/2026 (PR #31) |
-| 1 · Infra: SeaweedFS, buckets, CORS, ciclo de vida, ClamAV no perfil `antivirus`, `ObjectStore` com teste real | Em revisão |
+| 0 · Telas no Penpot | Feito: Documentos / Enviando, Vazio, Envio bloqueado e Excluir, desktop e mobile |
+| 1 · Infra: SeaweedFS, buckets, CORS, ciclo de vida, ClamAV no perfil `antivirus`, `ObjectStore` com teste real | Feito (PR #32). ClamAV entra no CI no PR 4 |
+| 2 · Banco, papel `hb_worker`, RLS, chaves por pessoa, rotação da KEK, ADR 0007 | Em revisão |

@@ -47,8 +47,9 @@ erDiagram
 | `users` | `id`, `email` (único, normalizado), `display_name`, `password_hash` (argon2id), `email_verified_at`, `mfa_secret_enc`, `status`, `created_at` | Segredo do MFA criptografado |
 | `profiles` | `user_id`, `birth_date_enc`, `sex_at_birth`, `height_cm`, `weight_kg`, `timezone` | Data de nascimento criptografada na coluna |
 | `consents` | `id`, `user_id`, `type` (`terms`, `health_data`, `ai_processing`), `version`, `granted_at`, `revoked_at` | Revogar `ai_processing` interrompe análises novas |
-| `documents` | `id`, `user_id`, `filename_enc`, `size_bytes`, `sha256`, `storage_key`, `status` (`pending`, `uploaded`, `scanning`, `processing`, `needs_review`, `done`, `failed`, `rejected`), `page_count`, `created_at` | `sha256` único por usuário (deduplicação) |
-| `processing_events` | `id`, `document_id`, `stage`, `status`, `detail`, `at` | Alimenta o progresso em tempo real |
+| `documents` | `id`, `user_id`, `filename_enc`, `size_bytes`, `sha256`, `status` (Fase 2: `pending`, `uploaded`, `scanning`, `stored`, `rejected`, `expired`; a Fase 3 acrescenta os da extração), `reject_reason`, `page_count`, `quarantine_key`, `storage_key`, `created_at`, `uploaded_at`, `stored_at` | `sha256` único por usuário, sem contar recusados e expirados (deduplicação, nunca entre pessoas); nome do arquivo cifrado |
+| `processing_events` | `id`, `document_id`, `user_id`, `stage`, `status`, `detail`, `at` | Alimenta o progresso em tempo real; some com o documento |
+| `user_keys` | `user_id`, `wrapped_dek`, `kek_version`, `created_at`, `rotated_at` | Chave de dados da pessoa embrulhada pela chave mestra ([ADR 0007](adr/0007-cifra-dos-documentos-na-aplicacao.md)); apagar a linha torna os arquivos ilegíveis |
 | `exams` | `id`, `user_id`, `document_id`, `lab_name`, `collected_at`, `reported_at`, `extraction_confidence` | Uma data de coleta por exame; é a base da análise temporal |
 | `analytes` | `id`, `code` (LOINC quando existe), `name_pt`, `category`, `canonical_unit`, `ref_by_sex_age` (JSON), `critical_low`, `critical_high`, `plausible_min`, `plausible_max` | Catálogo curado; evolui por migração |
 | `analyte_synonyms` | `analyte_id`, `text`, `lang` | "Glicemia de jejum", "Glicose em jejum"... |

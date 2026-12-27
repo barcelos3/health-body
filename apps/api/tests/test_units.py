@@ -78,6 +78,7 @@ def test_em_producao_os_segredos_sao_obrigatorios() -> None:
         "jwt_secret": SecretStr("j" * 32),
         "redis_url": SecretStr("redis://r"),
         "data_encryption_key": SecretStr("k"),
+        "storage_kek": SecretStr("s"),
     }
     Settings(_env_file=None, environment="production", **full)
     for missing in full:

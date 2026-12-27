@@ -1,4 +1,4 @@
-"""Modelos das tabelas de identidade (Fase 1).
+"""Modelos das tabelas de identidade (Fase 1) e de documentos (Fase 2).
 
 As migrações são escritas à mão (políticas de RLS, privilégios e funções não aparecem no
 metadata); `tests/test_migrations.py` roda `alembic check` para garantir que estes modelos e o
@@ -8,7 +8,9 @@ Dados pessoais e segredos nunca ficam em claro:
 - senha: hash argon2id;
 - segredo do MFA e data de nascimento: criptografados na coluna (`*_enc`);
 - tokens (e-mail, refresh) e códigos de recuperação: só o SHA-256;
-- IP: só o HMAC (`ip_hash`), nunca o endereço.
+- IP: só o HMAC (`ip_hash`), nunca o endereço;
+- nome do arquivo enviado: criptografado (`filename_enc`); o PDF fica cifrado no armazenamento com a chave da pessoa,
+  guardada embrulhada (`user_keys.wrapped_dek`).
 """
 
 import uuid
@@ -164,13 +166,97 @@ class MfaRecoveryCode(Base):
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+DOCUMENT_STATUSES = ("pending", "uploaded", "scanning", "stored", "rejected", "expired")
+REJECT_REASONS = (
+    "not_pdf",
+    "too_large",
+    "too_many_pages",
+    "encrypted",
+    "active_content",
+    "malware",
+    "corrupted",
+    "hash_mismatch",
+)
+
+
+class UserKey(Base):
+    """Chave de dados (DEK) da pessoa, embrulhada pela chave mestra (KEK).
+
+    Apagar a linha torna todos os arquivos da pessoa ilegíveis.
+    """
+
+    __tablename__ = "user_keys"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    wrapped_dek: Mapped[bytes] = mapped_column(LargeBinary)
+    kek_version: Mapped[int] = mapped_column(SmallInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+    rotated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Document(Base):
+    """Um PDF enviado. O binário nunca passa pela API no envio; aqui ficam só metadados."""
+
+    __tablename__ = "documents"
+    __table_args__ = (
+        CheckConstraint(f"status IN {DOCUMENT_STATUSES}", name="status_valid"),
+        CheckConstraint(f"reject_reason IS NULL OR reject_reason IN {REJECT_REASONS}", name="reject_reason_valid"),
+        CheckConstraint("(status = 'rejected') = (reject_reason IS NOT NULL)", name="reject_reason_only_if_rejected"),
+        CheckConstraint("size_bytes > 0", name="size_positive"),
+        CheckConstraint("octet_length(sha256) = 32", name="sha256_length"),
+        # Mesmo arquivo da mesma pessoa só uma vez; recusados e expirados não contam (dá para tentar de novo).
+        Index(
+            "uq_documents_user_sha256",
+            "user_id",
+            "sha256",
+            unique=True,
+            postgresql_where=text("status NOT IN ('rejected', 'expired')"),
+        ),
+        Index("ix_documents_user_created", "user_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, server_default=_UUID_DEFAULT)
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"))
+    filename_enc: Mapped[bytes] = mapped_column(LargeBinary)
+    size_bytes: Mapped[int] = mapped_column(BigInteger)
+    sha256: Mapped[bytes] = mapped_column(LargeBinary)
+    status: Mapped[str] = mapped_column(Text, server_default="pending")
+    reject_reason: Mapped[str | None] = mapped_column(Text)
+    page_count: Mapped[int | None] = mapped_column(SmallInteger)
+    quarantine_key: Mapped[str] = mapped_column(Text)
+    storage_key: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+    uploaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    stored_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+
+
+class ProcessingEvent(Base):
+    """Etapas do processamento, para o progresso em tempo real. Some junto com o documento."""
+
+    __tablename__ = "processing_events"
+    __table_args__ = (Index("ix_processing_events_user_id", "user_id", "id"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    document_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("documents.id", ondelete="CASCADE"), index=True)
+    # Repetido aqui para a política de RLS não depender de join.
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"))
+    stage: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    detail: Mapped[str | None] = mapped_column(Text)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+
+
 __all__ = [
     "AuditLog",
     "AuthSession",
     "Consent",
+    "Document",
     "EmailToken",
     "MfaRecoveryCode",
+    "ProcessingEvent",
     "Profile",
     "RefreshToken",
     "User",
+    "UserKey",
 ]

@@ -76,8 +76,10 @@ jobs:
       HB_MAILPIT_API: http://localhost:8025
       HB_MIGRATOR_PASSWORD: ci-only-migrator
       HB_APP_PASSWORD: ci-only-app
+      HB_WORKER_PASSWORD: ci-only-worker
       HB_DATABASE_URL: postgresql+psycopg://hb_app:ci-only-app@localhost:5432/healthbody
       HB_MIGRATION_DATABASE_URL: postgresql+psycopg://hb_migrator:ci-only-migrator@localhost:5432/healthbody
+      HB_WORKER_DATABASE_URL: postgresql+psycopg://hb_worker:ci-only-worker@localhost:5432/healthbody
       HB_S3_ENDPOINT_URL: http://127.0.0.1:8333
       HB_S3_PUBLIC_URL: http://localhost:8333
       HB_S3_ACCESS_KEY: ci-only-access
@@ -150,8 +152,10 @@ jobs:
       HB_MAILPIT_API: http://localhost:8025
       HB_MIGRATOR_PASSWORD: ci-only-migrator
       HB_APP_PASSWORD: ci-only-app
+      HB_WORKER_PASSWORD: ci-only-worker
       HB_DATABASE_URL: postgresql+psycopg://hb_app:ci-only-app@localhost:5432/healthbody
       HB_MIGRATION_DATABASE_URL: postgresql+psycopg://hb_migrator:ci-only-migrator@localhost:5432/healthbody
+      HB_WORKER_DATABASE_URL: postgresql+psycopg://hb_worker:ci-only-worker@localhost:5432/healthbody
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v7
