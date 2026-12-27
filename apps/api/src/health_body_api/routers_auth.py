@@ -18,13 +18,14 @@ from health_body_api import audit
 from health_body_api.config import Settings, get_settings
 from health_body_api.consent import CURRENT_VERSIONS
 from health_body_api.db import Database
-from health_body_api.deps import get_database, get_mailer, get_passwords
-from health_body_api.errors import problem
+from health_body_api.deps import get_database, get_limiter, get_mailer, get_passwords
+from health_body_api.errors import problem, rate_limited
 from health_body_api.mail import Mailer, account_exists_email, send_safely, verification_email
 from health_body_api.models import Consent, EmailToken, User
 from health_body_api.schemas import Accepted, RegisterIn, ResendIn, Verified, VerifyEmailIn
-from health_body_api.security.net import ip_hash
+from health_body_api.security.net import client_ip, ip_hash
 from health_body_api.security.passwords import PasswordService, normalize_password
+from health_body_api.security.ratelimit import RateLimiter
 from health_body_api.security.tokens import issue_token, parse_token
 
 
@@ -38,6 +39,7 @@ DatabaseDep = Annotated[Database, Depends(get_database)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 MailerDep = Annotated[Mailer, Depends(get_mailer)]
 PasswordsDep = Annotated[PasswordService, Depends(get_passwords)]
+LimiterDep = Annotated[RateLimiter, Depends(get_limiter)]
 
 
 def _is_duplicate_email(exc: IntegrityError) -> bool:
@@ -54,7 +56,13 @@ async def register(
     settings: SettingsDep,
     mailer: MailerDep,
     passwords: PasswordsDep,
+    limiter: LimiterDep,
 ) -> Accepted | Response:
+    quota = await limiter.hit(
+        "register_ip", client_ip(request, settings), limit=settings.register_ip_limit, window=3600
+    )
+    if not quota.allowed:
+        return rate_limited(quota.retry_after)
     if (body.terms_version, body.health_data_version) != (
         CURRENT_VERSIONS["terms"],
         CURRENT_VERSIONS["health_data"],
@@ -89,9 +97,11 @@ async def register(
             raise
         async with db.session() as s:
             await audit.record(s, actor="anonymous", action="register_duplicate", ip_hash=ip)
-        background.add_task(send_safely, mailer, account_exists_email(settings, body.email))
+        if await limiter.may_send_mail(body.email):
+            background.add_task(send_safely, mailer, account_exists_email(settings, body.email))
     else:
-        background.add_task(send_safely, mailer, verification_email(settings, body.email, token.value))
+        if await limiter.may_send_mail(body.email):
+            background.add_task(send_safely, mailer, verification_email(settings, body.email, token.value))
     return Accepted(status="verification_sent")
 
 
@@ -138,7 +148,11 @@ async def resend_verification(
     db: DatabaseDep,
     settings: SettingsDep,
     mailer: MailerDep,
-) -> Accepted:
+    limiter: LimiterDep,
+) -> Accepted | Response:
+    quota = await limiter.hit("resend_ip", client_ip(request, settings), limit=settings.resend_ip_limit, window=3600)
+    if not quota.allowed:
+        return rate_limited(quota.retry_after)
     async with db.session() as s:
         account = (await s.execute(text("SELECT * FROM auth_lookup_user(:e)"), {"e": body.email})).first()
     if account is not None and account.status == "active" and account.email_verified_at is None:
@@ -151,5 +165,6 @@ async def resend_verification(
             )
             s.add(EmailToken(user_id=account.id, purpose="verify_email", token_hash=token.digest, expires_at=expires))
             await audit.record(s, action="verification_resent", user_id=account.id, ip_hash=ip_hash(request, settings))
-        background.add_task(send_safely, mailer, verification_email(settings, body.email, token.value))
+        if await limiter.may_send_mail(body.email):
+            background.add_task(send_safely, mailer, verification_email(settings, body.email, token.value))
     return Accepted(status="verification_sent")

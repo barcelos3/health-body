@@ -1,5 +1,6 @@
 """Corpos das requisições e respostas da API de identidade."""
 
+import uuid
 from typing import Annotated, Literal
 
 from email_validator import EmailNotValidError, validate_email
@@ -49,3 +50,29 @@ class Accepted(BaseModel):
 
 class Verified(BaseModel):
     status: Literal["verified"]
+
+
+class LoginIn(Strict):
+    email: Email
+    password: Annotated[str, Field(min_length=1, max_length=1024)]
+
+
+class LoginOut(BaseModel):
+    status: Literal["authenticated", "mfa_required"]
+    access_token: str | None = None
+    token_type: Literal["bearer"] | None = None
+    expires_in: int | None = None
+    mfa_token: str | None = None
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"  # noqa: S105
+    expires_in: int
+
+
+class MeOut(BaseModel):
+    id: uuid.UUID
+    email: str
+    email_verified: bool
+    mfa_enabled: bool

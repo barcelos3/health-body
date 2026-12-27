@@ -8,7 +8,7 @@ from sqlalchemy import text
 
 pytestmark = pytest.mark.db
 
-PASSWORD = "cavalo-bateria-grampo-lua"  # noqa: S105
+PASSWORD = "cavalo-bateria-grampo-lua"
 TOKEN_RE = re.compile(r"#token=([\w.\-]+)")
 
 

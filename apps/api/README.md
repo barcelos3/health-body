@@ -37,5 +37,24 @@ Os testes marcados `db` rodam contra o PostgreSQL real e provam o isolamento por
 - Senha: 12 a 128 caracteres, sem conter o início do e-mail, e nota 3 ou mais no zxcvbn. Erros devolvem só códigos (`password_too_short`, `password_too_weak`, `password_contains_email`, `password_too_long`), nunca o valor enviado.
 - O link do e-mail é `<HB_WEB_BASE_URL>/verificar-email#token=<id>.<segredo>`: o fragmento não vai ao servidor nem ao `Referer`. Só o SHA-256 do segredo fica no banco; vale 24 h e uma vez.
 - O e-mail sai em segundo plano: falha no SMTP não muda a resposta. Em desenvolvimento, veja as mensagens em `http://127.0.0.1:8125` (Mailpit).
-- **Ainda sem limite de requisições** (PR 4). Não publique a API antes disso.
+- Limites de requisição: veja a seção seguinte.
 - Configuração: `HB_IP_HASH_KEY` (obrigatória em staging e produção), `HB_SMTP_*`, `HB_MAIL_FROM`, `HB_WEB_BASE_URL`, `HB_EMAIL_VERIFY_TTL_HOURS` e `HB_ARGON2_*` (calibrar na máquina de produção).
+
+## Login, sessão e limites
+
+| Rota | O que faz |
+|---|---|
+| `POST /v1/auth/login` | E-mail e senha. `200` com `access_token` (JWT, 10 min) e cookie `hb_refresh`; ou `status=mfa_required` com `mfa_token` (5 min) e nenhuma sessão. `/mfa/verify` chega no PR 5 |
+| `POST /v1/auth/refresh` | Troca o cookie por novo `access_token` e novo cookie (rotativo) |
+| `POST /v1/auth/logout` | Revoga a sessão atual |
+| `POST /v1/auth/logout-all` | Revoga todas as sessões do usuário (exige `Authorization: Bearer`) |
+| `GET /v1/me` | Dados da conta autenticada |
+
+- **Erros de login**: senha errada, e-mail inexistente e conta bloqueada dão o mesmo `401 invalid_credentials`. E-mail não verificado (com senha correta) dá `403 email_not_verified`. E-mail inexistente também executa uma verificação argon2 descartável.
+- **Access token**: JWT HS256, `typ`, `iss` e `exp` obrigatórios, algoritmo fixo; só em memória no navegador.
+- **Refresh token**: opaco `<user_id>.<segredo>`, só o SHA-256 no banco, cookie `HttpOnly; Secure; SameSite=Strict`. Rotaciona a cada uso. Reuso de um token já usado fora da janela de 10 s revoga a sessão inteira; dentro da janela só é recusado (duas abas). Ocioso por 14 dias expira; teto absoluto de 30 dias.
+- **Revogação**: a sessão é conferida no banco a cada requisição autenticada (efeito imediato).
+- **CSRF** nas rotas com cookie: exige o cabeçalho `X-Requested-With: health-body` e `Origin` igual a `HB_WEB_BASE_URL`.
+- **Limites (Redis)**: 5 falhas em 15 min bloqueiam a conta por 60, 300, 900 e 3600 s (progressivo, memória de 24 h; vale igual para e-mail inexistente); 30 falhas de login por IP em 15 min; 5 cadastros e 10 reenvios por IP por hora; no máximo 3 e-mails de segurança por endereço por hora (excedente é omitido sem mudar a resposta). Excesso dá `429` com `Retry-After`. **Redis fora do ar dá `503` (falha fechada).** O aviso de bloqueio vai só ao dono da conta.
+- **IP real**: `HB_TRUSTED_PROXY_COUNT` (padrão 0 ignora `X-Forwarded-For`; com N proxies usa o N-ésimo valor da direita). IP só entra no banco como HMAC.
+- **Configuração nova**: `HB_JWT_SECRET` (mínimo 32 caracteres), `HB_REDIS_URL`, `HB_COOKIE_SECURE`, `HB_REFRESH_COOKIE_PATH` (`/api/v1/auth` atrás do proxy do Next), `HB_TRUSTED_PROXY_COUNT`, `HB_LOCKOUT_*`, `HB_LOGIN_IP_FAILURES_LIMIT`, `HB_REGISTER_IP_LIMIT`, `HB_RESEND_IP_LIMIT`, `HB_MAIL_ADDRESS_LIMIT`, `HB_REFRESH_*`. Em staging e produção `HB_IP_HASH_KEY`, `HB_JWT_SECRET` e `HB_REDIS_URL` são obrigatórios e `HB_COOKIE_SECURE=false` é recusado.

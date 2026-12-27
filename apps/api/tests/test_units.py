@@ -72,8 +72,98 @@ async def test_hashes_da_mesma_senha_sao_diferentes() -> None:
     assert await service.hash("cavalo-bateria-grampo-lua") != await service.hash("cavalo-bateria-grampo-lua")
 
 
-def test_em_producao_a_chave_do_hash_de_ip_e_obrigatoria() -> None:
-    with pytest.raises(ValidationError, match="HB_IP_HASH_KEY"):
-        Settings(_env_file=None, environment="production")
-    Settings(_env_file=None, environment="production", ip_hash_key=SecretStr("k"))
-    Settings(_env_file=None, environment="local")
+def test_em_producao_os_segredos_sao_obrigatorios() -> None:
+    full = {
+        "ip_hash_key": SecretStr("k"),
+        "jwt_secret": SecretStr("j" * 32),
+        "redis_url": SecretStr("redis://r"),
+    }
+    Settings(_env_file=None, environment="production", **full)
+    for missing in full:
+        partial = {k: v for k, v in full.items() if k != missing}
+        with pytest.raises(ValidationError, match=f"HB_{missing.upper()}"):
+            Settings(_env_file=None, environment="production", **partial)
+    with pytest.raises(ValidationError, match="COOKIE_SECURE"):
+        Settings(_env_file=None, environment="production", cookie_secure=False, **full)
+    Settings(_env_file=None, environment="local", cookie_secure=False)
+
+
+def test_segredo_do_jwt_curto_demais_e_recusado() -> None:
+    with pytest.raises(ValidationError, match="32 caracteres"):
+        Settings(_env_file=None, jwt_secret=SecretStr("curto"))
+
+
+def test_rotulo_do_dispositivo_nao_guarda_o_user_agent() -> None:
+    from health_body_api.security.device import device_label
+
+    chrome = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
+    iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Safari/604.1"
+    assert device_label(chrome) == "Chrome no Linux"
+    assert device_label(iphone) == "Safari no iPhone"
+    assert (
+        device_label("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Gecko/20100101 Firefox/133.0") == "Firefox no Windows"
+    )
+    assert device_label(None) == "Dispositivo desconhecido"
+    assert device_label("curl/8.0") == "Dispositivo desconhecido"
+    assert len(device_label("x" * 5000)) < 40
+
+
+class _Req:
+    def __init__(self, xff: str | None, host: str | None) -> None:
+        self.headers = {"x-forwarded-for": xff} if xff else {}
+        self.client = type("C", (), {"host": host})() if host else None
+
+
+@pytest.mark.parametrize(
+    ("proxies", "xff", "expected"),
+    [
+        (0, "6.6.6.6", "10.0.0.9"),  # sem proxy de confiança: o cabeçalho é ignorado
+        (1, "6.6.6.6, 1.2.3.4", "1.2.3.4"),  # vale o que o proxy mais próximo viu
+        (2, "6.6.6.6, 1.2.3.4, 10.1.1.1", "1.2.3.4"),
+        (1, None, "10.0.0.9"),  # sem cabeçalho, cai no IP da conexão
+        (3, "1.2.3.4", "10.0.0.9"),  # menos saltos do que proxies: cabeçalho inconsistente, ignorado
+    ],
+)
+def test_ip_do_cliente_so_confia_em_proxies_declarados(proxies: int, xff: str | None, expected: str) -> None:
+    from health_body_api.security.net import client_ip
+
+    assert client_ip(_Req(xff, "10.0.0.9"), Settings(_env_file=None, trusted_proxy_count=proxies)) == expected  # type: ignore[arg-type]
+
+
+def test_jwt_so_aceita_o_que_a_gente_emitiu() -> None:
+    import time
+    import uuid
+
+    import jwt
+
+    from health_body_api.security.jwt import TokenService
+
+    settings = Settings(_env_file=None, jwt_secret=SecretStr("s" * 40))
+    svc = TokenService(settings)
+    uid, sid = uuid.uuid4(), uuid.uuid4()
+    token = svc.issue_access(uid, sid)
+    claims = svc.decode_access(token)
+    assert claims is not None
+    assert (claims.user_id, claims.session_id) == (uid, sid)
+    assert svc.decode_mfa_challenge(token) is None  # tipo errado
+    assert svc.decode_access(svc.issue_mfa_challenge(uid)) is None
+
+    def forge(key: str, alg: str = "HS256", **over: object) -> str:
+        now = int(time.time())
+        payload = {"iss": "health-body", "iat": now, "exp": now + 60, "sub": str(uid), "sid": str(sid), "typ": "access"}
+        payload.update(over)
+        return jwt.encode(payload, key, algorithm=alg)
+
+    assert svc.decode_access(forge("s" * 40)) is not None
+    assert svc.decode_access(forge("outro-segredo-qualquer-com-32-bytes!!")) is None
+    assert svc.decode_access(forge("s" * 40, exp=int(time.time()) - 60)) is None
+    assert svc.decode_access(forge("s" * 40, iss="outro")) is None
+    assert svc.decode_access(forge("s" * 40, typ="refresh")) is None
+    assert svc.decode_access(forge("s" * 40, sid="nao-e-uuid")) is None
+    none_alg = jwt.encode(
+        {"iss": "health-body", "sub": str(uid), "sid": str(sid), "typ": "access", "exp": 9999999999, "iat": 1},
+        None,
+        algorithm="none",
+    )
+    assert svc.decode_access(none_alg) is None
+    assert TokenService(Settings(_env_file=None)).decode_access(token) is None  # sem segredo configurado
