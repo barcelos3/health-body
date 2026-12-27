@@ -71,10 +71,11 @@ Iguais ao Penpot (arquivo "Health Body - Design System e Telas", páginas Telas 
 
 ## Testes e2e (Playwright)
 
-`e2e/fase-1.spec.ts`, com a API de verdade (uvicorn com PostgreSQL, Redis e Mailpit) e o build de produção (`next start`, CSP estrita). `make up migrate` e depois `make e2e` na raiz; localmente usa o Chrome instalado (`HB_E2E_CHANNEL=chrome`), no CI o Chromium do Playwright (job `e2e (Playwright)`).
+`e2e/fase-1.spec.ts` e `e2e/fase-2.spec.ts`, com a API de verdade (uvicorn com PostgreSQL, Redis e Mailpit), o worker (Celery, com SeaweedFS e ClamAV; o Playwright espera o "ready" no log) e o build de produção (`next start`, CSP estrita). `make up-av migrate` e depois `make e2e` na raiz (ele também libera a porta 3310 no CORS do armazenamento); localmente usa o Chrome instalado (`HB_E2E_CHANNEL=chrome`), no CI o Chromium do Playwright (job `e2e (Playwright)`).
 
 - Cadastro, link do e-mail (lido no Mailpit), login, ativação do MFA com o código calculado da chave na tela, login com o app, login com código de recuperação e recusa do código reutilizado.
 - Recuperação de senha com a sessão de outro navegador caindo; bloqueio com contagem regressiva; login só com teclado; axe (WCAG 2.2 A e AA, sem violação grave) em todas as telas da fase; celular sem rolagem lateral e com "Sair da conta".
+- Fase 2: 20 PDFs ao mesmo tempo guardados sem nenhuma requisição à própria origem levar o arquivo (o PUT vai ao armazenamento e a URL não leva o nome); EICAR dentro de um PDF válido recusado pelo ClamAV e arquivo que não é PDF recusado pela validação; ver (aba com link de uso único, que não serve duas vezes), baixar (mesmo conteúdo e nome) e excluir; uma pessoa sem acesso a nada da outra; axe em Documentos vazia e com documento; celular sem rolagem lateral. Os PDFs são montados no próprio teste (`buildPdf`), e o EICAR em tempo de execução.
 - Uma guarda em todo teste falha com qualquer violação de CSP ou erro de JavaScript.
 
 ## API: proxy `/api`

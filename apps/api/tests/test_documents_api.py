@@ -417,3 +417,24 @@ async def test_uso_do_espaco(doc_api: Callable[..., Api]) -> None:
     await _start(api, h, _pdf("aberto"))
     usage = (await api.http.get("/v1/documents/usage", headers=h)).json()
     assert usage["pending"] == 1 and usage["documents"] == 2 and usage["bytes"] >= len(data)
+
+
+@pytest.mark.parametrize(
+    ("name", "ascii_part", "utf8_part"),
+    [
+        ('laudo "x";.pdf', 'filename="laudo _x__.pdf"', "filename*=UTF-8''laudo%20%22x%22%3B.pdf"),
+        (
+            "março\r\nSet-Cookie: a=b.pdf",
+            'filename="mar_o__Set-Cookie: a=b.pdf"',
+            "filename*=UTF-8''mar%C3%A7o%0D%0ASet-Cookie%3A%20a%3Db.pdf",
+        ),
+        ("..\\..\\etc\\passwd", 'filename=".._.._etc_passwd"', "filename*=UTF-8''..%5C..%5Cetc%5Cpasswd"),
+    ],
+)
+def test_nome_no_content_disposition_nao_injeta_nada(name: str, ascii_part: str, utf8_part: str) -> None:
+    """ASVS 5.4.2: aspas, barra invertida, ponto e vírgula e quebras de linha não escapam do cabeçalho."""
+    from health_body_api.routers_documents import _content_disposition
+
+    value = _content_disposition("attachment", name)
+    assert value.startswith("attachment; ") and ascii_part in value and utf8_part in value
+    assert "\r" not in value and "\n" not in value

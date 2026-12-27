@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 
 import { test as base, expect, type Page } from "@playwright/test";
 
@@ -108,3 +108,76 @@ export async function skipMfaInvite(page: Page): Promise<void> {
 
 /** Aviso da tela (o anunciador de rotas do Next também usa role="alert" e fica de fora). */
 export const alertBox = (page: Page) => page.locator('[role="alert"]:not(#__next-route-announcer__)');
+
+// --- Fase 2: PDFs sintéticos montados aqui (nada real) e chamadas diretas à API ---
+
+/** PDF mínimo e válido de uma página, com o conteúdo dado no fluxo da página (tabela de referências calculada). */
+export function buildPdf(content: string | Buffer): Buffer {
+  const body = Buffer.isBuffer(content) ? content : Buffer.from(content, "latin1");
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R >>",
+  ];
+  const parts: Buffer[] = [Buffer.from("%PDF-1.7\n")];
+  const offsets: number[] = [];
+  let size = parts[0].length;
+  const push = (chunk: Buffer) => {
+    parts.push(chunk);
+    size += chunk.length;
+  };
+  objects.forEach((obj, i) => {
+    offsets.push(size);
+    push(Buffer.from(`${i + 1} 0 obj\n${obj}\nendobj\n`, "latin1"));
+  });
+  offsets.push(size);
+  push(Buffer.concat([Buffer.from(`4 0 obj\n<< /Length ${body.length} >>\nstream\n`), body, Buffer.from("\nendstream\nendobj\n")]));
+  const xref = size;
+  const rows = offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("");
+  push(Buffer.from(`xref\n0 5\n0000000000 65535 f \n${rows}trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`));
+  return Buffer.concat(parts);
+}
+
+/** Laudo sintético diferente a cada chamada (o SHA-256 muda, então não é "já enviado"). */
+export const laudo = (tag: string) => buildPdf(`BT /F1 12 Tf 72 720 Td (Laudo sintetico ${tag} ${Date.now()} ${Math.random()}) Tj ET`);
+
+/** Assinatura de teste do EICAR dentro de um PDF válido: passa na validação e o antivírus acusa. Montada aqui
+ *  para não ficar no repositório (o gitleaks e o antivírus acusariam o arquivo). */
+export function eicarPdf(): Buffer {
+  const parts = ["X5O!P%@AP[4\\PZX54(P^)7CC)7}$", "EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"];
+  return buildPdf(parts.join(""));
+}
+
+export async function apiToken(email: string, password = PASSPHRASE): Promise<string> {
+  const r = await fetch(`${API_URL}/v1/auth/login`, { method: "POST", headers: API_HEADERS, body: JSON.stringify({ email, password }) });
+  expect(r.status).toBe(200);
+  return (await r.json()).access_token as string;
+}
+
+/** Envio completo pela API (registro, PUT direto ao armazenamento, conclusão), como a tela faz. */
+export async function uploadViaApi(token: string, name: string, data: Buffer): Promise<string> {
+  const auth = { ...API_HEADERS, authorization: `Bearer ${token}` };
+  const sha256 = createHash("sha256").update(data).digest("hex");
+  const created = await fetch(`${API_URL}/v1/documents`, {
+    method: "POST",
+    headers: auth,
+    body: JSON.stringify({ filename: name, size_bytes: data.length, sha256 }),
+  });
+  expect(created.status).toBe(201);
+  const { document, upload } = await created.json();
+  const put = await fetch(upload.url, { method: "PUT", headers: upload.headers, body: new Uint8Array(data) });
+  expect(put.status).toBe(200);
+  expect((await fetch(`${API_URL}/v1/documents/${document.id}/complete`, { method: "POST", headers: auth })).status).toBe(200);
+  return document.id as string;
+}
+
+export async function waitForStatus(token: string, id: string, status: string): Promise<Record<string, unknown>> {
+  for (let i = 0; i < 120; i++) {
+    const r = await fetch(`${API_URL}/v1/documents/${id}`, { headers: { authorization: `Bearer ${token}` } });
+    const doc = await r.json();
+    if (doc.status === status) return doc;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error(`documento ${id} não chegou a ${status}`);
+}
+

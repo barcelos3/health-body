@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fecho da Fase 2 (PR 8): e2e `e2e/fase-2.spec.ts` com 20 PDFs ao mesmo tempo (nenhuma requisição à própria origem leva o arquivo), EICAR dentro de um PDF válido recusado pelo ClamAV, ver, baixar e excluir, isolamento entre duas pessoas, axe e celular; o Playwright sobe também o worker (espera o "ready" do Celery). Job `e2e (Playwright)` do CI com SeaweedFS, ClamAV e worker. `HB_STORAGE_EXTRA_ORIGINS` no `init_storage.py` (a porta do e2e no CORS). Checklist ASVS 5.0 do capítulo V5 (arquivos) em `docs/security/asvs-5-arquivos.md`, com 3 pendências para as Fases 3 e 7. Teste de injeção no `Content-Disposition`.
+
+### Adicionado
 - Fase 2, PR 7: tela `/documentos` no web, igual ao Penpot (Documentos, Enviando, Vazio, Envio bloqueado e Excluir). Envio de vários PDFs direto ao armazenamento com SHA-256 no navegador, progresso, até 3 ao mesmo tempo, novas tentativas, cancelar e tentar de novo; arquivo repetido com a data do envio anterior; recusas com o motivo em linguagem simples; ver (aba nova com link de uso único), baixar e excluir com confirmação; uso do espaço. Progresso pelos eventos em tempo real, com consulta a cada 5 s enquanto houver verificação. `AppShell` como moldura comum (Documentos no menu). CSP com a origem do armazenamento em `connect-src`. 10 testes de componente e uma volta completa no Chrome com API, worker e ClamAV reais.
 
 ### Corrigido
