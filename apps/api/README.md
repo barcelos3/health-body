@@ -20,7 +20,8 @@ Configuração por variáveis de ambiente com prefixo `HB_` (ver `src/health_bod
 |---|---|
 | `make up` | Sobe PostgreSQL, Redis, SeaweedFS e Mailpit (precisa do `.env`, copiado de `.env.example`) |
 | `make db-init` | Cria ou atualiza os papéis `hb_migrator`, `hb_app` e `hb_worker` (em volume novo isso já acontece sozinho; depois de atualizar o `.env`, recrie o contêiner do PostgreSQL com `docker compose up -d --force-recreate postgres` para ele ver as senhas novas) |
-| `make migrate` | Aplica as migrações como `hb_migrator` |
+| `make migrate` | Aplica as migrações como `hb_migrator` e carrega o catálogo de analitos |
+| `make catalog` | Valida e carrega só o catálogo (`catalog/analytes`); pode repetir |
 
 `HB_DATABASE_URL` (papel `hb_app`) é o que a API usa; `HB_WORKER_DATABASE_URL` (papel `hb_worker`), o worker; `HB_MIGRATION_DATABASE_URL` (papel `hb_migrator`) só o Alembic e os scripts de manutenção usam. Para criar uma migração: `cd apps/api && uv run alembic revision -m "descrição"`. Toda tabela com dados de usuário leva RLS; veja [03 · Modelo de dados](../../docs/03-modelo-de-dados.md).
 

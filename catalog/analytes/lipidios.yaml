@@ -1,0 +1,57 @@
+# Lipídios. Para os desejáveis a faixa tem só o limite que o laudo usa; revisão clínica pendente (Fase 4).
+category: lipidios
+analytes:
+  - slug: colesterol-total
+    loinc: 2093-3
+    name_pt: Colesterol total
+    canonical_unit: mg/dL
+    decimals: 0
+    units: {mg/dL: 1, mmol/L: 38.67}
+    synonyms: [Colesterol, Colesterol sérico]
+    reference: [{high: 190}]
+    plausible: {min: 40, max: 1000}
+  - slug: hdl
+    loinc: 2085-9
+    name_pt: HDL colesterol
+    canonical_unit: mg/dL
+    decimals: 0
+    units: {mg/dL: 1, mmol/L: 38.67}
+    synonyms: [HDL, Colesterol HDL, HDL-colesterol, HDL-C]
+    reference: [{low: 40}]
+    plausible: {min: 5, max: 200}
+  - slug: ldl
+    loinc: 13457-7
+    name_pt: LDL colesterol
+    canonical_unit: mg/dL
+    decimals: 0
+    units: {mg/dL: 1, mmol/L: 38.67}
+    synonyms: [LDL, Colesterol LDL, LDL-colesterol, LDL-C, LDL calculado]
+    reference: [{high: 130}]
+    plausible: {min: 5, max: 800}
+  - slug: nao-hdl
+    loinc: 43396-1
+    name_pt: Colesterol não HDL
+    canonical_unit: mg/dL
+    decimals: 0
+    units: {mg/dL: 1, mmol/L: 38.67}
+    synonyms: [Não HDL, Não-HDL colesterol, Colesterol não-HDL]
+    reference: [{high: 160}]
+    plausible: {min: 10, max: 900}
+  - slug: vldl
+    loinc: 13458-5
+    name_pt: VLDL colesterol
+    canonical_unit: mg/dL
+    decimals: 0
+    units: {mg/dL: 1, mmol/L: 38.67}
+    synonyms: [VLDL, Colesterol VLDL, VLDL-colesterol]
+    reference: [{high: 30}]
+    plausible: {min: 1, max: 400}
+  - slug: triglicerides
+    loinc: 2571-8
+    name_pt: Triglicérides
+    canonical_unit: mg/dL
+    decimals: 0
+    units: {mg/dL: 1, mmol/L: 88.57}
+    synonyms: [Triglicerídeos, Triglicerídios, Triglicerídeo, TG]
+    reference: [{high: 150}]
+    plausible: {min: 10, max: 10000}

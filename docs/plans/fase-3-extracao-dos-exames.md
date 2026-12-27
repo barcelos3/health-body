@@ -122,3 +122,4 @@ Ordem: 0, 1 e 2 em paralelo; 3 depende de 2; 4 depende de 3; 5 depende de 3; 6 d
 | PR | Estado |
 |---|---|
 | Plano | Aprovado em 27/12/2026 (PR #40) |
+| 1 · Catálogo: 60 analitos em 9 categorias, LOINC conferido, unidades e conversões, tabelas `analytes` e `analyte_synonyms` (migração 0007), `make catalog` | Em revisão |

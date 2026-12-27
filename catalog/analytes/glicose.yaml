@@ -1,0 +1,42 @@
+# Metabolismo da glicose. Revisão clínica pendente (Fase 4).
+category: glicose
+analytes:
+  - slug: glicose-jejum
+    loinc: 1558-6
+    name_pt: Glicose em jejum
+    canonical_unit: mg/dL
+    decimals: 0
+    units: {mg/dL: 1, mmol/L: 18.016}
+    synonyms: [Glicemia de jejum, Glicemia em jejum, Glicose de jejum, Glicose jejum]
+    reference: [{low: 70, high: 99}]
+    critical: {low: 50, high: 400}
+    plausible: {min: 10, max: 1500}
+  - slug: glicose
+    loinc: 2345-7
+    name_pt: Glicose
+    canonical_unit: mg/dL
+    decimals: 0
+    units: {mg/dL: 1, mmol/L: 18.016}
+    synonyms: [Glicemia, Glicose sérica, Glicose plasmática]
+    reference: [{low: 70, high: 140}]
+    critical: {low: 50, high: 400}
+    plausible: {min: 10, max: 1500}
+  - slug: hba1c
+    loinc: 4548-4
+    name_pt: Hemoglobina glicada (HbA1c)
+    canonical_unit: "%"
+    decimals: 1
+    # IFCC (mmol/mol) para NGSP (%): % = 0,09148 × mmol/mol + 2,152
+    units: {"%": 1, mmol/mol: {factor: 0.09148, offset: 2.152}}
+    synonyms: [Hemoglobina glicada, Hemoglobina glicosilada, HbA1c, A1c, Glico-hemoglobina]
+    reference: [{high: 5.7}]
+    plausible: {min: 3, max: 20}
+  - slug: insulina
+    loinc: 20448-7
+    name_pt: Insulina
+    canonical_unit: µUI/mL
+    decimals: 1
+    units: {µUI/mL: 1, mUI/L: 1, µU/mL: 1, pmol/L: 0.144}
+    synonyms: [Insulina basal, Insulina em jejum, Insulina de jejum]
+    reference: [{low: 2.0, high: 25.0}]
+    plausible: {min: 0.1, max: 500}

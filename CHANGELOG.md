@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 3, PR 1: catálogo de analitos em `catalog/analytes/*.yaml`, com 60 analitos em 9 categorias (hemograma, glicose, lipídios, fígado, rins, tireoide, vitaminas e minerais, inflamação, eletrólitos). Cada um tem LOINC (conferido na API da NLM e pelo dígito verificador), sinônimos em português, unidade canônica e conversões, faixas por sexo e idade, limites críticos e intervalo plausível. Valores clínicos marcados como pendentes de revisão (Fase 4). Módulo `health_body_api.catalog` (validação, nomes e unidades normalizados, conversão). Tabelas `analytes` e `analyte_synonyms` (migração `0007`) com RLS: todos leem, só o dono escreve. `scripts/load_catalog.py` (`make catalog`, também no `make migrate` e no CI) idempotente, que não apaga analito removido do YAML. Aviso do LOINC no `NOTICE`. PyYAML 6.0.5. Todos os resultados dos laudos sintéticos casam com o catálogo (teste).
+
+### Adicionado
 - Plano da Fase 3 (extração dos exames): `docs/plans/fase-3-extracao-dos-exames.md`. Já decididas pelo Diego: bibliotecas com licença permissiva (pdfplumber, pypdfium2 e Tesseract; sai o PyMuPDF, que é AGPL, e o OCRmyPDF), Azure OpenAI em implantação regional em Brazil South e laboratórios fictícios. Recomendações D4 a D10 aceitas: catálogo inicial de 60 analitos, remoção de identificação por regras, parada antes da IA sem consentimento, critérios de revisão, F1 com respostas gravadas no CI e execução real manual, cache por pessoa e laudos escaneados gerados na hora. Desenho técnico, 13 PRs e critérios de pronto. Documentos 02, 04 e 06 e README ajustados.
 
 ### Adicionado

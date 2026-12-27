@@ -1,0 +1,77 @@
+# Vitaminas, ferro e minerais. Revisão clínica pendente (Fase 4).
+category: vitaminas-minerais
+analytes:
+  - slug: vitamina-d
+    loinc: 62292-8
+    name_pt: Vitamina D (25-OH)
+    canonical_unit: ng/mL
+    decimals: 0
+    units: {ng/mL: 1, nmol/L: 0.4006}
+    synonyms: [Vitamina D, 25-hidroxivitamina D, 25-OH vitamina D, 25(OH)D, Vitamina D3 (25-hidroxi)]
+    reference: [{low: 30, high: 100}]
+    plausible: {min: 2, max: 300}
+  - slug: vitamina-b12
+    loinc: 2132-9
+    name_pt: Vitamina B12
+    canonical_unit: pg/mL
+    decimals: 0
+    units: {pg/mL: 1, ng/L: 1, pmol/L: 1.355}
+    synonyms: [Cobalamina, Cianocobalamina]
+    reference: [{low: 200, high: 900}]
+    plausible: {min: 30, max: 5000}
+  - slug: acido-folico
+    loinc: 2284-8
+    name_pt: Ácido fólico
+    canonical_unit: ng/mL
+    decimals: 1
+    units: {ng/mL: 1, µg/L: 1, nmol/L: 0.4413}
+    synonyms: [Folato, Folato sérico, Vitamina B9]
+    reference: [{low: 3.9}]
+    plausible: {min: 0.5, max: 50}
+  - slug: ferro
+    loinc: 2498-4
+    name_pt: Ferro sérico
+    canonical_unit: µg/dL
+    decimals: 0
+    units: {µg/dL: 1, mcg/dL: 1, µmol/L: 5.585}
+    synonyms: [Ferro]
+    reference: [{low: 50, high: 170}]
+    plausible: {min: 5, max: 1000}
+  - slug: ferritina
+    loinc: 2276-4
+    name_pt: Ferritina
+    canonical_unit: ng/mL
+    decimals: 0
+    units: {ng/mL: 1, µg/L: 1}
+    synonyms: [Ferritina sérica]
+    reference:
+      - {sex: F, low: 15, high: 150}
+      - {sex: M, low: 30, high: 400}
+    plausible: {min: 1, max: 20000}
+  - slug: saturacao-transferrina
+    loinc: 2502-3
+    name_pt: Saturação da transferrina
+    canonical_unit: "%"
+    decimals: 0
+    units: {"%": 1}
+    synonyms: [Índice de saturação da transferrina, IST, Saturação de transferrina]
+    reference: [{low: 20, high: 50}]
+    plausible: {min: 1, max: 100}
+  - slug: ctlf
+    loinc: 2500-7
+    name_pt: Capacidade total de ligação do ferro
+    canonical_unit: µg/dL
+    decimals: 0
+    units: {µg/dL: 1, mcg/dL: 1, µmol/L: 5.585}
+    synonyms: [CTLF, TIBC, Capacidade total de fixação do ferro]
+    reference: [{low: 250, high: 450}]
+    plausible: {min: 50, max: 1000}
+  - slug: zinco
+    loinc: 5763-8
+    name_pt: Zinco
+    canonical_unit: µg/dL
+    decimals: 0
+    units: {µg/dL: 1, mcg/dL: 1, µmol/L: 6.538}
+    synonyms: [Zinco sérico]
+    reference: [{low: 70, high: 120}]
+    plausible: {min: 10, max: 500}

@@ -1,0 +1,39 @@
+# Tireoide. Revisão clínica pendente (Fase 4).
+category: tireoide
+analytes:
+  - slug: tsh
+    loinc: 3016-3
+    name_pt: TSH
+    canonical_unit: µUI/mL
+    decimals: 2
+    units: {µUI/mL: 1, mUI/L: 1, µU/mL: 1, mU/L: 1}
+    synonyms: [Hormônio tireoestimulante, Tireotrofina, TSH ultrassensível, TSH ultra-sensível]
+    reference: [{low: 0.40, high: 4.00}]
+    plausible: {min: 0.001, max: 500}
+  - slug: t4-livre
+    loinc: 3024-7
+    name_pt: T4 livre
+    canonical_unit: ng/dL
+    decimals: 2
+    units: {ng/dL: 1, pmol/L: 0.0777}
+    synonyms: [Tiroxina livre, T4L, FT4]
+    reference: [{low: 0.70, high: 1.80}]
+    plausible: {min: 0.05, max: 10}
+  - slug: t3-total
+    loinc: 3053-6
+    name_pt: T3 total
+    canonical_unit: ng/dL
+    decimals: 0
+    units: {ng/dL: 1, nmol/L: 65.1}
+    synonyms: [T3, Triiodotironina, Triiodotironina total]
+    reference: [{low: 80, high: 200}]
+    plausible: {min: 10, max: 1000}
+  - slug: t3-livre
+    loinc: 3051-0
+    name_pt: T3 livre
+    canonical_unit: pg/mL
+    decimals: 2
+    units: {pg/mL: 1, pmol/L: 0.651}
+    synonyms: [Triiodotironina livre, T3L, FT3]
+    reference: [{low: 2.30, high: 4.20}]
+    plausible: {min: 0.2, max: 40}

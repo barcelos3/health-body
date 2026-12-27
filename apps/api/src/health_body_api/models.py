@@ -1,4 +1,4 @@
-"""Modelos das tabelas de identidade (Fase 1) e de documentos (Fase 2).
+"""Modelos das tabelas de identidade (Fase 1), de documentos (Fase 2) e do catálogo de analitos (Fase 3).
 
 As migrações são escritas à mão (políticas de RLS, privilégios e funções não aparecem no
 metadata); `tests/test_migrations.py` roda `alembic check` para garantir que estes modelos e o
@@ -31,6 +31,7 @@ from sqlalchemy import (
     Uuid,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from health_body_api.db import Base
@@ -247,9 +248,52 @@ class ProcessingEvent(Base):
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
 
 
+class CatalogAnalyte(Base):
+    """Um analito do catálogo (`catalog/analytes/*.yaml`, carregado por `scripts/load_catalog.py`). Sem dado pessoal.
+
+    `units` guarda a unidade normalizada → `[fator, deslocamento]` para a canônica; `reference` guarda as faixas por
+    sexo e idade como estão no YAML.
+    """
+
+    __tablename__ = "analytes"
+    __table_args__ = (
+        CheckConstraint("decimals BETWEEN 0 AND 4", name="decimals_range"),
+        CheckConstraint("plausible_min < plausible_max", name="plausible_order"),
+        CheckConstraint("clinical_review IN ('pending', 'reviewed')", name="clinical_review_valid"),
+    )
+
+    slug: Mapped[str] = mapped_column(Text, primary_key=True)
+    loinc: Mapped[str] = mapped_column(Text, unique=True)
+    name_pt: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(Text)
+    canonical_unit: Mapped[str] = mapped_column(Text)
+    decimals: Mapped[int] = mapped_column(SmallInteger)
+    units: Mapped[dict[str, list[float]]] = mapped_column(JSONB)
+    percent_of: Mapped[str | None] = mapped_column(Text)
+    reference: Mapped[list[dict[str, object]]] = mapped_column(JSONB)
+    critical_low: Mapped[float | None] = mapped_column(Numeric)
+    critical_high: Mapped[float | None] = mapped_column(Numeric)
+    plausible_min: Mapped[float] = mapped_column(Numeric)
+    plausible_max: Mapped[float] = mapped_column(Numeric)
+    clinical_review: Mapped[str] = mapped_column(Text, server_default="pending")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+
+
+class AnalyteSynonym(Base):
+    """Nome normalizado (`catalog.normalize_name`) → analito. O nome principal também entra aqui."""
+
+    __tablename__ = "analyte_synonyms"
+
+    text_norm: Mapped[str] = mapped_column(Text, primary_key=True)
+    analyte_slug: Mapped[str] = mapped_column(Text, ForeignKey("analytes.slug", ondelete="CASCADE"), index=True)
+    text: Mapped[str] = mapped_column(Text)
+
+
 __all__ = [
+    "AnalyteSynonym",
     "AuditLog",
     "AuthSession",
+    "CatalogAnalyte",
     "Consent",
     "Document",
     "EmailToken",
