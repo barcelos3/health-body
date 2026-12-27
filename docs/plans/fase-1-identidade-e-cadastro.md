@@ -100,7 +100,7 @@ Ordem de dependência: 0 e 1 em paralelo; 2 depende de 1; 3 a 7 dependem de 2; 8
 | PR | Estado |
 |---|---|
 | 0 · Telas que faltam no Penpot | A fazer |
-| 1 · Base da API (banco, Alembic, papéis, RLS, erros, logs, CI com PostgreSQL) | Em revisão |
+| 1 · Base da API (banco, Alembic, papéis, RLS, erros, logs, CI com PostgreSQL) | Feito (PR #12) |
 | 2 a 10 | A fazer |
 
 ## 8. Fora do escopo
