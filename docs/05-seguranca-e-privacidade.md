@@ -31,6 +31,7 @@ Ameaças específicas do app:
 | **Rede** | WAF, TLS 1.3, rede privada para banco e armazenamento, egress restrito do worker (só provedor de IA) |
 | **Segredos** | Key Vault/KMS; nunca em variável de ambiente de imagem; rotação programada |
 | **Software** | gitleaks, CodeQL, Trivy, `pip-audit`, `npm audit`, Dependabot, SBOM, imagens mínimas sem root, assinatura de imagem |
+| **Web (implementado no PR 8 da Fase 1)** | CSP com nonce por requisição e `strict-dynamic` (sem `unsafe-*` em produção), HSTS, `nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, COOP/CORP, `Permissions-Policy`; conferidos no build de produção pelo CI. API só pela mesma origem (proxy `/api` com lista de cabeçalhos, 1 MiB e 15 s). Token de acesso só na memória. O web não fica exposto direto: o IP do cliente vem do balanceador de confiança |
 | **Operação** | Logs estruturados sem dados pessoais; alertas de acesso anômalo; backup e teste de restauração; plano de resposta a incidentes |
 
 ## LGPD

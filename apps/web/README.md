@@ -2,7 +2,7 @@
 
 Interface do Health Body (Next.js 16, App Router, React 19, TypeScript estrito, Tailwind CSS v4).
 
-**Status:** esqueleto da Fase 0. Página inicial de verificação e o componente `StatusChip` usando os tokens do design system. As telas entram a partir da Fase 1.
+**Status:** Fase 1, PR 8: proxy da API, cabeçalhos de segurança, cliente tipado e sessão em memória. As telas entram no PR 9.
 
 | Comando | O que faz |
 |---|---|
@@ -12,7 +12,32 @@ Interface do Health Body (Next.js 16, App Router, React 19, TypeScript estrito, 
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Vitest + Testing Library (jsdom) |
 | `npm run build` | Build de produção |
+| `npm run check:headers` | Depois do build: sobe `next start` e confere CSP com nonce, HSTS e os demais cabeçalhos de verdade |
+| `npm run contracts` / `contracts:check` | Gera (ou confere) `src/lib/api/schema.d.ts` a partir de `packages/contracts/openapi.json` |
 
 Requer Node.js 22.22.2 ou mais novo (ver `.nvmrc`).
 
 **Tokens:** `src/app/globals.css` importa `design/tokens/tokens.css` e `design/tokens/tailwind.css`. Não defina cores, raios ou tamanhos de fonte à mão; use os utilitários gerados (`bg-surface`, `text-fg-muted`, `bg-attention-bg`…). Para mudar um token, altere no Penpot e rode `make tokens` na raiz.
+
+## API: proxy `/api`
+
+O navegador só fala com a própria origem. `src/app/api/[...path]/route.ts` repassa `/api/v1/*` para `HB_API_URL` (lida no servidor a cada requisição; nunca chega ao navegador). Regras, em `src/lib/api/proxy.ts`:
+
+- Só caminhos `/v1/...` com segmentos simples (sem `..`, `%2f`, espaços); query de até 2048 caracteres. Fora disso, `404` sem tocar a API.
+- Só cabeçalhos conhecidos nos dois sentidos. Para a API: `accept`, `accept-language`, `authorization`, `content-type`, `origin`, `user-agent`, `x-requested-with`, `x-request-id`, `x-forwarded-for` e, do cookie, **só** o `hb_refresh`. De volta: `content-type`, `cache-control`, `retry-after`, `www-authenticate`, `x-request-id` e todos os `Set-Cookie`.
+- Corpo de até 1 MiB (declarado ou não), 15 s de tempo limite (`504`), API fora do ar `502`, sem `HB_API_URL` `503`, redirecionamento da API vira `502`. Respostas com `Cache-Control: no-store` quando a API não define e CSP `default-src 'none'`.
+- **IP do cliente:** o `next start` não acrescenta o IP da conexão ao `X-Forwarded-For`; repassa o que recebeu (e só preenche quando o cabeçalho vem vazio). Por isso o web **não pode ficar exposto direto**: em produção, um balanceador de confiança na frente dele acrescenta o IP real, e a API usa `HB_TRUSTED_PROXY_COUNT` igual ao número desses balanceadores (o Next não conta). Localmente, `0`.
+- A API precisa de `HB_REFRESH_COOKIE_PATH=/api/v1/auth` (o caminho que o navegador vê).
+
+Para desenvolver com a API: na raiz `make up migrate`, a API em `cd apps/api && set -a && . ../../.env && set +a && uv run uvicorn health_body_api.main:create_app --factory --port 8000`, e o web em `cd apps/web && set -a && . ../../.env && set +a && npm run dev`.
+
+## Cabeçalhos de segurança
+
+- **CSP com nonce por requisição** (`src/proxy.ts`, política em `src/lib/security/headers.ts`): `script-src 'self' 'nonce-…' 'strict-dynamic'`, `style-src 'self' 'nonce-…'`, `connect-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `frame-ancestors 'none'`, `form-action 'self'`, `upgrade-insecure-requests`. Sem `unsafe-inline` nem `unsafe-eval` em produção; em desenvolvimento entram `unsafe-eval` (pilha de erro do React), `unsafe-inline` em estilos e `ws:` (HMR).
+- **Toda página é renderizada por requisição** (`await connection()` e `export const instant = false` no layout raiz). Com `cacheComponents`, uma página pré-renderizada no build sairia com scripts sem nonce e o navegador bloquearia todos eles (testado no Chrome: tela sem JavaScript). Custo: sem casca estática nem cache de CDN nas páginas; os arquivos de `_next/static` continuam em cache.
+- Fixos em todas as respostas (`next.config.ts`): `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy` e `Cross-Origin-Resource-Policy: same-origin`, `Permissions-Policy` sem câmera, microfone, localização, pagamento e USB, e HSTS de 2 anos com subdomínios e `preload` (só em produção). Sem `X-Powered-By`.
+
+## Cliente tipado e sessão
+
+- `src/lib/api/client.ts`: `api` (openapi-fetch) com os tipos de `src/lib/api/schema.d.ts`, gerados do contrato. Mudou a API: `make contracts` na raiz; o CI falha se o contrato ou os tipos estiverem desatualizados.
+- `src/lib/api/session.ts`: o token de acesso fica **só na memória** (nada em `localStorage`, `sessionStorage` ou cookie legível). Ao abrir a página, `refreshSession()` usa o cookie HttpOnly para pegar um token novo. Toda requisição leva `Authorization` e `X-Requested-With: health-body`; com `401`, renova uma vez (uma só renovação em andamento para várias requisições) e repete; renova antes de usar um token a menos de 30 s de vencer. Em login, cadastro, refresh e afins o `401` não dispara renovação. `logout()` limpa a memória mesmo com a API fora.

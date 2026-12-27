@@ -108,8 +108,9 @@ Ordem de dependência: 0 e 1 em paralelo; 2 depende de 1; 3 a 7 dependem de 2; 8
 | 5 · MFA TOTP e códigos de recuperação | Feito (PR #18) |
 | 6 · Recuperação de senha | Feito (PR #19) |
 | 7 · Consentimentos, perfil de saúde, sessões e auditoria | Feito (PR #20) |
-| 7b · Idade mínima de 18 anos (decisão do Diego em 27/12/2026) | Em revisão: data de nascimento obrigatória no cadastro, termos `2026-12-27`, telas de Cadastro atualizadas no Penpot |
-| 8 a 10 | A fazer |
+| 7b · Idade mínima de 18 anos (decisão do Diego em 27/12/2026) | Feito (PR #21) |
+| 8 · Web: proxy `/api`, cabeçalhos de segurança, cliente tipado, sessão em memória | Em revisão. Páginas renderizadas por requisição por causa do nonce (ADR 0006, proposta) |
+| 9 e 10 | A fazer |
 
 ## 8. Fora do escopo
 

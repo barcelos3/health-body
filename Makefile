@@ -51,6 +51,14 @@ test: ## Testes dos três apps (a API precisa de `make up db-init migrate`), tok
 	python3 scripts/design/build_tokens.py --check
 	uv run -q scripts/synthetic/generate_lab_pdfs.py --check
 
+contracts: ## Exporta o contrato OpenAPI da API e gera os tipos TypeScript do web
+	cd apps/api && uv run python scripts/export_openapi.py
+	cd apps/web && npm run contracts
+
+contracts-check: ## Confere se o contrato e os tipos gerados estão em dia
+	cd apps/api && uv run python scripts/export_openapi.py --check
+	cd apps/web && npm run contracts:check
+
 fixtures: ## Gera os laudos sintéticos (PDF + gabarito) em tests/fixtures/pdfs
 	uv run scripts/synthetic/generate_lab_pdfs.py
 
