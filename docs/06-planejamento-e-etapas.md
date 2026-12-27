@@ -87,13 +87,15 @@ Plano detalhado: [`plans/fase-2-armazenamento-e-envio-de-pdfs.md`](plans/fase-2-
 
 ## Fase 3 · Extração dos exames (3 semanas)
 
+Plano detalhado: [`plans/fase-3-extracao-dos-exames.md`](plans/fase-3-extracao-dos-exames.md) (proposto em 27/12/2026).
+
 **Objetivo:** transformar o PDF em resultados estruturados confiáveis.
 
 | # | Tarefa | Detalhe |
 |---|---|---|
 | 3.1 | Catálogo de analitos | ~150 analitos mais comuns com sinônimos em português, LOINC, unidade canônica, faixas por sexo e idade, limites críticos, intervalo plausível |
-| 3.2 | Extração de texto e tabelas | PyMuPDF e pdfplumber; detecção de PDFs só de imagem |
-| 3.3 | OCR de fallback | OCRmyPDF/Tesseract em português; nota de confiança; laudos sintéticos escaneados (PDF só de imagem, com ruído e inclinação) no gerador |
+| 3.2 | Extração de texto e tabelas | pdfplumber num subprocesso isolado; detecção de páginas só de imagem |
+| 3.3 | OCR de fallback | pypdfium2 e Tesseract em português; nota de confiança; laudos sintéticos escaneados (PDF só de imagem, com ruído e inclinação) no gerador |
 | 3.4 | Remoção de identificação | Regras e NER em português; testes com laudos sintéticos |
 | 3.5 | Extração estruturada com LLM | Interface de provedor; JSON Schema; prompts versionados; nova tentativa e escalonamento de modelo |
 | 3.6 | Normalização | Casamento com o catálogo, conversão de unidades, completar faixas |
@@ -215,7 +217,7 @@ Plano detalhado: [`plans/fase-2-armazenamento-e-envio-de-pdfs.md`](plans/fase-2-
 |---|---|---|
 | Licença do repositório | **Apache-2.0** (decidida em 24/12/2026) | Resolvida |
 | Nuvem de produção | Azure (AKS ou Container Apps) ou outra | Fase 7 |
-| Provedor de IA e região | Azure OpenAI (Brasil), outro com DPA | Fase 3 |
+| Provedor de IA e região | **Azure OpenAI, implantação regional em Brazil South** (decidida em 27/12/2026; o modelo é confirmado no PR 6 da Fase 3). Para dados reais falta o *Modified Abuse Monitoring* | Fase 3 e Fase 8 |
 | IdP próprio ou gerenciado | **Própria**, atrás de interface; Keycloak como alternativa gratuita futura (decidida em 24/12/2026) | Resolvida |
 | Revisor clínico | Profissional de saúde parceiro | Fase 4 |
 | Nome de domínio e marca | — | Fase 7 |
