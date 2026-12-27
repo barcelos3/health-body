@@ -172,5 +172,17 @@ describe("limites e falhas", () => {
     expect(String(fn.mock.calls[0][0])).toContain("?t=segredo");
     expect(signal).toBeDefined();
   });
+
+  it("progresso em tempo real passa em fluxo, com Last-Event-ID e o tempo limite longo", async () => {
+    const fn = upstream(new Response("retry: 3000\n\n", { headers: { "content-type": "text/event-stream" } }));
+    const r = await proxyToApi(
+      new Request("http://web/api/v1/documents/events", { headers: { "last-event-id": "42", authorization: "Bearer t" } }),
+      ["v1", "documents", "events"],
+      { apiUrl: API, fetch: fn },
+    );
+    expect(r.headers.get("content-type")).toBe("text/event-stream");
+    expect(await r.text()).toBe("retry: 3000\n\n");
+    expect(call(fn).headers.get("last-event-id")).toBe("42");
+  });
 });
 

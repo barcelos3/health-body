@@ -327,6 +327,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/documents/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Document Events
+         * @description Progresso dos documentos da pessoa em *Server-Sent Events*.
+         *
+         *     Sem `Last-Event-ID` (ou `after`), só eventos novos. Com ele, primeiro o que faltou, do banco. Sinal de vida a cada
+         *     `HB_EVENTS_HEARTBEAT_SECONDS`, quando a sessão também é conferida (encerrada, o fluxo termina); a conexão fecha
+         *     em `HB_EVENTS_MAX_SECONDS` com `event: end`, e a tela reconecta. Lido pela página com `fetch`, porque o
+         *     `EventSource` não manda o cabeçalho `Authorization`.
+         */
+        get: operations["document_events_v1_documents_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/documents/usage": {
         parameters: {
             query?: never;
@@ -1652,6 +1677,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    document_events_v1_documents_events_get: {
+        parameters: {
+            query?: {
+                after?: number | null;
+            };
+            header?: {
+                "last-event-id"?: string | null;
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fluxo de eventos (SSE) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
                 };
             };
             /** @description Validation Error */

@@ -8,19 +8,24 @@ Todas as rotas exigem `Authorization: Bearer` e respondem `no-store`. A RLS limi
 de outra pessoa responde 404, igual a um id que não existe.
 """
 
+import asyncio
+import json
 import uuid
+from collections.abc import AsyncIterator
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Any
 from urllib.parse import quote
 
 import structlog
-from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query, Request, Response
+from fastapi.responses import StreamingResponse
+from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.exceptions import HTTPException
 
-from health_body_api import audit, consent
+from health_body_api import audit, consent, events, sessions
 from health_body_api.config import Settings, get_settings
 from health_body_api.db import Database
 from health_body_api.deps import (
@@ -31,6 +36,7 @@ from health_body_api.deps import (
     get_keyring,
     get_limiter,
     get_queue,
+    get_redis,
     get_store,
     get_tickets,
 )
@@ -73,6 +79,7 @@ QueueDep = Annotated[TaskQueue, Depends(get_queue)]
 LimiterDep = Annotated[RateLimiter, Depends(get_limiter)]
 TicketsDep = Annotated[DownloadTickets, Depends(get_tickets)]
 DatabaseDep = Annotated[Database, Depends(get_database)]
+RedisDep = Annotated[Redis, Depends(get_redis)]
 
 _COLUMNS = (
     "id, filename_enc, size_bytes, status, reject_reason, page_count, created_at, uploaded_at, stored_at, "
@@ -105,11 +112,11 @@ async def _get(s: AsyncSession, document_id: uuid.UUID, *, lock: bool = False) -
     return row
 
 
-async def _event(s: AsyncSession, document_id: uuid.UUID, user_id: uuid.UUID, stage: str, status: str) -> None:
-    await s.execute(
-        text("INSERT INTO processing_events (document_id, user_id, stage, status) VALUES (:d, :u, :st, :ss)"),
-        {"d": document_id, "u": user_id, "st": stage, "ss": status},
-    )
+def _publish_later(
+    background: BackgroundTasks, request: Request, settings: Settings, user_id: uuid.UUID, msgs: list[dict[str, Any]]
+) -> None:
+    """Publica no Redis depois do commit (as rotas confirmam a transação antes da resposta; ver AuthedDep)."""
+    background.add_task(events.publish, request.app.state.redis, settings.events_prefix, user_id, msgs)
 
 
 @router.post("", status_code=201, response_model=DocumentCreated)
@@ -121,6 +128,8 @@ async def create_document(
     store: StoreDep,
     ring: KeyRingDep,
     limiter: LimiterDep,
+    background: BackgroundTasks,
+    request: Request,
 ) -> DocumentCreated | Response:
     """Registra um envio e devolve a URL pré-assinada. Nada é guardado até o `complete` e o worker."""
     if not await consent.has_active(auth.db, "health_data"):
@@ -181,7 +190,13 @@ async def create_document(
         if dup is None:
             raise
         return dup
-    await _event(auth.db, document_id, auth.user_id, "upload", "started")
+    _publish_later(
+        background,
+        request,
+        settings,
+        auth.user_id,
+        [await events.record(auth.db, document_id, auth.user_id, "upload", "started")],
+    )
     upload = store.presign_upload(key, size=body.size_bytes, sha256=sha)
     row = await _get(auth.db, document_id)
     return DocumentCreated(
@@ -215,7 +230,9 @@ async def complete_upload(
     cipher: CipherDep,
     store: StoreDep,
     queue: QueueDep,
+    settings: SettingsDep,
     background: BackgroundTasks,
+    request: Request,
 ) -> DocumentOut | Response:
     """O navegador terminou o PUT. Confere o objeto e põe na fila. Repetir não enfileira de novo."""
     row = await _get(auth.db, document_id, lock=True)
@@ -233,7 +250,8 @@ async def complete_upload(
         text("UPDATE documents SET status = 'uploaded', uploaded_at = now(), updated_at = now() WHERE id = :d"),
         {"d": document_id},
     )
-    await _event(auth.db, document_id, auth.user_id, "upload", "done")
+    done = await events.record(auth.db, document_id, auth.user_id, "upload", "done")
+    _publish_later(background, request, settings, auth.user_id, [done])
     background.add_task(_enqueue, queue, auth.user_id, document_id)
     return _out(await _get(auth.db, document_id), cipher, auth.user_id)
 
@@ -292,6 +310,77 @@ async def storage_usage(auth: AuthedDep, settings: SettingsDep) -> StorageUsage:
         max_pending=settings.max_pending_uploads,
         max_upload_bytes=settings.max_upload_bytes,
         max_pages=settings.max_pdf_pages,
+    )
+
+
+def _sse(message: dict[str, Any]) -> str:
+    return f"id: {message['id']}\nevent: progress\ndata: {json.dumps(message, separators=(',', ':'))}\n\n"
+
+
+@router.get(
+    "/events",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/event-stream": {}}, "description": "Fluxo de eventos (SSE)"}},
+)
+async def document_events(
+    auth: AuthedDep,
+    db: DatabaseDep,
+    settings: SettingsDep,
+    redis: RedisDep,
+    last_event_id: Annotated[str | None, Header()] = None,
+    after: Annotated[int | None, Query(ge=0)] = None,
+) -> StreamingResponse:
+    """Progresso dos documentos da pessoa em *Server-Sent Events*.
+
+    Sem `Last-Event-ID` (ou `after`), só eventos novos. Com ele, primeiro o que faltou, do banco. Sinal de vida a cada
+    `HB_EVENTS_HEARTBEAT_SECONDS`, quando a sessão também é conferida (encerrada, o fluxo termina); a conexão fecha
+    em `HB_EVENTS_MAX_SECONDS` com `event: end`, e a tela reconecta. Lido pela página com `fetch`, porque o
+    `EventSource` não manda o cabeçalho `Authorization`.
+    """
+    user_id, session_id = auth.user_id, auth.session_id
+    start = after
+    if last_event_id is not None and last_event_id.strip().isdigit():
+        start = int(last_event_id.strip())
+    if start is None:
+        start = int((await auth.db.execute(text("SELECT coalesce(max(id), 0) FROM processing_events"))).scalar_one())
+    # Assina antes de ler o banco: nada se perde entre a leitura e a assinatura.
+    pubsub = redis.pubsub()
+    await pubsub.subscribe(events.channel(settings.events_prefix, user_id))
+
+    async def stream() -> AsyncIterator[str]:
+        loop = asyncio.get_running_loop()
+        last = start
+        try:
+            yield "retry: 3000\n\n"
+            async with db.session(user_id) as s:
+                backlog = await events.since(s, last)
+            for message in backlog:
+                last = message["id"]
+                yield _sse(message)
+            deadline = loop.time() + settings.events_max_seconds
+            next_beat = loop.time() + settings.events_heartbeat_seconds
+            while loop.time() < deadline:
+                wait = max(0.0, min(1.0, next_beat - loop.time()))
+                raw = await pubsub.get_message(ignore_subscribe_messages=True, timeout=wait)
+                if raw is not None:
+                    message = json.loads(raw["data"])
+                    if message["id"] > last:
+                        last = message["id"]
+                        yield _sse(message)
+                if loop.time() >= next_beat:
+                    async with db.session(user_id) as s:
+                        if not await sessions.is_active(s, session_id):
+                            yield 'event: end\ndata: {"reason":"session_ended"}\n\n'
+                            return
+                    yield ": vivo\n\n"
+                    next_beat = loop.time() + settings.events_heartbeat_seconds
+            yield 'event: end\ndata: {"reason":"timeout"}\n\n'
+        finally:
+            await pubsub.unsubscribe()
+            await pubsub.aclose()
+
+    return StreamingResponse(
+        stream(), media_type="text/event-stream", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"}
     )
 
 

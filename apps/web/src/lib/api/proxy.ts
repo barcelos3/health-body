@@ -3,7 +3,8 @@
  * cookie de refresh `SameSite=Strict` e CSP `connect-src 'self'` funcionam sem CORS.
  *
  * Só passam cabeçalhos de uma lista conhecida (nos dois sentidos), só caminhos `/v1/...`, corpo de até 1 MiB e
- * 15 s de tempo limite (60 s para o PDF de `/v1/documents/{id}/content`, que vem em fluxo). O cookie enviado à API é só o de refresh. A URL da API vem de `HB_API_URL`, lida a cada
+ * 15 s de tempo limite (60 s para o PDF de `/v1/documents/{id}/content` e 6 min para o progresso em tempo real de
+ * `/v1/documents/events`, que a API fecha em 5 min; os dois vêm em fluxo). O cookie enviado à API é só o de refresh. A URL da API vem de `HB_API_URL`, lida a cada
  * requisição no servidor: nunca chega ao navegador.
  */
 
@@ -16,6 +17,8 @@ const REQUEST_HEADERS = [
   "user-agent",
   "x-requested-with",
   "x-request-id",
+  // Retomada do progresso em tempo real (SSE).
+  "last-event-id",
   // O servidor do Next acrescenta o IP de quem conectou; a API usa HB_TRUSTED_PROXY_COUNT para ler o certo.
   "x-forwarded-for",
 ] as const;
@@ -38,6 +41,8 @@ export const REFRESH_COOKIE = "hb_refresh";
 export const MAX_BODY_BYTES = 1024 * 1024;
 export const TIMEOUT_MS = 15_000;
 export const CONTENT_TIMEOUT_MS = 60_000;
+export const EVENTS_TIMEOUT_MS = 360_000;
+const EVENTS_PATH = "/v1/documents/events";
 const CONTENT_PATH = /^\/v1\/documents\/[0-9a-f-]{36}\/content$/;
 const SEGMENT = /^[A-Za-z0-9_~-][A-Za-z0-9._~-]*$/;
 const API_CSP = "default-src 'none'; frame-ancestors 'none'";
@@ -101,6 +106,11 @@ async function readBody(request: Request): Promise<ArrayBuffer | null | "too_lar
   return body.buffer;
 }
 
+function timeoutFor(path: string): number {
+  if (path === EVENTS_PATH) return EVENTS_TIMEOUT_MS;
+  return CONTENT_PATH.test(path) ? CONTENT_TIMEOUT_MS : TIMEOUT_MS;
+}
+
 export async function proxyToApi(request: Request, segments: readonly string[], options: ProxyOptions): Promise<Response> {
   if (!options.apiUrl) return problem(503, "Serviço indisponível. Tente de novo em instantes.", "api_not_configured");
   const path = apiPath(segments);
@@ -127,7 +137,7 @@ export async function proxyToApi(request: Request, segments: readonly string[], 
       body,
       redirect: "manual",
       cache: "no-store",
-      signal: AbortSignal.timeout(options.timeoutMs ?? (CONTENT_PATH.test(path) ? CONTENT_TIMEOUT_MS : TIMEOUT_MS)),
+      signal: AbortSignal.timeout(options.timeoutMs ?? timeoutFor(path)),
     });
   } catch (error) {
     const timedOut = error instanceof DOMException && error.name === "TimeoutError";

@@ -3,7 +3,6 @@
 Banco, Redis e armazenamento reais (SeaweedFS); só a fila do worker é falsa, para conferir o que foi publicado.
 """
 
-import base64
 import hashlib
 import os
 import uuid
@@ -12,45 +11,11 @@ from collections.abc import Callable
 import httpx2
 import pytest
 from conftest import Api
-from pydantic import SecretStr
 
 from health_body_api.config import Settings
 from health_body_api.storage import ObjectStore
 
 pytestmark = pytest.mark.db
-
-KEK = base64.b64encode(os.urandom(32)).decode()
-
-
-class FakeQueue:
-    def __init__(self) -> None:
-        self.sent: list[tuple[uuid.UUID, uuid.UUID]] = []
-        self.fail = False
-
-    async def enqueue_document(self, user_id: uuid.UUID, document_id: uuid.UUID) -> None:
-        if self.fail:
-            raise ConnectionError("redis fora do ar")
-        self.sent.append((user_id, document_id))
-
-
-@pytest.fixture
-def doc_api(make_api: Callable[..., Api], storage_settings: Settings) -> Callable[..., Api]:
-    """Cliente com armazenamento real, chave mestra de teste e fila falsa (em `api.queue`)."""
-
-    def build(**overrides: object) -> Api:
-        storage = {
-            name: getattr(storage_settings, name)
-            for name in ("s3_endpoint_url", "s3_public_url", "s3_access_key", "s3_secret_key", "s3_quarantine_bucket")
-        }
-        api = make_api(
-            **storage, s3_documents_bucket=storage_settings.s3_documents_bucket, storage_kek=SecretStr(KEK), **overrides
-        )
-        api.queue = FakeQueue()  # type: ignore[attr-defined]
-        api.app.state.queue = api.queue  # type: ignore[attr-defined]
-        api.store = api.app.state.store  # type: ignore[attr-defined]
-        return api
-
-    return build
 
 
 def _pdf(seed: str = "") -> bytes:

@@ -10,14 +10,15 @@ import asyncio
 import hashlib
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
 import structlog
 from botocore.exceptions import BotoCoreError, ClientError
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
-from sqlalchemy.ext.asyncio import AsyncSession
 
+from health_body_api import events
 from health_body_api.config import Settings as ApiSettings
 from health_body_api.db import Database
 from health_body_api.security.keys import KeyRing, encrypt_document, user_dek
@@ -34,6 +35,12 @@ class TransientError(RuntimeError):
 
 Inspector = Callable[[bytes], Awaitable[Verdict]]
 Scanner = Callable[[bytes], Awaitable[ScanResult]]
+# Publica eventos (já gravados no banco) para o progresso em tempo real; falhar não interrompe nada.
+Publisher = Callable[[uuid.UUID, list[dict[str, Any]]], Awaitable[None]]
+
+
+async def _no_publish(_user: uuid.UUID, _messages: list[dict[str, Any]]) -> None:
+    return None
 
 
 @dataclass
@@ -44,17 +51,7 @@ class Deps:
     inspect: Inspector
     scan: Scanner
     api: ApiSettings
-
-
-async def _event(
-    s: AsyncSession, doc: uuid.UUID, user: uuid.UUID, stage: str, status: str, detail: str | None = None
-) -> None:
-    await s.execute(
-        text(
-            "INSERT INTO processing_events (document_id, user_id, stage, status, detail) VALUES (:d, :u, :st, :ss, :dt)"
-        ),
-        {"d": doc, "u": user, "st": stage, "ss": status, "dt": detail},
-    )
+    publish: Publisher = field(default=_no_publish)
 
 
 async def _reject(deps: Deps, user: uuid.UUID, doc: uuid.UUID, key: str, reason: str, detail: str | None = None) -> str:
@@ -66,8 +63,10 @@ async def _reject(deps: Deps, user: uuid.UUID, doc: uuid.UUID, key: str, reason:
             ),
             {"d": doc, "r": reason},
         )
+        published = []
         if result.rowcount:  # type: ignore[attr-defined]
-            await _event(s, doc, user, "scan", "rejected", detail or reason)
+            published.append(await events.record(s, doc, user, "scan", "rejected", detail or reason))
+    await deps.publish(user, published)
     await deps.store.delete(deps.store.quarantine, key)
     _log.info("document_rejected", document_id=str(doc), reason=reason)
     return "rejected"
@@ -103,7 +102,8 @@ async def _process(deps: Deps, user: uuid.UUID, doc: uuid.UUID) -> str:
             # Consentimento revogado depois do envio: nada é lido nem guardado; o envio fica parado como está.
             return "consent_revoked"
         await s.execute(text("UPDATE documents SET status = 'scanning', updated_at = now() WHERE id = :d"), {"d": doc})
-        await _event(s, doc, user, "scan", "started")
+        started = await events.record(s, doc, user, "scan", "started")
+    await deps.publish(user, [started])
     key: str = row.quarantine_key
     expected_sha: bytes = row.sha256
 
@@ -142,8 +142,9 @@ async def _process(deps: Deps, user: uuid.UUID, doc: uuid.UUID) -> str:
             {"d": doc, "k": stored_key, "p": verdict.pages},
         )
         updated = bool(result_row.rowcount)  # type: ignore[attr-defined]
-        if updated:
-            await _event(s, doc, user, "store", "done")
+        stored = await events.record(s, doc, user, "store", "done") if updated else None
+    if stored is not None:
+        await deps.publish(user, [stored])
     if not updated:
         # Excluído (ou já guardado por outra execução) enquanto verificávamos.
         still = await _exists(deps, user, doc)
