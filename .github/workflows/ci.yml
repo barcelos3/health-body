@@ -69,6 +69,7 @@ jobs:
       # Valores só deste job efêmero; nada disto é segredo de verdade.
       HB_REQUIRE_DB: "1"
       HB_REQUIRE_MAIL: "1"
+      HB_REQUIRE_STORAGE: "1"
       HB_REDIS_URL: redis://localhost:6379/0
       HB_SMTP_HOST: localhost
       HB_SMTP_PORT: "1025"
@@ -77,8 +78,21 @@ jobs:
       HB_APP_PASSWORD: ci-only-app
       HB_DATABASE_URL: postgresql+psycopg://hb_app:ci-only-app@localhost:5432/healthbody
       HB_MIGRATION_DATABASE_URL: postgresql+psycopg://hb_migrator:ci-only-migrator@localhost:5432/healthbody
+      HB_S3_ENDPOINT_URL: http://127.0.0.1:8333
+      HB_S3_PUBLIC_URL: http://localhost:8333
+      HB_S3_ACCESS_KEY: ci-only-access
+      HB_S3_SECRET_KEY: ci-only-secret
+      HB_WEB_BASE_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v7
+      # Serviço do job não aceita comando próprio: o SeaweedFS sobe com o mesmo script do docker compose.
+      - name: Armazenamento S3 (SeaweedFS)
+        working-directory: .
+        run: >-
+          docker run -d --name seaweedfs -p 8333:8333
+          -e HB_S3_ACCESS_KEY -e HB_S3_SECRET_KEY
+          -v "$PWD/infra/seaweedfs/entrypoint.sh:/hb/entrypoint.sh:ro"
+          --entrypoint /bin/sh chrislusf/seaweedfs:4.59 /hb/entrypoint.sh
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
@@ -100,6 +114,8 @@ jobs:
           PGPASSWORD: ci-only-postgres
           POSTGRES_DB: healthbody
       - run: uv run alembic upgrade head
+      - name: Buckets, CORS e ciclo de vida
+        run: uv run python scripts/init_storage.py
       - name: Testes com cobertura (piso de 90%, com ramos)
         run: uv run pytest --cov --cov-fail-under=90
 

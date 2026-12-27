@@ -9,7 +9,7 @@ health-body/
 ├── CONTRIBUTING.md            # fluxo de trabalho, commits, checklist de PR
 ├── SECURITY.md                # como reportar vulnerabilidade
 ├── Makefile                   # atalhos: up, down, test, lint
-├── docker-compose.yml         # PostgreSQL, Redis, MinIO, ClamAV, Mailpit (dev)
+├── docker-compose.yml         # PostgreSQL, Redis, SeaweedFS, ClamAV, Mailpit (dev)
 ├── .env.example               # variáveis de ambiente (sem segredos reais)
 ├── apps/
 │   ├── web/                   # Next.js (interface e dashboard)
@@ -45,7 +45,7 @@ health-body/
 | **Versionamento** | SemVer; `CHANGELOG.md` atualizado a cada release |
 | **Código** | Python: `ruff` + `mypy` (estrito) + `pytest`; TypeScript: `eslint` + `tsc --noEmit` + `vitest`; formatação automática |
 | **API** | OpenAPI como contrato; tipos do frontend gerados a partir dele; versão na URL (`/v1`) |
-| **Testes** | Pirâmide: unitário (regras, catálogo, score), integração (API + banco + MinIO), e2e (Playwright); cobertura mínima 80% nas regras de negócio |
+| **Testes** | Pirâmide: unitário (regras, catálogo, score), integração (API + banco + SeaweedFS), e2e (Playwright); cobertura mínima 80% nas regras de negócio |
 | **Design** | Design system e telas no Penpot; tokens exportados para `design/` e consumidos pelo `apps/web`; mudança de token entra por PR |
 | **Dados de teste** | Apenas sintéticos; nunca PDFs reais |
 | **Documentação** | Toda mudança de comportamento atualiza `README.md`, `docs/` e `CHANGELOG.md` no mesmo PR |

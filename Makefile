@@ -1,17 +1,26 @@
 -include .env
 export
 
-.PHONY: help up down logs ps config tokens tokens-check install lint typecheck test fixtures fixtures-check db-init migrate
+.PHONY: help up up-av storage-init down logs ps config tokens tokens-check install lint typecheck test fixtures fixtures-check db-init migrate
 
 help: ## Lista os comandos
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
 
-up: ## Sobe a infraestrutura local (PostgreSQL, Redis, MinIO, ClamAV, Mailpit)
+up: ## Sobe a infraestrutura local (PostgreSQL, Redis, SeaweedFS, Mailpit) e prepara os buckets
 	@test -f .env || cp .env.example .env
-	docker compose up -d
+	docker compose up -d --wait
+	$(MAKE) storage-init
+
+up-av: ## Como `up`, com o antivírus (ClamAV, cerca de 1 GB de RAM)
+	@test -f .env || cp .env.example .env
+	docker compose --profile antivirus up -d --wait
+	$(MAKE) storage-init
+
+storage-init: ## Cria os buckets, o CORS da quarentena e o ciclo de vida (pode repetir)
+	cd apps/api && uv run python scripts/init_storage.py
 
 down: ## Para a infraestrutura local
-	docker compose down
+	docker compose --profile antivirus down
 
 logs: ## Acompanha os logs
 	docker compose logs -f --tail=100
@@ -44,7 +53,7 @@ typecheck: ## Tipos (tsc e mypy estrito)
 	cd apps/api && uv run mypy
 	cd apps/worker && uv run mypy
 
-test: ## Testes dos três apps (a API precisa de `make up db-init migrate`), tokens e laudos sintéticos
+test: ## Testes dos três apps (a API precisa de `make up db-init migrate`, que também prepara o armazenamento), tokens e laudos sintéticos
 	cd apps/web && npm test
 	cd apps/api && uv run pytest
 	cd apps/worker && uv run pytest

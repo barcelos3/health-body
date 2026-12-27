@@ -1,0 +1,85 @@
+"""Prepara o armazenamento local e do CI: buckets, CORS da quarentena e ciclo de vida. Pode rodar várias vezes.
+
+- Quarentena: recebe o PUT do navegador (CORS só da origem da web, só PUT, só os cabeçalhos assinados) e apaga
+  qualquer objeto com mais de `HB_QUARANTINE_EXPIRE_DAYS` dias.
+- Documentos: sem CORS; só a API e o worker leem e gravam.
+
+Uso: `uv run python scripts/init_storage.py` (lê a configuração HB_* do ambiente).
+"""
+
+import sys
+import time
+from urllib.parse import urlsplit
+
+from botocore.exceptions import ClientError
+
+from health_body_api.config import Settings
+from health_body_api.storage import ObjectStore
+
+
+def web_origin(settings: Settings) -> str:
+    parts = urlsplit(settings.web_base_url)
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+def wait_until_writable(store: ObjectStore, timeout: float = 120) -> None:
+    """Depois de subir, o SeaweedFS responde ao /healthz antes de aceitar gravações: espera uma gravação de verdade."""
+    s3 = store._s3
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            s3.put_object(Bucket=store.documents, Key="_prontidao", Body=b"ok")
+            s3.delete_object(Bucket=store.documents, Key="_prontidao")
+            return
+        except Exception:
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(2)
+
+
+def main() -> int:
+    settings = Settings()
+    store = ObjectStore(settings)
+    s3 = store._s3
+    for bucket in (store.quarantine, store.documents):
+        try:
+            s3.create_bucket(Bucket=bucket)
+            print(f"bucket {bucket} criado")
+        except ClientError as exc:
+            if exc.response.get("Error", {}).get("Code") not in ("BucketAlreadyOwnedByYou", "BucketAlreadyExists"):
+                raise
+            print(f"bucket {bucket} já existia")
+    s3.put_bucket_cors(
+        Bucket=store.quarantine,
+        CORSConfiguration={
+            "CORSRules": [
+                {
+                    "ID": "envio-pelo-navegador",
+                    "AllowedOrigins": [web_origin(settings)],
+                    "AllowedMethods": ["PUT"],
+                    "AllowedHeaders": ["content-type", "x-amz-checksum-sha256"],
+                    "MaxAgeSeconds": 600,
+                }
+            ]
+        },
+    )
+    s3.put_bucket_lifecycle_configuration(
+        Bucket=store.quarantine,
+        LifecycleConfiguration={
+            "Rules": [
+                {
+                    "ID": "quarentena-curta",
+                    "Status": "Enabled",
+                    "Filter": {"Prefix": ""},
+                    "Expiration": {"Days": settings.quarantine_expire_days},
+                }
+            ]
+        },
+    )
+    wait_until_writable(store)
+    print(f"CORS da quarentena: {web_origin(settings)}; expiração: {settings.quarantine_expire_days} dia(s); pronto")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -25,6 +25,13 @@ _REQUIRE_MAIL = os.environ.get("HB_REQUIRE_MAIL") == "1"
 _MAILPIT_API = os.environ.get("HB_MAILPIT_API")
 _REDIS_URL = os.environ.get("HB_REDIS_URL")
 _SMTP = (os.environ.get("HB_SMTP_HOST"), os.environ.get("HB_SMTP_PORT"))
+_REQUIRE_STORAGE = os.environ.get("HB_REQUIRE_STORAGE") == "1"
+# Origem que o scripts/init_storage.py liberou no CORS da quarentena.
+_WEB_ORIGIN = os.environ.get("HB_WEB_BASE_URL", "http://localhost:3000")
+_S3 = {
+    name: os.environ.get(f"HB_S3_{name.upper()}")
+    for name in ("endpoint_url", "public_url", "access_key", "secret_key", "quarantine_bucket", "documents_bucket")
+}
 
 
 @pytest.fixture(autouse=True)
@@ -241,3 +248,22 @@ def mailpit() -> tuple[str, str, str]:
     if _REQUIRE_MAIL:
         pytest.fail("HB_REQUIRE_MAIL=1, mas HB_MAILPIT_API, HB_SMTP_HOST e HB_SMTP_PORT não estão definidas")
     pytest.skip("sem Mailpit: rode `make up` e use `make test`")
+
+
+@pytest.fixture
+def storage_settings() -> Settings:
+    """Configuração do S3 de teste (SeaweedFS do `make up`). Ignora se não houver; no CI, falha."""
+    if not (_S3["endpoint_url"] and _S3["access_key"] and _S3["secret_key"]):
+        if _REQUIRE_STORAGE:
+            pytest.fail("HB_REQUIRE_STORAGE=1, mas HB_S3_ENDPOINT_URL, HB_S3_ACCESS_KEY e HB_S3_SECRET_KEY faltam")
+        pytest.skip("sem armazenamento: rode `make up storage-init` e use `make test`")
+    return Settings(
+        _env_file=None,
+        s3_endpoint_url=_S3["endpoint_url"],
+        s3_public_url=_S3["public_url"],
+        s3_access_key=SecretStr(_S3["access_key"]),
+        s3_secret_key=SecretStr(_S3["secret_key"]),
+        s3_quarantine_bucket=_S3["quarantine_bucket"] or "hb-quarantine",
+        s3_documents_bucket=_S3["documents_bucket"] or "hb-documents",
+        web_base_url=_WEB_ORIGIN,
+    )

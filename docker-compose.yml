@@ -34,27 +34,31 @@ services:
       timeout: 3s
       retries: 10
 
-  minio:
-    image: minio/minio:latest
-    command: ["server", "/data", "--console-address", ":9001"]
+  # Armazenamento S3 local: SeaweedFS (Apache-2.0). O MinIO deixou de publicar imagens (decisão D1 da Fase 2).
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.59
+    entrypoint: ["/bin/sh", "/hb/entrypoint.sh"]
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?defina no .env}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?defina no .env}
+      HB_S3_ACCESS_KEY: ${HB_S3_ACCESS_KEY:?defina no .env}
+      HB_S3_SECRET_KEY: ${HB_S3_SECRET_KEY:?defina no .env}
     ports:
-      - "127.0.0.1:${MINIO_PORT:-9000}:9000"
-      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9101}:9001"
+      - "127.0.0.1:${S3_PORT:-8333}:8333"
     volumes:
-      - miniodata:/data
+      - seaweeddata:/data
+      - ./infra/seaweedfs/entrypoint.sh:/hb/entrypoint.sh:ro
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/healthz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
+  # Antivírus (cerca de 1 GB de RAM): só sobe com `make up-av` ou `docker compose --profile antivirus up`.
+  # Porta 3311 no computador: a 3310 é a da web nos testes e2e.
   clamav:
-    image: clamav/clamav:stable
+    image: clamav/clamav:1.5.5
+    profiles: ["antivirus"]
     ports:
-      - "127.0.0.1:${CLAMAV_PORT:-3310}:3310"
+      - "127.0.0.1:${CLAMAV_PORT:-3311}:3310"
     volumes:
       - clamdata:/var/lib/clamav
 
@@ -66,5 +70,5 @@ services:
 
 volumes:
   pgdata:
-  miniodata:
+  seaweeddata:
   clamdata:
