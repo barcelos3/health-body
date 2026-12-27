@@ -8,12 +8,22 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "celery[redis]==5.7.0",
     "pydantic-settings==2.16.4",
+    "pypdf==7.4.2",
+    # Armazenamento, chaves e configuração compartilhados com a API (mesmo repositório).
+    "health-body-api",
 ]
+
+[tool.uv.sources]
+health-body-api = { path = "../api", editable = true }
 
 [dependency-groups]
 dev = [
+    "boto3-stubs[s3]==1.45.8",
+    "httpx2==2.18.2",
     "mypy==2.5.0",
     "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "pytest-cov==7.0.0",
     "ruff==0.17.8",
 ]
 
@@ -25,14 +35,14 @@ build-backend = "hatchling.build"
 packages = ["src/health_body_worker"]
 
 [tool.ruff]
-line-length = 110
+line-length = 120
 target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "N", "SIM", "RUF"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["health_body_worker"]
+known-first-party = ["health_body_worker", "health_body_api"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
@@ -44,9 +54,21 @@ packages = ["health_body_worker"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["celery", "celery.*"]
+module = ["celery", "celery.*", "zxcvbn"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.coverage.run]
+source = ["health_body_worker"]
+branch = true
+concurrency = ["greenlet", "thread"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
