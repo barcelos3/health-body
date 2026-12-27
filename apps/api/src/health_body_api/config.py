@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     mfa_issuer: str = "Health Body"  # nome que o app autenticador mostra
     mfa_attempts_limit: int = 5  # erros de código por usuário...
     mfa_attempts_window_seconds: int = 600  # ...nesta janela travam novas tentativas
+    # Senha atual errada ao trocar a senha (alguém com a sessão aberta tentando adivinhar): mesma regra do MFA.
+    reauth_attempts_limit: int = 5
+    reauth_attempts_window_seconds: int = 900
 
     # Redis: limites de requisição e bloqueio progressivo (a URL pode levar senha).
     redis_url: SecretStr | None = None

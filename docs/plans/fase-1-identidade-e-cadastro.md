@@ -111,7 +111,8 @@ Ordem de dependência: 0 e 1 em paralelo; 2 depende de 1; 3 a 7 dependem de 2; 8
 | 7b · Idade mínima de 18 anos (decisão do Diego em 27/12/2026) | Feito (PR #21) |
 | 8 · Web: proxy `/api`, cabeçalhos de segurança, cliente tipado, sessão em memória | Feito (PR #22). ADR 0006 aceita |
 | 8b · Nome de exibição (`display_name`) no cadastro e em `PATCH /v1/me` | Feito (PR #23) |
-| 9a · Web: cadastro, verificação de e-mail, login, MFA e recuperação de senha | Em revisão |
+| 9a · Web: cadastro, verificação de e-mail, login, MFA e recuperação de senha | Feito (PR #24) |
+| 9b-api · Troca de senha na conta, sair dos outros dispositivos, datas em `/v1/me` | Em revisão |
 | 9b · Web: perfil de saúde, privacidade (consentimentos) e segurança (MFA, sessões, auditoria) | A fazer |
 | 10 | A fazer |
 

@@ -41,6 +41,17 @@
             ],
             "title": "Detail"
           },
+          "device": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -51,7 +62,8 @@
           "action",
           "actor",
           "at",
-          "detail"
+          "detail",
+          "device"
         ],
         "title": "AuditEntry",
         "type": "object"
@@ -432,6 +444,18 @@
             "title": "Email Verified",
             "type": "boolean"
           },
+          "email_verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Verified At"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -440,6 +464,34 @@
           "mfa_enabled": {
             "title": "Mfa Enabled",
             "type": "boolean"
+          },
+          "mfa_enabled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mfa Enabled At"
+          },
+          "mfa_recovery_codes_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mfa Recovery Codes Left"
+          },
+          "password_changed_at": {
+            "format": "date-time",
+            "title": "Password Changed At",
+            "type": "string"
           }
         },
         "required": [
@@ -447,7 +499,11 @@
           "email",
           "display_name",
           "email_verified",
-          "mfa_enabled"
+          "email_verified_at",
+          "mfa_enabled",
+          "mfa_enabled_at",
+          "mfa_recovery_codes_left",
+          "password_changed_at"
         ],
         "title": "MeOut",
         "type": "object"
@@ -592,6 +648,47 @@
           "mfa_token"
         ],
         "title": "MfaVerifyIn",
+        "type": "object"
+      },
+      "PasswordChangeIn": {
+        "additionalProperties": false,
+        "properties": {
+          "current_password": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Current Password",
+            "type": "string"
+          },
+          "new_password": {
+            "maxLength": 1024,
+            "title": "New Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "title": "PasswordChangeIn",
+        "type": "object"
+      },
+      "PasswordChanged": {
+        "properties": {
+          "sessions_ended": {
+            "title": "Sessions Ended",
+            "type": "integer"
+          },
+          "status": {
+            "const": "password_changed",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "sessions_ended"
+        ],
+        "title": "PasswordChanged",
         "type": "object"
       },
       "PasswordResetDone": {
@@ -901,6 +998,19 @@
           "current"
         ],
         "title": "SessionOut",
+        "type": "object"
+      },
+      "SessionsEnded": {
+        "properties": {
+          "sessions_ended": {
+            "title": "Sessions Ended",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sessions_ended"
+        ],
+        "title": "SessionsEnded",
         "type": "object"
       },
       "SessionsOut": {
@@ -2007,6 +2117,66 @@
         ]
       }
     },
+    "/v1/me/password": {
+      "post": {
+        "description": "Troca a senha com a sessão aberta. Pede a senha atual; as outras sessões são encerradas e esta continua.",
+        "operationId": "change_password_v1_me_password_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordChangeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordChanged"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Password",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/v1/me/profile": {
       "get": {
         "description": "Sempre disponível, inclusive com o consentimento revogado (o titular pode ver os próprios dados).",
@@ -2116,6 +2286,54 @@
       }
     },
     "/v1/me/sessions": {
+      "delete": {
+        "description": "Encerra todas as sessões menos a atual (\"Sair de todos os outros dispositivos\").",
+        "operationId": "end_other_sessions_v1_me_sessions_delete",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionsEnded"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "End Other Sessions",
+        "tags": [
+          "me"
+        ]
+      },
       "get": {
         "operationId": "list_sessions_v1_me_sessions_get",
         "parameters": [

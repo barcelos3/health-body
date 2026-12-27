@@ -95,7 +95,12 @@ class MeOut(BaseModel):
     email: str
     display_name: str | None
     email_verified: bool
+    email_verified_at: datetime | None
     mfa_enabled: bool
+    mfa_enabled_at: datetime | None
+    # Códigos de recuperação ainda não usados (só com o MFA ativo).
+    mfa_recovery_codes_left: int | None
+    password_changed_at: datetime
 
 
 class MfaFactorIn(Strict):
@@ -221,6 +226,7 @@ class AuditEntry(BaseModel):
     actor: str
     at: datetime
     detail: str | None  # só em consentimentos: "tipo@versão"
+    device: str | None  # só em logins: rótulo do aparelho da sessão
 
 
 class AuditOut(BaseModel):
@@ -230,3 +236,17 @@ class AuditOut(BaseModel):
 
 class MeUpdateIn(Strict):
     display_name: DisplayName
+
+
+class PasswordChangeIn(Strict):
+    current_password: Annotated[str, Field(min_length=1, max_length=1024)]
+    new_password: Annotated[str, Field(max_length=1024)]
+
+
+class PasswordChanged(BaseModel):
+    status: Literal["password_changed"]
+    sessions_ended: int  # outras sessões encerradas; a atual continua
+
+
+class SessionsEnded(BaseModel):
+    sessions_ended: int

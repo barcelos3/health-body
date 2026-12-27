@@ -9,15 +9,16 @@ from datetime import date, timedelta
 from typing import Annotated
 from zoneinfo import available_timezones
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.exceptions import HTTPException
 
 from health_body_api import age, audit, consent, sessions
 from health_body_api.config import Settings, get_settings
-from health_body_api.deps import Authed, get_authed, get_cipher
-from health_body_api.errors import problem
+from health_body_api.deps import Authed, get_authed, get_cipher, get_limiter, get_mailer, get_passwords
+from health_body_api.errors import problem, rate_limited
+from health_body_api.mail import Mailer, password_changed_email, send_safely
 from health_body_api.schemas import (
     AuditEntry,
     AuditOut,
@@ -27,13 +28,18 @@ from health_body_api.schemas import (
     ConsentState,
     MeOut,
     MeUpdateIn,
+    PasswordChanged,
+    PasswordChangeIn,
     ProfileIn,
     ProfileOut,
     SessionOut,
+    SessionsEnded,
     SessionsOut,
 )
 from health_body_api.security.crypto import ColumnCipher, CryptoError
 from health_body_api.security.net import ip_hash
+from health_body_api.security.passwords import PasswordService, normalize_password
+from health_body_api.security.ratelimit import RateLimiter
 
 
 def _no_store(response: Response) -> None:
@@ -45,22 +51,35 @@ router = APIRouter(prefix="/v1/me", tags=["me"], dependencies=[Depends(_no_store
 AuthedDep = Annotated[Authed, Depends(get_authed)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 CipherDep = Annotated[ColumnCipher, Depends(get_cipher)]
+PasswordsDep = Annotated[PasswordService, Depends(get_passwords)]
+LimiterDep = Annotated[RateLimiter, Depends(get_limiter)]
+MailerDep = Annotated[Mailer, Depends(get_mailer)]
 
 _TIMEZONES = frozenset(available_timezones())
 
 
 async def _me(s: AsyncSession) -> MeOut:
     row = (
-        await s.execute(text("SELECT id, email, display_name, email_verified_at, mfa_enabled_at FROM users"))
-    ).first()  # a RLS deixa só a linha do próprio usuário
+        await s.execute(
+            text(
+                "SELECT u.id, u.email, u.display_name, u.email_verified_at, u.mfa_enabled_at, u.password_changed_at, "
+                "(SELECT count(*) FROM mfa_recovery_codes c WHERE c.used_at IS NULL) AS codes_left FROM users u"
+            )
+        )
+    ).first()  # a RLS deixa só a linha do próprio usuário (e só os códigos dele)
     if row is None:
         raise HTTPException(401, "Não autenticado", headers={"WWW-Authenticate": "Bearer"})
+    mfa = row.mfa_enabled_at is not None
     return MeOut(
         id=row.id,
         email=row.email,
         display_name=row.display_name,
         email_verified=row.email_verified_at is not None,
-        mfa_enabled=row.mfa_enabled_at is not None,
+        email_verified_at=row.email_verified_at,
+        mfa_enabled=mfa,
+        mfa_enabled_at=row.mfa_enabled_at,
+        mfa_recovery_codes_left=int(row.codes_left) if mfa else None,
+        password_changed_at=row.password_changed_at,
     )
 
 
@@ -78,6 +97,48 @@ async def update_me(body: MeUpdateIn, auth: AuthedDep, settings: SettingsDep, re
     )
     await audit.record(auth.db, action="display_name_changed", user_id=auth.user_id, ip_hash=ip_hash(request, settings))
     return await _me(auth.db)
+
+
+@router.post("/password", response_model=PasswordChanged)
+async def change_password(
+    body: PasswordChangeIn,
+    auth: AuthedDep,
+    settings: SettingsDep,
+    passwords: PasswordsDep,
+    limiter: LimiterDep,
+    mailer: MailerDep,
+    background: BackgroundTasks,
+    request: Request,
+) -> PasswordChanged | Response:
+    """Troca a senha com a sessão aberta. Pede a senha atual; as outras sessões são encerradas e esta continua."""
+    if wait := await limiter.reauth_blocked_for(auth.user_id):
+        return rate_limited(wait, code="reauth_locked")
+    row = (await auth.db.execute(text("SELECT email, password_hash FROM users"))).first()
+    if row is None:
+        raise HTTPException(401, "Não autenticado", headers={"WWW-Authenticate": "Bearer"})
+    if not await passwords.verify(row.password_hash, body.current_password):
+        await limiter.register_reauth_failure(auth.user_id)
+        return problem(400, "Senha atual incorreta.", code="invalid_current_password")
+    await limiter.clear_reauth_failures(auth.user_id)
+    new_password = normalize_password(body.new_password)
+    if violations := passwords.policy.violations(new_password, email=row.email):
+        return problem(422, "Dados inválidos", errors=[{"field": "new_password", "code": c} for c in violations])
+    new_hash = await passwords.hash(new_password)
+    await auth.db.execute(
+        text("UPDATE users SET password_hash = :h, password_changed_at = now(), updated_at = now() WHERE id = :u"),
+        {"h": new_hash, "u": auth.user_id},
+    )
+    ended = await sessions.revoke_all_sessions(auth.db, reason="password_changed", except_session=auth.session_id)
+    await audit.record(
+        auth.db,
+        action="password_changed",
+        user_id=auth.user_id,
+        resource=str(ended),
+        ip_hash=ip_hash(request, settings),
+    )
+    if await limiter.may_send_mail(row.email):
+        background.add_task(send_safely, mailer, password_changed_email(settings, row.email))
+    return PasswordChanged(status="password_changed", sessions_ended=ended)
 
 
 # --- consentimentos ---
@@ -284,6 +345,20 @@ async def list_sessions(auth: AuthedDep) -> SessionsOut:
     )
 
 
+@router.delete("/sessions", response_model=SessionsEnded)
+async def end_other_sessions(auth: AuthedDep, settings: SettingsDep, request: Request) -> SessionsEnded:
+    """Encerra todas as sessões menos a atual ("Sair de todos os outros dispositivos")."""
+    ended = await sessions.revoke_all_sessions(auth.db, reason="ended_others", except_session=auth.session_id)
+    await audit.record(
+        auth.db,
+        action="sessions_ended_others",
+        user_id=auth.user_id,
+        resource=str(ended),
+        ip_hash=ip_hash(request, settings),
+    )
+    return SessionsEnded(sessions_ended=ended)
+
+
 @router.delete("/sessions/{session_id}", status_code=204)
 async def end_session(session_id: uuid.UUID, auth: AuthedDep, settings: SettingsDep, request: Request) -> Response:
     """Encerra uma sessão (por exemplo, a de um aparelho perdido). A de outra pessoa não existe para a RLS: 404."""
@@ -313,8 +388,11 @@ async def list_audit(
     rows = (
         await auth.db.execute(
             text(
-                "SELECT id, action, actor, at, resource FROM audit_logs "
-                "WHERE CAST(:before AS bigint) IS NULL OR id < CAST(:before AS bigint) ORDER BY id DESC LIMIT :n"
+                # Nos logins, o recurso é a sessão; dela vem o rótulo do aparelho ("Chrome no Linux"). A RLS de
+                # sessions já limita o JOIN às sessões do usuário.
+                "SELECT a.id, a.action, a.actor, a.at, a.resource, s.device_label FROM audit_logs a "
+                "LEFT JOIN sessions s ON a.action IN ('login', 'login_mfa_recovery') AND s.id::text = a.resource "
+                "WHERE CAST(:before AS bigint) IS NULL OR a.id < CAST(:before AS bigint) ORDER BY a.id DESC LIMIT :n"
             ),
             {"before": before, "n": limit + 1},
         )
@@ -326,6 +404,7 @@ async def list_audit(
             actor=r.actor,
             at=r.at,
             detail=r.resource if r.action.startswith("consent_") else None,
+            device=r.device_label,
         )
         for r in rows[:limit]
     ]
