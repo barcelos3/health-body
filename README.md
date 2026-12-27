@@ -131,8 +131,10 @@ Andamento (tarefas 0.8 e 0.9):
 | Selos de status das telas trocados por instâncias do componente Status Chip; hover no protótipo desktop (menu lateral e "Enviar exames") | Pronto |
 | Telas mobile de Cadastro, MFA e Revisão assistida, ligadas ao protótipo | Pronto |
 | Tokens para o código: `design/tokens/` (CSS variables e Tailwind v4), `make tokens` e `make tokens-check` no CI | Pronto |
-| Usar os tokens no esqueleto do `apps/web` | Pendente (fase do esqueleto) |
-| Páginas Fundamentos e Componentes (variantes e estados) | Pendente |
+| Usar os tokens no `apps/web` (`src/app/globals.css`) | Pronto |
+| Fase 1, desktop e mobile: verificar e-mail (aguardando, confirmado, link inválido), esqueci a senha (pedido, "enviado" igual exista a conta ou não, nova senha com força), ativar MFA (QR, chave, 3 etapas, 10 códigos de recuperação), usar código de recuperação, erro de login e bloqueio progressivo | Pronto |
+| Fase 1, desktop e mobile: Perfil de saúde, Segurança (senha, MFA, dispositivos) e Privacidade (consentimentos com revogação em diálogo ou folha, exportar e excluir dados, atividade da conta) | Pronto |
+| Protótipos da Fase 1: fluxos Cadastro e confirmação de e-mail, Recuperar senha, Ativar verificação em duas etapas, Perfil e privacidade e Estados de erro do login | Pronto |
 
 Direção visual: cartões em grade (*bento*), números grandes, selos de status sempre com ícone e texto, fonte Plus Jakarta Sans, verde-azulado como cor da marca. Dados de exemplo fictícios.
 
