@@ -16,9 +16,10 @@ from starlette.exceptions import HTTPException
 
 from health_body_api import age, audit, consent, sessions
 from health_body_api.config import Settings, get_settings
-from health_body_api.deps import Authed, get_authed, get_cipher, get_limiter, get_mailer, get_passwords
+from health_body_api.deps import Authed, get_authed, get_cipher, get_limiter, get_mailer, get_passwords, get_tokens
 from health_body_api.errors import problem, rate_limited
 from health_body_api.mail import Mailer, password_changed_email, send_safely
+from health_body_api.routers_session import _set_refresh_cookie
 from health_body_api.schemas import (
     AuditEntry,
     AuditOut,
@@ -37,6 +38,8 @@ from health_body_api.schemas import (
     SessionsOut,
 )
 from health_body_api.security.crypto import ColumnCipher, CryptoError
+from health_body_api.security.device import device_label
+from health_body_api.security.jwt import TokenService
 from health_body_api.security.net import ip_hash
 from health_body_api.security.passwords import PasswordService, normalize_password
 from health_body_api.security.ratelimit import RateLimiter
@@ -54,6 +57,7 @@ CipherDep = Annotated[ColumnCipher, Depends(get_cipher)]
 PasswordsDep = Annotated[PasswordService, Depends(get_passwords)]
 LimiterDep = Annotated[RateLimiter, Depends(get_limiter)]
 MailerDep = Annotated[Mailer, Depends(get_mailer)]
+TokensDep = Annotated[TokenService, Depends(get_tokens)]
 
 _TIMEZONES = frozenset(available_timezones())
 
@@ -107,10 +111,16 @@ async def change_password(
     passwords: PasswordsDep,
     limiter: LimiterDep,
     mailer: MailerDep,
+    tokens: TokensDep,
     background: BackgroundTasks,
     request: Request,
+    response: Response,
 ) -> PasswordChanged | Response:
-    """Troca a senha com a sessão aberta. Pede a senha atual; as outras sessões são encerradas e esta continua."""
+    """Troca a senha com a sessão aberta. Pede a senha atual.
+
+    Todas as sessões são encerradas, inclusive a atual, e uma sessão nova é emitida para quem trocou (ASVS 7.2.4,
+    decisão D8): um token de sessão obtido antes da troca deixa de valer.
+    """
     if wait := await limiter.reauth_blocked_for(auth.user_id):
         return rate_limited(wait, code="reauth_locked")
     row = (await auth.db.execute(text("SELECT email, password_hash FROM users"))).first()
@@ -121,24 +131,29 @@ async def change_password(
         return problem(400, "Senha atual incorreta.", code="invalid_current_password")
     await limiter.clear_reauth_failures(auth.user_id)
     new_password = normalize_password(body.new_password)
-    if violations := passwords.policy.violations(new_password, email=row.email):
+    if violations := await passwords.violations(new_password, email=row.email):
         return problem(422, "Dados inválidos", errors=[{"field": "new_password", "code": c} for c in violations])
     new_hash = await passwords.hash(new_password)
     await auth.db.execute(
         text("UPDATE users SET password_hash = :h, password_changed_at = now(), updated_at = now() WHERE id = :u"),
         {"h": new_hash, "u": auth.user_id},
     )
-    ended = await sessions.revoke_all_sessions(auth.db, reason="password_changed", except_session=auth.session_id)
-    await audit.record(
-        auth.db,
-        action="password_changed",
-        user_id=auth.user_id,
-        resource=str(ended),
-        ip_hash=ip_hash(request, settings),
+    ended = await sessions.revoke_all_sessions(auth.db, reason="password_changed")
+    others = max(0, ended - 1)  # a sessão atual também foi encerrada; conta só as outras
+    ip = ip_hash(request, settings)
+    session_id, refresh, _ = await sessions.create_session(
+        auth.db, auth.user_id, settings, device=device_label(request.headers.get("user-agent")), ip_hash=ip
     )
+    await audit.record(auth.db, action="password_changed", user_id=auth.user_id, resource=str(others), ip_hash=ip)
     if await limiter.may_send_mail(row.email):
         background.add_task(send_safely, mailer, password_changed_email(settings, row.email))
-    return PasswordChanged(status="password_changed", sessions_ended=ended)
+    _set_refresh_cookie(response, settings, refresh.value)
+    return PasswordChanged(
+        status="password_changed",
+        sessions_ended=others,
+        access_token=tokens.issue_access(auth.user_id, session_id),
+        expires_in=tokens.access_ttl,
+    )
 
 
 # --- consentimentos ---

@@ -21,6 +21,7 @@ from health_body_api.routers_me import router as me_router
 from health_body_api.routers_mfa import router as mfa_router
 from health_body_api.routers_password import router as password_router
 from health_body_api.routers_session import router as session_router
+from health_body_api.security.breaches import PwnedPasswords
 from health_body_api.security.crypto import ColumnCipher, parse_key
 from health_body_api.security.jwt import TokenService
 from health_body_api.security.passwords import PasswordService, RecoveryCodeHasher
@@ -61,7 +62,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Health Body API", version=__version__, lifespan=lifespan)
     app.state.db = None
     app.state.mailer = SmtpMailer(settings)
-    app.state.passwords = PasswordService(settings)
+    app.state.passwords = PasswordService(
+        settings, breaches=PwnedPasswords(settings) if settings.pwned_passwords_url else None
+    )
     app.state.recovery_hasher = RecoveryCodeHasher(settings)
     app.state.tokens = TokenService(settings)
     app.state.limiter = None

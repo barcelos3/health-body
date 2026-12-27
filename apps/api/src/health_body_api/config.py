@@ -73,6 +73,9 @@ class Settings(BaseSettings):
     password_min_length: int = 12
     password_max_length: int = 128
     password_min_zxcvbn_score: int = 3
+    # Senhas vazadas (ASVS 6.2.12): API Pwned Passwords com k-anonymity. Vazio desliga; falha aberta se cair.
+    pwned_passwords_url: str | None = "https://api.pwnedpasswords.com"
+    pwned_passwords_timeout_seconds: float = 2.0
 
     # E-mail. Em desenvolvimento, o Mailpit do docker compose (localhost:1025, sem TLS).
     smtp_host: str = "localhost"

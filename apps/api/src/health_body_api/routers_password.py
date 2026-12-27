@@ -114,7 +114,7 @@ async def reset(
     email: str = row.email
 
     password = normalize_password(body.password)
-    if violations := passwords.policy.violations(password, email=email):
+    if violations := await passwords.violations(password, email=email):
         return problem(422, "Dados inválidos", errors=[{"field": "password", "code": c} for c in violations])
     new_hash = await passwords.hash(password)
 

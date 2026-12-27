@@ -248,7 +248,11 @@ class PasswordChangeIn(Strict):
 
 class PasswordChanged(BaseModel):
     status: Literal["password_changed"]
-    sessions_ended: int  # outras sessões encerradas; a atual continua
+    sessions_ended: int  # outras sessões encerradas
+    # Sessão nova de quem trocou a senha (a anterior foi encerrada junto com as outras); o refresh vai no cookie.
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"  # noqa: S105
+    expires_in: int
 
 
 class SessionsEnded(BaseModel):

@@ -34,7 +34,7 @@ Os testes marcados `db` rodam contra o PostgreSQL real e provam o isolamento por
 | `POST /v1/auth/verify-email` | Confirma o e-mail com o token do link (`{"token": "..."}`). `200` ou `400` com a mesma resposta para qualquer token inválido, expirado ou já usado |
 | `POST /v1/auth/resend-verification` | Novo link para conta não verificada (o anterior deixa de valer). Sempre `202`, sem revelar se a conta existe |
 
-- Senha: 12 a 128 caracteres, sem conter o início do e-mail, e nota 3 ou mais no zxcvbn. Erros devolvem só códigos (`password_too_short`, `password_too_weak`, `password_contains_email`, `password_too_long`), nunca o valor enviado.
+- Senha: 12 a 128 caracteres, sem conter o início do e-mail, e nota 3 ou mais no zxcvbn. Se a senha passa nessas regras, a API confere se ela aparece em vazamentos pela [Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords) com *k-anonymity* (só os 5 primeiros caracteres do SHA-1 saem, com preenchimento na resposta); vale no cadastro, na troca e na redefinição. Serviço fora ou lento (`HB_PWNED_PASSWORDS_TIMEOUT_SECONDS`, 2 s) não bloqueia ninguém; `HB_PWNED_PASSWORDS_URL` vazio desliga (testes e e2e). Erros devolvem só códigos (`password_too_short`, `password_too_weak`, `password_contains_email`, `password_too_long`, `password_breached`), nunca o valor enviado.
 - O link do e-mail é `<HB_WEB_BASE_URL>/verificar-email#token=<id>.<segredo>`: o fragmento não vai ao servidor nem ao `Referer`. Só o SHA-256 do segredo fica no banco; vale 24 h e uma vez.
 - O e-mail sai em segundo plano: falha no SMTP não muda a resposta. Em desenvolvimento, veja as mensagens em `http://127.0.0.1:8125` (Mailpit).
 - Limites de requisição: veja a seção seguinte.
@@ -97,7 +97,7 @@ Todas exigem `Authorization: Bearer` e respondem `Cache-Control: no-store`. A RL
 | Rota | O que faz |
 |---|---|
 | `GET /v1/me` | Dados da conta: `display_name`, datas de confirmação do e-mail, de ativação do MFA e da última troca de senha, e `mfa_recovery_codes_left` (com MFA ativo) |
-| `POST /v1/me/password` | `{"current_password", "new_password"}` troca a senha com a sessão aberta. Senha atual errada: `400 invalid_current_password`; 5 erros em 15 min dão `429 reauth_locked`. A senha nova passa pela política (`422`, campo `new_password`). Encerra as **outras** sessões, mantém esta, avisa por e-mail e audita |
+| `POST /v1/me/password` | `{"current_password", "new_password"}` troca a senha com a sessão aberta. Senha atual errada: `400 invalid_current_password`; 5 erros em 15 min dão `429 reauth_locked`. A senha nova passa pela política (`422`, campo `new_password`). Encerra **todas** as sessões, inclusive esta, e devolve uma sessão nova (`access_token`, `expires_in` e cookie `hb_refresh`; ASVS 7.2.4), com `sessions_ended` contando só as outras. Avisa por e-mail e audita |
 | `PATCH /v1/me` | `{"display_name"}` muda o nome de exibição (1 a 60 caracteres depois de juntar espaços, NFC, sem caracteres de controle ou de formatação). E-mail e senha têm fluxos próprios |
 | `GET /v1/me/consents` | Estado de cada tipo (`terms`, `health_data`, `ai_processing`): ativo, versão aceita, versão vigente, `needs_reaccept`, `revocable`; histórico completo; `health_data_retained_until` quando o consentimento de saúde está revogado |
 | `POST /v1/me/consents` | `{"type", "version"}` aceita ou reaceita. A versão precisa ser a vigente (`409 consent_version_outdated`). Reaceitar numa versão nova encerra o registro antigo; repetir o aceite não duplica. `ai_processing` exige `health_data` ativo (`409 consent_required`) |

@@ -77,7 +77,7 @@ async def register(
         )
 
     password = normalize_password(body.password)
-    errors = [{"field": "password", "code": c} for c in passwords.policy.violations(password, email=body.email)]
+    errors = [{"field": "password", "code": c} for c in await passwords.violations(password, email=body.email)]
     if code := age.birth_date_error(body.birth_date, age.today_in(settings.default_timezone), settings.min_age_years):
         errors.append({"field": "birth_date", "code": code})
     if errors:

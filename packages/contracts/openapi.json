@@ -682,6 +682,14 @@
       },
       "PasswordChanged": {
         "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
           "sessions_ended": {
             "title": "Sessions Ended",
             "type": "integer"
@@ -690,11 +698,19 @@
             "const": "password_changed",
             "title": "Status",
             "type": "string"
+          },
+          "token_type": {
+            "const": "bearer",
+            "default": "bearer",
+            "title": "Token Type",
+            "type": "string"
           }
         },
         "required": [
           "status",
-          "sessions_ended"
+          "sessions_ended",
+          "access_token",
+          "expires_in"
         ],
         "title": "PasswordChanged",
         "type": "object"
@@ -2127,7 +2143,7 @@
     },
     "/v1/me/password": {
       "post": {
-        "description": "Troca a senha com a sessão aberta. Pede a senha atual; as outras sessões são encerradas e esta continua.",
+        "description": "Troca a senha com a sessão aberta. Pede a senha atual.\n\nTodas as sessões são encerradas, inclusive a atual, e uma sessão nova é emitida para quem trocou (ASVS 7.2.4,\ndecisão D8): um token de sessão obtido antes da troca deixa de valer.",
         "operationId": "change_password_v1_me_password_post",
         "parameters": [
           {

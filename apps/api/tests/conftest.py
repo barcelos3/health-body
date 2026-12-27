@@ -179,6 +179,7 @@ def test_settings(app_url: str, redis_url: str) -> Settings:
         recovery_argon2_memory_kib=8192,
         recovery_argon2_time_cost=1,
         web_base_url="https://app.exemplo.test",
+        pwned_passwords_url=None,  # sem rede nos testes; tests/test_breaches.py usa um transporte falso
     )
 
 

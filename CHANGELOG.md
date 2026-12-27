@@ -4,6 +4,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Alterado
+- Decisões D1 a D8 do ASVS aceitas (27/12/2026) e registradas em `docs/security/asvs-5-autenticacao-e-sessao.md`. Senhas vazadas (6.2.12, D2): cadastro, troca e redefinição consultam a API Pwned Passwords com *k-anonymity* (só 5 caracteres do SHA-1 saem do servidor), com falha aberta e `HB_PWNED_PASSWORDS_URL` vazio para desligar; erro `password_breached` com mensagem no web. Trocar a senha (7.2.4, D8) encerra todas as sessões, inclusive a atual, e devolve uma sessão nova (`access_token`, `expires_in` e cookie), que o web passa a usar. MFA obrigatório (D1) e o processo de suporte (D6) entram na lista da Fase 8. `httpx2` 2.18.2 passa a ser dependência da API.
+
 ### Adicionado
 - Fecho da Fase 1 (PR 10b): e2e com Playwright 1.66.1 e `@axe-core/playwright` 4.14.1 (cadastro ao login com MFA e código de recuperação, recuperação de senha, bloqueio, teclado, acessibilidade WCAG 2.2 AA, celular), com job `e2e (Playwright)` no CI e `make e2e`; checklist ASVS 5.0 dos capítulos V6 e V7 em `docs/security/asvs-5-autenticacao-e-sessao.md`, com 8 decisões em aberto; lista de palavras do contexto barradas nas senhas (ASVS 6.1.2) na API e no web; cobertura medida (97% com ramos) e piso de 90% no CI. No Penpot: Segurança / Alterar senha e Segurança / Desativar verificação (desktop), campo de senha na ativação do MFA e "Sair da conta" no celular.
 

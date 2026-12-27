@@ -5,7 +5,7 @@ Fecho da Fase 1. Confere a identidade e a sessão do Health Body contra o [OWASP
 - **Nível alvo:** L2 (dados de saúde). Itens de L3 entram quando já atendidos ou baratos.
 - **Data:** 2026-12-27, sobre a `main` depois dos PRs #12 a #27 e do PR 10b.
 - **Requisitos resumidos com palavras próprias**; o texto oficial está nos links acima (licença CC BY-SA 4.0).
-- **Estados:** Atende · Parcial (atende com ressalva registrada) · Não atende · N/A (não se aplica). As decisões em aberto estão no fim.
+- **Estados:** Atende · Parcial (atende com ressalva registrada) · Não atende · N/A (não se aplica). As decisões estão no fim.
 - **Evidência:** testes da API em `apps/api/tests/`, do web em `apps/web/src/**/*.test.tsx` e e2e em `apps/web/e2e/fase-1.spec.ts`.
 
 ## V6 Autenticação
@@ -26,10 +26,10 @@ Fecho da Fase 1. Confere a identidade e a sessão do Health Body contra o [OWASP
 | 6.2.9 | 2 | Senhas de 64 caracteres ou mais | Atende | Até 128 |
 | 6.2.10 | 2 | Sem troca periódica obrigatória | Atende | Nenhuma expiração de senha |
 | 6.2.11 | 2 | A lista de 6.1.2 é usada | Atende | `test_palavras_do_contexto_baixam_a_nota_da_senha` |
-| 6.2.12 | 2 | Conferir contra senhas vazadas | Não atende | Sem consulta a base de vazamentos (decisão D2) |
+| 6.2.12 | 2 | Conferir contra senhas vazadas | Atende | Cadastro, troca e redefinição consultam a API Pwned Passwords com *k-anonymity*: só os 5 primeiros caracteres do SHA-1 saem do servidor, com preenchimento na resposta. Senha vazada dá `password_breached`; serviço fora ou lento (2 s) não bloqueia ninguém (`test_breaches.py`). Decisão D2 |
 | 6.3.1 | 1 | Controles contra força bruta implementados | Atende | 5 falhas em 15 min bloqueiam a conta (1, 5, 15 e 60 min), 30 por IP, 5 erros de código MFA em 10 min, 5 de senha atual em 15 min; Redis fora do ar dá 503 (`test_ratelimit.py`, e2e de bloqueio) |
 | 6.3.2 | 1 | Sem contas padrão (admin, root) | Atende | Não há conta pré-criada; toda conta nasce de um cadastro com e-mail confirmado |
-| 6.3.3 | 2 | MFA obrigatório | Não atende | O MFA é opcional (decisão D1) |
+| 6.3.3 | 2 | MFA obrigatório | Não atende | O MFA ainda é opcional. Decidido (D1): convite para ativar depois do login no próximo PR e obrigatório antes do lançamento público (Fase 8) |
 | 6.3.4 | 2 | Sem caminhos de autenticação não documentados | Atende | Ver 6.1.3. `mfa_token` não serve como token de acesso e vice-versa (`test_mfa_token_invalido_ou_de_outro_tipo`) |
 | 6.3.5 | 3 | Avisar tentativas suspeitas | Parcial | E-mail de bloqueio depois de 5 falhas, só ao dono. Sem aviso de login de aparelho novo |
 | 6.3.6 | 3 | E-mail não é fator de autenticação | Atende | E-mail só confirma o endereço e recupera a senha; o MFA é TOTP |
@@ -57,13 +57,13 @@ Fecho da Fase 1. Confere a identidade e a sessão do Health Body contra o [OWASP
 
 | # | Nível | Resumo do requisito | Estado | Como atendemos / evidência |
 |---|---|---|---|---|
-| 7.1.1 | 2 | Documentar tempo ocioso e duração máxima da sessão, justificando desvios da NIST | Parcial | Acesso de 10 min, refresh rotativo com ociosidade de 14 dias e teto absoluto de 30 dias (`apps/api/README.md`). É mais longo que o recomendado pela NIST para AAL2; a justificativa está na decisão D3, que ainda pede aceite |
+| 7.1.1 | 2 | Documentar tempo ocioso e duração máxima da sessão, justificando desvios da NIST | Atende | Acesso de 10 min, refresh rotativo com ociosidade de 14 dias e teto absoluto de 30 dias (`apps/api/README.md`). É mais longo que o recomendado pela NIST para AAL2; a justificativa foi aceita na decisão D3 |
 | 7.1.2 | 2 | Documentar quantas sessões simultâneas são permitidas | Atende | Sem limite; cada sessão aparece em Segurança com o aparelho e pode ser encerrada |
 | 7.1.3 | 2 | Documentar SSO | N/A | Sem SSO |
 | 7.2.1 | 1 | Token conferido no servidor | Atende | Cada requisição confere a assinatura do JWT e a sessão no banco (`get_authed`) |
 | 7.2.2 | 1 | Tokens gerados por sessão, não chaves fixas | Atende | JWT por sessão e refresh opaco por rotação |
 | 7.2.3 | 1 | Token de referência com 128 bits ou mais, de CSPRNG | Atende | Refresh com 32 bytes de `secrets`, só o SHA-256 no banco |
-| 7.2.4 | 1 | Token novo a cada autenticação | Parcial | Login e verificação do MFA criam sessão nova. Trocar a senha encerra as outras sessões, mas mantém o token da atual (decisão D8) |
+| 7.2.4 | 1 | Token novo a cada autenticação | Atende | Login e verificação do MFA criam sessão nova. Trocar a senha encerra todas as sessões, inclusive a atual, e emite uma sessão nova para quem trocou (`test_trocar_a_senha_encerra_todas_as_sessoes_e_emite_uma_nova`). Decisão D8 |
 | 7.3.1 | 2 | Tempo ocioso | Atende | 14 dias sem refresh encerram a sessão (`refresh_ttl_days`) |
 | 7.3.2 | 2 | Duração máxima | Atende | 30 dias depois do login, entrar de novo (`session_max_days`) |
 | 7.4.1 | 1 | Depois de encerrar, a sessão não vale mais | Atende | Logout, logout geral e encerrar sessão revogam no banco, com efeito imediato no token de acesso (`test_session.py`, e2e de recuperação de senha) |
@@ -78,15 +78,17 @@ Fecho da Fase 1. Confere a identidade e a sessão do Health Body contra o [OWASP
 
 Fora destes capítulos, mas ligado à sessão: cookie de refresh `HttpOnly`, `Secure`, `SameSite=Strict` e caminho restrito; CSRF por cabeçalho próprio e `Origin`; CSP com nonce e `strict-dynamic`, HSTS e demais cabeçalhos conferidos no CI (`npm run check:headers`, guarda de CSP nos testes e2e).
 
-## Decisões em aberto
+## Decisões (tomadas em 27/12/2026)
 
-| | Requisito | Situação | Recomendação |
+O Diego aceitou as oito recomendações.
+
+| | Requisito | Decisão | Onde está |
 |---|---|---|---|
-| D1 | 6.3.3 MFA obrigatório (L2) | MFA opcional | Pedir a ativação no primeiro login e torná-la obrigatória antes do lançamento público (Fase 8). Para um app de saúde é o nível certo; o atrito é uma tela |
-| D2 | 6.2.12 senhas vazadas | Sem consulta | Usar a API Pwned Passwords com *k-anonymity* (só os 5 primeiros caracteres do SHA-1 saem do servidor), com falha aberta se o serviço cair. Exige liberar saída de rede da API |
-| D3 | 7.1.1 duração da sessão | 14 dias ociosos, 30 de teto | Manter para o uso no celular, com a justificativa: token de acesso de 10 min, refresh rotativo com detecção de roubo, revogação imediata e lista de sessões. Alternativa mais rígida: 7 dias ociosos |
-| D4 | 7.5.2 reautenticar para encerrar sessões | Sem reautenticação | Manter: encerrar sessão protege a conta e, no pior caso, só obriga o dono a entrar de novo |
-| D5 | 6.1.1 bloqueio malicioso | Bloqueio por conta, até 1 h | Manter, com o destravamento pela redefinição de senha. Rever se aparecer abuso |
-| D6 | 6.4.4 perdeu celular e códigos | Sem caminho no app | Definir com o suporte um processo de verificação (por exemplo, confirmar o e-mail e dados do cadastro) antes do lançamento |
-| D7 | 6.5.5 janela do TOTP | ±1 passo | Manter (padrão dos apps autenticadores); o anti-reuso impede usar o mesmo código duas vezes |
-| D8 | 7.2.4 token novo depois de trocar a senha | Mantém o token atual | Emitir uma sessão nova na troca de senha, numa melhoria pequena da API |
+| D1 | 6.3.3 MFA obrigatório (L2) | Convidar a ativar o MFA depois do login, enquanto estiver desligado, e torná-lo obrigatório antes do lançamento público (Fase 8). Para um app de saúde é o nível certo; o atrito é uma tela | Convite: próximo PR. Obrigatoriedade: lista da Fase 8 em `docs/06-planejamento-e-etapas.md` |
+| D2 | 6.2.12 senhas vazadas | API Pwned Passwords com *k-anonymity*, falha aberta. A API precisa de saída de rede para `api.pwnedpasswords.com` (HTTPS); `HB_PWNED_PASSWORDS_URL` vazio desliga | Feito (PR #29) |
+| D3 | 7.1.1 duração da sessão | Manter 14 dias ociosos e 30 de teto: token de acesso de 10 min, refresh rotativo com detecção de roubo, revogação imediata e lista de sessões compensam | Sem mudança |
+| D4 | 7.5.2 reautenticar para encerrar sessões | Manter sem reautenticação: encerrar sessão protege a conta e, no pior caso, só obriga o dono a entrar de novo | Sem mudança |
+| D5 | 6.1.1 bloqueio malicioso | Manter o bloqueio por conta (até 1 h), destravado pela redefinição de senha. Rever se aparecer abuso | Sem mudança |
+| D6 | 6.4.4 perdeu celular e códigos | Processo de suporte com verificação (confirmar o e-mail e dados do cadastro) antes do lançamento | Lista da Fase 8 |
+| D7 | 6.5.5 janela do TOTP | Manter ±1 passo (padrão dos apps autenticadores); o anti-reuso impede usar o mesmo código duas vezes | Sem mudança |
+| D8 | 7.2.4 token novo depois de trocar a senha | Trocar a senha encerra todas as sessões e emite uma nova para quem trocou | Feito (PR #29) |
