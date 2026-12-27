@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -54,14 +55,20 @@ export function HomeGate({ recoveryLeft }: { recoveryLeft?: number }) {
       {typeof recoveryLeft === "number" && (
         <Alert tone="info">
           Você entrou com um código de recuperação. Restam {recoveryLeft} {recoveryLeft === 1 ? "código" : "códigos"}. Gere
-          códigos novos em Segurança assim que puder.
+          códigos novos em <Link href="/perfil/seguranca" className="font-semibold underline">Segurança</Link> assim que puder.
         </Alert>
       )}
       <p className="text-md text-fg-secondary">
         Sua conta está pronta. O envio de exames e o painel chegam nas próximas etapas.
       </p>
-      <div className="w-48">
-        <Button variant="secondary" onClick={exit} loading={leaving}>
+      <div className="flex gap-3">
+        <Link
+          href="/perfil"
+          className="inline-flex h-11 items-center rounded-md bg-brand px-4 text-sm font-semibold text-fg-on-brand hover:bg-brand-hover"
+        >
+          Meu perfil
+        </Link>
+        <Button variant="outline" onClick={exit} loading={leaving}>
           Sair
         </Button>
       </div>

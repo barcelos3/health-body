@@ -1,0 +1,43 @@
+import { call } from "./auth";
+import { api } from "./client";
+import type { components } from "./schema";
+
+/** Chamadas das telas da conta (Perfil, Segurança, Privacidade). Mesmo contrato de `auth.ts`: dado ou problema. */
+
+type S = components["schemas"];
+export type Profile = S["ProfileOut"];
+export type ProfileBody = S["ProfileIn"];
+export type Consents = S["ConsentsOut"];
+export type ConsentType = S["ConsentState"]["type"];
+export type SessionItem = S["SessionOut"];
+export type AuditItem = S["AuditEntry"];
+export type MfaFactor = { code: string } | { recovery_code: string };
+
+export const updateMe = (display_name: string) => call(api.PATCH("/v1/me", { body: { display_name } }));
+
+export const getProfile = () => call(api.GET("/v1/me/profile"));
+export const putProfile = (body: ProfileBody) => call(api.PUT("/v1/me/profile", { body }));
+
+export const changePassword = (current_password: string, new_password: string) =>
+  call(api.POST("/v1/me/password", { body: { current_password, new_password } }));
+
+export const getConsents = () => call(api.GET("/v1/me/consents"));
+export const grantConsent = (type: ConsentType, version: string) =>
+  call(api.POST("/v1/me/consents", { body: { type, version } }));
+export const revokeConsent = (kind: ConsentType) =>
+  call(api.DELETE("/v1/me/consents/{kind}", { params: { path: { kind } } }));
+
+export const getSessions = () => call(api.GET("/v1/me/sessions"));
+export const endSession = (id: string) =>
+  call(api.DELETE("/v1/me/sessions/{session_id}", { params: { path: { session_id: id } } }));
+export const endOtherSessions = () => call(api.DELETE("/v1/me/sessions"));
+
+export const getAudit = (before?: number, limit = 10) =>
+  call(api.GET("/v1/me/audit", { params: { query: { limit, ...(before ? { before } : {}) } } }));
+
+export const enrollMfa = () => call(api.POST("/v1/auth/mfa/enroll"));
+export const activateMfa = (code: string) => call(api.POST("/v1/auth/mfa/activate", { body: { code } }));
+export const regenerateRecoveryCodes = (code: string) =>
+  call(api.POST("/v1/auth/mfa/recovery-codes", { body: { code } }));
+export const disableMfa = (password: string, factor: MfaFactor) =>
+  call(api.DELETE("/v1/auth/mfa", { body: { password, ...factor } }));

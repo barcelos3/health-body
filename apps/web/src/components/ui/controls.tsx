@@ -8,7 +8,7 @@ import { Icon, type IconName } from "./icon";
    rótulo semibold de 14 px, foco com anel, erro com borda e texto (nunca só pela cor). */
 
 type ButtonProps = ComponentPropsWithoutRef<"button"> & {
-  variant?: "primary" | "secondary" | "link";
+  variant?: "primary" | "secondary" | "link" | "solid" | "outline" | "danger" | "danger-solid";
   loading?: boolean;
 };
 
@@ -19,6 +19,14 @@ export function Button({ variant = "primary", loading = false, className, childr
     primary: "h-13 w-full rounded-md bg-brand px-5 text-md text-fg-on-brand hover:bg-brand-hover",
     secondary: "h-13 w-full rounded-md border border-line-strong bg-surface px-5 text-md text-fg hover:bg-subtle",
     link: "min-h-touch rounded-sm px-1 text-sm text-brand underline-offset-4 hover:underline",
+    // Botões das telas da conta: pílula no celular, raio md no desktop (Penpot).
+    solid: "h-11 shrink-0 rounded-full bg-brand px-4 text-sm text-fg-on-brand hover:bg-brand-hover lg:rounded-md",
+    outline:
+      "h-11 shrink-0 rounded-full border border-line-strong bg-surface px-4 text-sm text-fg hover:bg-subtle lg:rounded-md",
+    danger:
+      "h-11 shrink-0 rounded-full border border-critical-solid bg-surface px-4 text-sm text-critical-fg hover:bg-critical-bg lg:rounded-md",
+    "danger-solid":
+      "h-11 shrink-0 rounded-md bg-critical-solid px-4 text-sm text-[var(--hb-color-white)] hover:opacity-90",
   }[variant];
   return (
     <button
@@ -49,7 +57,7 @@ export function TextField({ label, icon, error, hint, trailing, className, id: f
   const errorId = `${id}-error`;
   const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ") || undefined;
   return (
-    <div className={`flex flex-col gap-1.5 ${className ?? ""}`}>
+    <div className={`flex min-w-0 flex-col gap-1.5 ${className ?? ""}`}>
       <label htmlFor={id} className="text-sm font-semibold text-fg">
         {label}
       </label>
