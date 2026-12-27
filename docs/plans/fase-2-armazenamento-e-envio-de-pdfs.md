@@ -1,6 +1,6 @@
 # Plano · Fase 2 · Armazenamento e envio de PDFs
 
-- **Status:** aprovado em 27/12/2026 (o Diego aceitou as recomendações D1 a D7, seção 1)
+- **Status:** concluída em 27/12/2026 (aprovada no mesmo dia; o Diego aceitou as recomendações D1 a D7, seção 1)
 - **Base:** [06 · Planejamento](../06-planejamento-e-etapas.md) (tarefas 2.1 a 2.8), [02 · Arquitetura](../02-arquitetura.md), [03 · Modelo de dados](../03-modelo-de-dados.md), [05 · Segurança e privacidade](../05-seguranca-e-privacidade.md), [ADR 0003](../adr/0003-armazenamento-e-criptografia.md)
 - **Objetivo:** cada pessoa tem um espaço privado e envia vários PDFs com segurança. O arquivo vai do navegador direto ao armazenamento, passa por validação e antivírus num processo isolado e fica guardado cifrado com uma chave só dela.
 - **Duração:** 2 semanas, em 9 PRs pequenos. Cada PR passa no CI e atualiza README, docs e CHANGELOG.
@@ -112,4 +112,6 @@ Ordem: 0 e 1 em paralelo; 2 depende de 1; 3 e 4 dependem de 2; 5 depende de 4; 6
 | 4 · Worker: validação isolada (`pypdf`), ClamAV, cifra e guarda, varredura de parados e expirados; ClamAV no CI | Feito (PR #35) |
 | 5 · Ver e baixar por link de uso único, uso do espaço, cabeçalhos do PDF no proxy | Feito (PR #36) |
 | 6 · Progresso em tempo real: eventos publicados no Redis pela API e pelo worker, rota SSE com retomada, proxy sem o tempo limite curto | Feito (PR #37) |
-| 7 · Web: tela Documentos (envio múltiplo direto ao armazenamento, progresso, cancelar e tentar de novo, lista, ver, baixar, excluir, vazio, envio pausado), CSP `connect-src` | Em revisão |
+| 7 · Web: tela Documentos (envio múltiplo direto ao armazenamento, progresso, cancelar e tentar de novo, lista, ver, baixar, excluir, vazio, envio pausado), CSP `connect-src` | Feito (PR #38) |
+| 8 · e2e (20 PDFs, EICAR, ver, baixar, excluir, isolamento, axe, celular), checklist ASVS 5.0 V5, e2e no CI com worker, SeaweedFS e ClamAV | Em revisão |
+| **Fase 2** | **Concluída em 27/12/2026** com o merge do PR 8. Checklist em [`security/asvs-5-arquivos.md`](../security/asvs-5-arquivos.md), com 3 pendências para as Fases 3 e 7 |

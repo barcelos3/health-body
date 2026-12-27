@@ -67,7 +67,7 @@ F0 ─► F1 ─► F2 ─► F3 ─► F4 ─► F5 ─► F6 ─► F7 ─► 
 
 ## Fase 2 · Armazenamento e envio de PDFs (2 semanas)
 
-Plano detalhado: [`plans/fase-2-armazenamento-e-envio-de-pdfs.md`](plans/fase-2-armazenamento-e-envio-de-pdfs.md).
+Plano detalhado: [`plans/fase-2-armazenamento-e-envio-de-pdfs.md`](plans/fase-2-armazenamento-e-envio-de-pdfs.md). Concluída em 27/12/2026; checklist ASVS 5.0 V5 em [`security/asvs-5-arquivos.md`](security/asvs-5-arquivos.md).
 
 **Objetivo:** cada usuário tem um espaço privado e envia vários PDFs com segurança.
 

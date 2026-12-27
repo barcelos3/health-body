@@ -1,12 +1,14 @@
 """Prepara o armazenamento local e do CI: buckets, CORS da quarentena e ciclo de vida. Pode rodar várias vezes.
 
-- Quarentena: recebe o PUT do navegador (CORS só da origem da web, só PUT, só os cabeçalhos assinados) e apaga
+- Quarentena: recebe o PUT do navegador (CORS só da origem da web e das de `HB_STORAGE_EXTRA_ORIGINS`, separadas por
+  vírgula, como a porta dos testes e2e; só PUT; só os cabeçalhos assinados) e apaga
   qualquer objeto com mais de `HB_QUARANTINE_EXPIRE_DAYS` dias.
 - Documentos: sem CORS; só a API e o worker leem e gravam.
 
 Uso: `uv run python scripts/init_storage.py` (lê a configuração HB_* do ambiente).
 """
 
+import os
 import sys
 import time
 from urllib.parse import urlsplit
@@ -20,6 +22,15 @@ from health_body_api.storage import ObjectStore
 def web_origin(settings: Settings) -> str:
     parts = urlsplit(settings.web_base_url)
     return f"{parts.scheme}://{parts.netloc}"
+
+
+def allowed_origins(settings: Settings) -> list[str]:
+    extra = [o.strip().rstrip("/") for o in os.environ.get("HB_STORAGE_EXTRA_ORIGINS", "").split(",") if o.strip()]
+    for origin in extra:
+        parts = urlsplit(origin)
+        if parts.scheme not in ("http", "https") or not parts.netloc or parts.path:
+            raise SystemExit(f"origem inválida em HB_STORAGE_EXTRA_ORIGINS: {origin}")
+    return list(dict.fromkeys([web_origin(settings), *extra]))
 
 
 def wait_until_writable(store: ObjectStore, timeout: float = 120) -> None:
@@ -55,7 +66,7 @@ def main() -> int:
             "CORSRules": [
                 {
                     "ID": "envio-pelo-navegador",
-                    "AllowedOrigins": [web_origin(settings)],
+                    "AllowedOrigins": allowed_origins(settings),
                     "AllowedMethods": ["PUT"],
                     "AllowedHeaders": ["content-type", "x-amz-checksum-sha256"],
                     "MaxAgeSeconds": 600,
@@ -77,7 +88,8 @@ def main() -> int:
         },
     )
     wait_until_writable(store)
-    print(f"CORS da quarentena: {web_origin(settings)}; expiração: {settings.quarantine_expire_days} dia(s); pronto")
+    origins = ", ".join(allowed_origins(settings))
+    print(f"CORS da quarentena: {origins}; expiração: {settings.quarantine_expire_days} dia(s); pronto")
     return 0
 
 

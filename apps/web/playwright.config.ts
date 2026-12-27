@@ -1,8 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * e2e da Fase 1: a API de verdade (uvicorn, com PostgreSQL, Redis e Mailpit) e o build de produção do web
- * (`next start`, com a CSP estrita). Rode com `make e2e` na raiz, que carrega o `.env` e compila o web antes.
+ * e2e das Fases 1 e 2: a API de verdade (uvicorn, com PostgreSQL, Redis e Mailpit), o worker (Celery, com SeaweedFS e
+ * ClamAV) e o build de produção do web (`next start`, com a CSP estrita). Rode com `make e2e` na raiz, que carrega o
+ * `.env`, libera a porta do web no CORS do armazenamento e compila o web antes. Precisa do `make up-av`.
  * No CI o navegador é o Chromium do Playwright; localmente, `HB_E2E_CHANNEL=chrome` usa o Chrome instalado.
  */
 
@@ -55,6 +56,15 @@ export default defineConfig({
         HB_MAIL_ADDRESS_LIMIT: "50",
         HB_RATE_LIMIT_PREFIX: `hbe2e:${RUN}`,
       },
+    },
+    {
+      // Sem porta: o Playwright espera o "ready" do Celery no log.
+      name: "worker",
+      command: "uv run celery -A health_body_worker.celery_app worker -l info --concurrency 4 --without-mingle --without-gossip",
+      cwd: "../worker",
+      wait: { stderr: /celery@\S+ ready/ },
+      timeout: 90_000,
+      env: { ...(process.env as Record<string, string>) },
     },
     {
       name: "web",
