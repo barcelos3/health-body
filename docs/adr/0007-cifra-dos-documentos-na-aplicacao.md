@@ -7,7 +7,7 @@
   - O worker valida e passa no antivírus. Aprovado, cifra com **AES-256-GCM** usando a chave de dados da pessoa (DEK, 32 bytes) e o id do documento como dado associado, grava no bucket de documentos e apaga a quarentena.
   - A DEK fica em `user_keys`, **embrulhada** pela chave mestra (KEK) com o id da pessoa como dado associado e a versão da KEK. A KEK vem de `HB_STORAGE_KEK` agora e do Key Vault na Fase 7; é diferente da chave das colunas (`HB_DATA_ENCRYPTION_KEY`).
   - Trocar a KEK reembrulha as DEKs sem tocar nos arquivos (`apps/api/scripts/rotate_storage_kek.py`).
-  - Ver e baixar passam pela API, que decifra em memória e devolve com `Content-Security-Policy: sandbox`, `nosniff` e `no-store`.
+  - Ver e baixar passam pela API, que decifra em memória. A página pede um link de uso único (60 s), porque o token de acesso fica só na memória e uma aba nova não teria como mandá-lo. O PDF sai com `nosniff`, `no-store` e CSP `default-src 'none'`; sem `sandbox`, que faz o visualizador de PDF do Chrome recusar o arquivo (`ERR_BLOCKED_BY_CLIENT`).
   - Excluir a conta (Fase 6) apaga a linha de `user_keys`: todos os arquivos da pessoa ficam ilegíveis mesmo em backups (*crypto-shredding*).
 - **Alternativas:**
   - SSE-KMS com uma chave por pessoa no provedor: preso ao provedor, sem versão local e com custo ou limite por chave. Recusada.

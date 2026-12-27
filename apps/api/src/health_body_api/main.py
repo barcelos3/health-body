@@ -13,6 +13,7 @@ from health_body_api import __version__
 from health_body_api.config import Settings, get_settings
 from health_body_api.db import Database
 from health_body_api.deps import get_database
+from health_body_api.downloads import DownloadTickets
 from health_body_api.errors import install_error_handlers
 from health_body_api.logging import configure_logging, request_context
 from health_body_api.mail import SmtpMailer
@@ -55,6 +56,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redis: Redis | None = Redis.from_url(redis_url.get_secret_value()) if redis_url else None
         app.state.redis = redis
         app.state.limiter = RateLimiter(redis, settings) if redis else None
+        app.state.tickets = (
+            DownloadTickets(redis, prefix=settings.rate_limit_prefix, ttl=settings.download_link_ttl_seconds)
+            if redis
+            else None
+        )
         try:
             yield
         finally:
@@ -72,6 +78,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.recovery_hasher = RecoveryCodeHasher(settings)
     app.state.tokens = TokenService(settings)
     app.state.limiter = None
+    app.state.tickets = None
     key = settings.data_encryption_key
     app.state.cipher = ColumnCipher(parse_key(key.get_secret_value())) if key else None
     app.state.store = ObjectStore(settings) if settings.s3_endpoint_url else None

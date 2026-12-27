@@ -312,3 +312,23 @@ class DocumentCreated(BaseModel):
 class DocumentsOut(BaseModel):
     documents: list[DocumentOut]
     next_before: datetime | None  # cursor da página seguinte (mais antiga); None quando acabou
+
+
+class DocumentLinkIn(Strict):
+    disposition: Literal["inline", "attachment"] = "inline"  # ver numa aba ou baixar
+
+
+class DocumentLink(BaseModel):
+    url: str  # caminho na própria origem (passa pelo proxy do web), com o segredo de uso único
+    expires_in: int
+
+
+class StorageUsage(BaseModel):
+    documents: int
+    bytes: int
+    pending: int
+    max_documents: int
+    max_bytes: int
+    max_pending: int
+    max_upload_bytes: int
+    max_pages: int

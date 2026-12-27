@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException
 from health_body_api import sessions
 from health_body_api.config import Settings, get_settings
 from health_body_api.db import Database
+from health_body_api.downloads import DownloadTickets
 from health_body_api.mail import Mailer
 from health_body_api.queue import TaskQueue
 from health_body_api.security.crypto import ColumnCipher
@@ -81,6 +82,13 @@ def get_queue(request: Request) -> TaskQueue:
     if queue is None:
         raise HTTPException(503, "Fila de processamento não configurada")
     return queue
+
+
+def get_tickets(request: Request) -> DownloadTickets:
+    tickets: DownloadTickets | None = request.app.state.tickets
+    if tickets is None:
+        raise HTTPException(503, "Links de download não configurados")
+    return tickets
 
 
 def get_limiter(request: Request) -> RateLimiter:

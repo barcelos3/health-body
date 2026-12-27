@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 2, PR 5: ver e baixar PDFs por link de uso único (`POST /v1/documents/{id}/link`, 60 s, uma vez, preso ao documento, à pessoa e ao modo; só o hash no Redis) e `GET /v1/documents/{id}/content`, que decifra e entrega com `nosniff`, `no-store`, `Referrer-Policy: no-referrer` e CSP `default-src 'none'` (sem `sandbox`, que faz o Chrome recusar o PDF), auditando `document_viewed` ou `document_downloaded`. `GET /v1/documents/usage` com o uso e os limites. O proxy do web repassa os cabeçalhos do PDF e dá 60 s para o download. ADR 0007 ajustada. 7 testes novos na API e 1 no web.
+
+### Adicionado
 - Fase 2, PR 4: worker processa os documentos enviados (`health_body.process_document`): confere tamanho e SHA-256, valida o PDF com o `pypdf` 7.4.2 num subprocesso sem as variáveis do ambiente e com teto de memória, CPU, tempo e gravação (assinatura `%PDF-`, legível, sem senha, até 100 páginas, sem JavaScript, `Launch`, anexos nem XFA), passa no ClamAV (`clamd` por INSTREAM; fora do ar, tenta de novo e não guarda), cifra com a chave da pessoa e guarda, apagando a quarentena. Varredura periódica (`health_body.sweep_documents`) expira envios abertos esquecidos e reenfileira os parados (função `stuck_documents`, migração `0006`). O worker usa a configuração, o armazenamento e as chaves da API (dependência local). CI do worker com PostgreSQL, SeaweedFS e ClamAV reais (EICAR montado em tempo de execução) e piso de 90% de cobertura (95%). 47 testes no worker.
 
 ### Adicionado

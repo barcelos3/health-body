@@ -319,6 +319,40 @@
         "title": "DocumentCreated",
         "type": "object"
       },
+      "DocumentLink": {
+        "properties": {
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_in"
+        ],
+        "title": "DocumentLink",
+        "type": "object"
+      },
+      "DocumentLinkIn": {
+        "additionalProperties": false,
+        "properties": {
+          "disposition": {
+            "default": "inline",
+            "enum": [
+              "inline",
+              "attachment"
+            ],
+            "title": "Disposition",
+            "type": "string"
+          }
+        },
+        "title": "DocumentLinkIn",
+        "type": "object"
+      },
       "DocumentOut": {
         "properties": {
           "created_at": {
@@ -1216,6 +1250,54 @@
           "sessions"
         ],
         "title": "SessionsOut",
+        "type": "object"
+      },
+      "StorageUsage": {
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "documents": {
+            "title": "Documents",
+            "type": "integer"
+          },
+          "max_bytes": {
+            "title": "Max Bytes",
+            "type": "integer"
+          },
+          "max_documents": {
+            "title": "Max Documents",
+            "type": "integer"
+          },
+          "max_pages": {
+            "title": "Max Pages",
+            "type": "integer"
+          },
+          "max_pending": {
+            "title": "Max Pending",
+            "type": "integer"
+          },
+          "max_upload_bytes": {
+            "title": "Max Upload Bytes",
+            "type": "integer"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "documents",
+          "bytes",
+          "pending",
+          "max_documents",
+          "max_bytes",
+          "max_pending",
+          "max_upload_bytes",
+          "max_pages"
+        ],
+        "title": "StorageUsage",
         "type": "object"
       },
       "TokenOut": {
@@ -2124,6 +2206,56 @@
         ]
       }
     },
+    "/v1/documents/usage": {
+      "get": {
+        "description": "Quanto do espaço está em uso e os limites, para a tela mostrar \"12 de 500 documentos · 48 MB de 2 GB\".",
+        "operationId": "storage_usage_v1_documents_usage_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageUsage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Storage Usage",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/v1/documents/{document_id}": {
       "delete": {
         "description": "Cancela um envio ou exclui um documento: apaga os objetos (quarentena e guardado), a linha e os eventos.",
@@ -2289,6 +2421,129 @@
           }
         },
         "summary": "Complete Upload",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/v1/documents/{document_id}/content": {
+      "get": {
+        "description": "Devolve o PDF decifrado. Não usa o token de acesso: vale o link de uso único de `POST .../link`.",
+        "operationId": "document_content_v1_documents__document_id__content_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "t",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "T",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Document Content",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/v1/documents/{document_id}/link": {
+      "post": {
+        "description": "Link de uso único (60 s) para abrir o PDF numa aba ou baixar. Só para documentos já guardados.",
+        "operationId": "document_link_v1_documents__document_id__link_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentLinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentLink"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Document Link",
         "tags": [
           "documents"
         ]

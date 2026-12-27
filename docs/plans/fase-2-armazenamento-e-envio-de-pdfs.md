@@ -35,7 +35,7 @@ Nenhum nome de arquivo vai para a chave do objeto nem para os logs; o nome fica 
 - A API e o worker decifram a DEK só na memória, por requisição.
 
 ### 2.3 Ver e baixar
-`GET /v1/documents/{id}/content` devolve o PDF decifrado em fluxo, com `Content-Disposition` (`inline` para ver, `attachment` para baixar), `Content-Type: application/pdf`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store` e `Content-Security-Policy: sandbox`. O navegador abre o PDF no visualizador próprio, numa aba nova. O proxy do Next ganha uma exceção só para esse caminho: resposta em fluxo, sem o limite de 1 MiB.
+A página pede `POST /v1/documents/{id}/link` (autenticado) e abre numa aba nova a URL devolvida, que vale 60 s e uma vez só: o token de acesso fica só na memória, e uma aba nova não teria como mandá-lo. `GET /v1/documents/{id}/content?t=...` devolve o PDF decifrado com `Content-Disposition` (`inline` para ver, `attachment` para baixar), `Content-Type: application/pdf`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store` e CSP `default-src 'none'`. A ideia inicial de CSP `sandbox` caiu: o Chrome recusa o PDF com ela (`ERR_BLOCKED_BY_CLIENT`). O proxy do Next repassa os cabeçalhos do PDF e dá 60 s para esse caminho.
 
 ### 2.4 Progresso em tempo real (tarefa 2.6)
 - `processing_events` (`document_id`, `stage`, `status`, `detail`, `at`), com RLS.
@@ -43,7 +43,7 @@ Nenhum nome de arquivo vai para a chave do objeto nem para os logs; o nome fica 
 - O `EventSource` do navegador não envia `Authorization`, então a tela lê o fluxo com `fetch` (que envia o token da memória). O proxy do Next ganha uma exceção para esse caminho: fluxo sem o tempo limite de 15 s. Sem fluxo (rede ruim), a tela consulta `GET /v1/documents` a cada 5 s.
 
 ### 2.5 API (prefixo `/v1`, todas com `Authorization: Bearer` e `no-store`)
-`POST /documents` · `POST /documents/{id}/complete` · `DELETE /documents/{id}` (cancela um envio ou exclui) · `GET /documents` (paginado por cursor, filtro por estado) · `GET /documents/{id}` · `GET /documents/{id}/content` · `GET /documents/events` · `GET /me/storage` (uso e limites).
+`POST /documents` · `POST /documents/{id}/complete` · `DELETE /documents/{id}` (cancela um envio ou exclui) · `GET /documents` (paginado por cursor) · `GET /documents/{id}` · `POST /documents/{id}/link` · `GET /documents/{id}/content` · `GET /documents/events` · `GET /documents/usage` (uso e limites).
 
 Excluir apaga o objeto final e o da quarentena, as linhas do documento e os eventos, e grava `document_deleted` na auditoria (sem o nome do arquivo).
 
@@ -73,7 +73,7 @@ Já existe "Documentos" (desktop e mobile) com área de envio, "Como funciona" e
 | 2 | Banco: `documents`, `processing_events`, `user_keys`, papel `hb_worker`, RLS; chaves por pessoa (DEK embrulhada, rotação da KEK); ADR 0007 | 2.1 | teste de isolamento e de rotação verdes |
 | 3 | API: `POST /documents`, `complete`, limites, duplicidade, consentimento, cancelar | 2.2, 2.4, 2.8 | URL pré-assinada expira; B não usa a URL nem o id de A |
 | 4 | Worker: download da quarentena, validação no subprocesso isolado, ClamAV, cifra e grava, expiração dos pendentes | 2.5 | EICAR recusado; PDF falso, cifrado e com JavaScript recusados |
-| 5 | API: ver e baixar decifrando, `GET /me/storage` (lista, detalhe e exclusão entraram no PR 3) | 2.7 | B recebe 404 no conteúdo de A; o PDF baixado é igual ao enviado |
+| 5 | API: ver e baixar decifrando (link de uso único), `GET /documents/usage` (lista, detalhe e exclusão entraram no PR 3) | 2.7 | B recebe 404 no conteúdo de A; o PDF baixado é igual ao enviado |
 | 6 | Eventos de processamento e SSE (Redis *pub/sub*), exceções de fluxo no proxy do Next | 2.6 | evento chega ao navegador em menos de 1 s |
 | 7 | Web: tela Documentos com envio múltiplo, progresso, cancelar, tentar de novo, lista, ver, baixar, excluir; CSP `connect-src` | 2.3, 2.7 | telas iguais ao Penpot |
 | 8 | e2e (20 PDFs sintéticos ao mesmo tempo, EICAR, exclusão, isolamento), checklist ASVS 5.0 do capítulo V5 (arquivos), documentação e fecho | fecho | definição de pronto |
@@ -109,4 +109,5 @@ Ordem: 0 e 1 em paralelo; 2 depende de 1; 3 e 4 dependem de 2; 5 depende de 4; 6
 | 1 · Infra: SeaweedFS, buckets, CORS, ciclo de vida, ClamAV no perfil `antivirus`, `ObjectStore` com teste real | Feito (PR #32). ClamAV entra no CI no PR 4 |
 | 2 · Banco, papel `hb_worker`, RLS, chaves por pessoa, rotação da KEK, ADR 0007 | Feito (PR #33) |
 | 3 · API: registro do envio, URL pré-assinada, conclusão e fila, limites, duplicidade, consentimento; também lista, detalhe e exclusão (adiantados do PR 5) | Feito (PR #34) |
-| 4 · Worker: validação isolada (`pypdf`), ClamAV, cifra e guarda, varredura de parados e expirados; ClamAV no CI | Em revisão |
+| 4 · Worker: validação isolada (`pypdf`), ClamAV, cifra e guarda, varredura de parados e expirados; ClamAV no CI | Feito (PR #35) |
+| 5 · Ver e baixar por link de uso único, uso do espaço, cabeçalhos do PDF no proxy | Em revisão |

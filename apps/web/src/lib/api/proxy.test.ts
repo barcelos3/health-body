@@ -141,4 +141,36 @@ describe("limites e falhas", () => {
     const r = await proxyToApi(new Request(`http://web/api/v1/me?x=${"a".repeat(3000)}`), ["v1", "me"], { apiUrl: API, fetch: fn });
     expect(r.status).toBe(404);
   });
+
+  it("PDF de ver e baixar passa com o nome, as defesas e mais tempo", async () => {
+    const id = "6f0c2b1e-4f7d-4a9b-9a53-0d6f5c1e2a3b";
+    let signal: AbortSignal | undefined;
+    const fn = vi.fn(async (_url: URL | RequestInfo, init?: RequestInit) => {
+      signal = init?.signal ?? undefined;
+      return new Response("%PDF-1.7", {
+        headers: {
+          "content-type": "application/pdf",
+          "content-disposition": "inline; filename=\"laudo.pdf\"",
+          "content-length": "8",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "no-referrer",
+          "cross-origin-resource-policy": "same-origin",
+          "x-interno": "nao-passa",
+        },
+      });
+    });
+    const r = await proxyToApi(
+      new Request(`http://web/api/v1/documents/${id}/content?t=segredo`),
+      ["v1", "documents", id, "content"],
+      { apiUrl: API, fetch: fn as unknown as typeof fetch },
+    );
+    expect(await r.text()).toBe("%PDF-1.7");
+    expect(r.headers.get("content-disposition")).toBe('inline; filename="laudo.pdf"');
+    expect(r.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(r.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(r.headers.get("x-interno")).toBeNull();
+    expect(String(fn.mock.calls[0][0])).toContain("?t=segredo");
+    expect(signal).toBeDefined();
+  });
 });
+
