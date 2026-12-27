@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Plano da Fase 2 (armazenamento e envio de PDFs): `docs/plans/fase-2-armazenamento-e-envio-de-pdfs.md`, com 7 decisões propostas (servidor S3 local no lugar do MinIO, que deixou de ter imagem publicada; cifra por pessoa na aplicação depois do antivírus; limites; consentimento de IA na Fase 3; envio único com nova tentativa; arquivo repetido; isolamento da validação), desenho técnico, 9 PRs e critérios de pronto.
+
+### Adicionado
 - Convite para ativar o MFA (ASVS 6.3.3, decisão D1): cada login sem MFA passa por `/proteja-sua-conta` ("Ativar agora" leva à ativação, que volta ao início ao concluir; "Agora não" segue). Telas MFA convite desktop e mobile no Penpot. 3 testes de componente e e2e ajustados (inclui axe e celular na tela nova).
 
 ### Alterado

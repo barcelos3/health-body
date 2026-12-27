@@ -9,13 +9,13 @@ Você se cadastra, envia vários PDFs de resultados e recebe um painel com os va
 
 ## Status do projeto
 
-**Fase atual: 1 · Identidade e cadastro concluída** (27/12/2026). Próxima: **Fase 2 · Armazenamento e envio de PDFs**. ADRs 0001 a 0006 aceitas; a `main` só recebe mudanças por PR com o CI verde.
+**Fase atual: 2 · Armazenamento e envio de PDFs, em planejamento** ([plano](docs/plans/fase-2-armazenamento-e-envio-de-pdfs.md), aguardando as decisões D1 a D7). Fase 1 concluída em 27/12/2026. ADRs 0001 a 0006 aceitas; a `main` só recebe mudanças por PR com o CI verde.
 
 | Fase | Entrega | Situação |
 |---|---|---|
 | 0 | Fundação: repositório, ambiente local, CI, documentação, **design system no Penpot** | Concluída em 24/12/2026 (pendência menor: laudo escaneado para o OCR, movida para a Fase 3) |
 | 1 | Cadastro, login com MFA, consentimentos, perfil | Concluída em 27/12/2026: API, telas web iguais ao Penpot, e2e com Playwright e [checklist ASVS 5.0](docs/security/asvs-5-autenticacao-e-sessao.md) com as decisões D1 a D8 aceitas em 27/12/2026 ([plano](docs/plans/fase-1-identidade-e-cadastro.md)) |
-| 2 | Espaço privado por usuário e envio de vários PDFs | Planejada |
+| 2 | Espaço privado por usuário e envio de vários PDFs | Em planejamento: [plano](docs/plans/fase-2-armazenamento-e-envio-de-pdfs.md) com 7 decisões propostas. Atenção: a imagem do MinIO deixou de existir e o `make up` falha nesse serviço até o PR 1 |
 | 3 | Extração dos resultados (texto/OCR + IA) e revisão assistida | Planejada |
 | 4 | Status, tendência por data, pontuação e insights | Planejada |
 | 5 | Dashboard de acompanhamento | Planejada |

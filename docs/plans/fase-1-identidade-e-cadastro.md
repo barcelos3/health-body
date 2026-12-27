@@ -115,8 +115,10 @@ Ordem de dependência: 0 e 1 em paralelo; 2 depende de 1; 3 a 7 dependem de 2; 8
 | 9b-api · Troca de senha na conta, sair dos outros dispositivos, datas em `/v1/me` | Feito (PR #25) |
 | 9b · Web: perfil de saúde, privacidade e segurança | Feito (PR #26). Formulários de Alterar senha e Desativar MFA desenhados no Penpot no 10b |
 | 10a · Lacunas do ASVS 5.0 (V6 e V7) que dependem só de código | Feito (PR #27) |
-| 10b · e2e (Playwright), checklist ASVS, desenho no Penpot e fecho da fase | Em revisão |
-| **Fase 1** | **Concluída em 27/12/2026** com o merge do 10b. Decisões D1 a D8 do checklist ASVS em aberto |
+| 10b · e2e (Playwright), checklist ASVS, desenho no Penpot e fecho da fase | Feito (PR #28) |
+| Decisões do ASVS: senhas vazadas (D2) e sessão nova ao trocar a senha (D8) | Feito (PR #29) |
+| Convite para ativar o MFA depois do login (D1) | Feito (PR #30) |
+| **Fase 1** | **Concluída em 27/12/2026** com o merge do 10b. Decisões D1 a D8 do checklist ASVS aceitas no mesmo dia; MFA obrigatório e o processo de suporte (D6) ficam para a Fase 8 |
 
 ## 8. Fora do escopo
 
