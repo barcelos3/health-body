@@ -23,7 +23,7 @@ from health_body_api.routers_password import router as password_router
 from health_body_api.routers_session import router as session_router
 from health_body_api.security.crypto import ColumnCipher, parse_key
 from health_body_api.security.jwt import TokenService
-from health_body_api.security.passwords import PasswordService
+from health_body_api.security.passwords import PasswordService, RecoveryCodeHasher
 from health_body_api.security.ratelimit import RateLimiter
 
 
@@ -62,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.db = None
     app.state.mailer = SmtpMailer(settings)
     app.state.passwords = PasswordService(settings)
+    app.state.recovery_hasher = RecoveryCodeHasher(settings)
     app.state.tokens = TokenService(settings)
     app.state.limiter = None
     key = settings.data_encryption_key

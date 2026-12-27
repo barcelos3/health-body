@@ -132,7 +132,7 @@ export interface paths {
         put?: never;
         /**
          * Activate
-         * @description Confirma com um código do app, liga o MFA e devolve os códigos de recuperação (única vez).
+         * @description Confirma com a senha e um código do app, liga o MFA e devolve os códigos de recuperação (única vez).
          */
         post: operations["activate_v1_auth_mfa_activate_post"];
         delete?: never;
@@ -172,7 +172,7 @@ export interface paths {
         put?: never;
         /**
          * Regenerate Recovery Codes
-         * @description Gera 10 códigos novos (os antigos deixam de valer). Exige um código atual do app.
+         * @description Gera 10 códigos novos (os antigos deixam de valer). Exige a senha e um código atual do app.
          */
         post: operations["regenerate_recovery_codes_v1_auth_mfa_recovery_codes_post"];
         delete?: never;
@@ -644,15 +644,20 @@ export interface components {
             /** Display Name */
             display_name: string;
         };
-        /** MfaCodeIn */
-        MfaCodeIn: {
-            /** Code */
-            code: string;
-        };
         /** MfaCodesOut */
         MfaCodesOut: {
             /** Recovery Codes */
             recovery_codes: string[];
+        };
+        /**
+         * MfaConfirmIn
+         * @description Mudança na configuração do MFA: senha atual (reautenticação) e um código do app.
+         */
+        MfaConfirmIn: {
+            /** Code */
+            code: string;
+            /** Password */
+            password: string;
         };
         /** MfaDisableIn */
         MfaDisableIn: {
@@ -1039,7 +1044,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MfaCodeIn"];
+                "application/json": components["schemas"]["MfaConfirmIn"];
             };
         };
         responses: {
@@ -1105,7 +1110,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MfaCodeIn"];
+                "application/json": components["schemas"]["MfaConfirmIn"];
             };
         };
         responses: {

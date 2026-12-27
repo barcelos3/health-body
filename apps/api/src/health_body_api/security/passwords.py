@@ -83,3 +83,33 @@ class PasswordService:
         if self._dummy is None:
             self._dummy = await self.hash("senha-descartavel-so-para-igualar-o-tempo")
         await self.verify(self._dummy, password)
+
+
+class RecoveryCodeHasher:
+    """argon2id com sal para os códigos de recuperação (ASVS 6.5.2: segredo com menos de 112 bits).
+
+    Custo menor que o da senha (mínimo recomendado pela OWASP: 19 MiB, 2 passadas): o código é aleatório, então o
+    custo só precisa tornar inviável testar os ~2^58 valores possíveis fora do servidor.
+    """
+
+    def __init__(self, settings: Settings) -> None:
+        self._hasher = PasswordHasher(
+            time_cost=settings.recovery_argon2_time_cost,
+            memory_cost=settings.recovery_argon2_memory_kib,
+            parallelism=1,
+        )
+        self._slots = asyncio.Semaphore(settings.argon2_max_concurrency)
+
+    async def hash(self, code: str) -> bytes:
+        async with self._slots:
+            return (await asyncio.to_thread(self._hasher.hash, code)).encode()
+
+    async def verify(self, stored: bytes, code: str) -> bool:
+        async with self._slots:
+            return await asyncio.to_thread(self._verify, stored, code)
+
+    def _verify(self, stored: bytes, code: str) -> bool:
+        try:
+            return self._hasher.verify(stored.decode(), code)
+        except (VerificationError, InvalidHashError, UnicodeError):
+            return False

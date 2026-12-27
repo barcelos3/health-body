@@ -66,7 +66,10 @@ class Settings(BaseSettings):
     argon2_memory_kib: int = 65536
     argon2_time_cost: int = 3
     argon2_parallelism: int = 1
-    argon2_max_concurrency: int = 4  # hashes simultâneos: limita memória e CPU sob carga
+    argon2_max_concurrency: int = 4
+    # Códigos de recuperação (aleatórios): argon2id mais leve, o mínimo recomendado pela OWASP.
+    recovery_argon2_memory_kib: int = 19456
+    recovery_argon2_time_cost: int = 2  # hashes simultâneos: limita memória e CPU sob carga
     password_min_length: int = 12
     password_max_length: int = 128
     password_min_zxcvbn_score: int = 3

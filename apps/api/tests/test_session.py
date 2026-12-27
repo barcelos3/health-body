@@ -239,3 +239,11 @@ async def test_token_com_sessao_de_outro_usuario_nao_abre_nada(api: Api) -> None
 
 async def test_cabecalhos_anti_csrf_padrao_do_cliente_de_teste_estao_presentes(api: Api) -> None:
     assert api.http.headers["x-requested-with"] == CSRF["X-Requested-With"]
+
+
+async def test_conta_bloqueada_perde_as_sessoes_abertas_na_hora(api: Api) -> None:
+    email, token, _ = await login(api)
+    assert await me_status(api, token) == 200
+    uid = await api.user_id(email)
+    await api.admin_exec("UPDATE users SET status = 'blocked' WHERE id = :u", uid, u=uid)
+    assert await me_status(api, token) == 401

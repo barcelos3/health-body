@@ -86,7 +86,9 @@ async def activate_user(api: Api) -> Mfa:
     assert r.status_code == 200, r.text
     secret = r.json()["secret"]
     step = now_step()
-    a = await api.http.post(ACTIVATE, json={"code": code_at(secret, step)}, headers=api.bearer(token))
+    a = await api.http.post(
+        ACTIVATE, json={"code": code_at(secret, step), "password": PASSWORD}, headers=api.bearer(token)
+    )
     assert a.status_code == 200, a.text
     return Mfa(api, email, token, secret, a.json()["recovery_codes"], step)
 
@@ -103,7 +105,9 @@ async def test_ativacao_devolve_segredo_uri_e_dez_codigos_de_recuperacao(api: Ap
     assert r.headers["cache-control"] == "no-store"
     # Ainda não está ativo: o login continua direto.
     assert (await api.login(email)).json()["status"] == "authenticated"
-    a = await api.http.post(ACTIVATE, json={"code": code_at(body["secret"], now_step())}, headers=api.bearer(token))
+    a = await api.http.post(
+        ACTIVATE, json={"code": code_at(body["secret"], now_step()), "password": PASSWORD}, headers=api.bearer(token)
+    )
     assert a.status_code == 200
     codes = a.json()["recovery_codes"]
     assert len(codes) == 10 and len(set(codes)) == 10
@@ -130,19 +134,19 @@ async def test_segredo_e_codigos_nao_ficam_em_claro_no_banco(api: Api) -> None:
 
 async def test_rotas_exigem_autenticacao(api: Api) -> None:
     assert (await api.http.post(ENROLL)).status_code == 401
-    assert (await api.post(ACTIVATE, code="123456")).status_code == 401
-    assert (await api.post(CODES, code="123456")).status_code == 401
+    assert (await api.post(ACTIVATE, code="123456", password="x")).status_code == 401
+    assert (await api.post(CODES, code="123456", password="x")).status_code == 401
     assert (await api.http.request("DELETE", "/v1/auth/mfa", json={"password": "x", "code": "1"})).status_code == 401
 
 
 async def test_ativar_sem_iniciar_e_codigo_errado(api: Api) -> None:
     email = await api.make_user()
     token = await api.login_ok(email)
-    r = await api.http.post(ACTIVATE, json={"code": "123456"}, headers=api.bearer(token))
+    r = await api.http.post(ACTIVATE, json={"code": "123456", "password": PASSWORD}, headers=api.bearer(token))
     assert (r.status_code, r.json()["code"]) == (409, "mfa_not_enrolled")
     secret = (await enroll(api, token)).json()["secret"]
     bad = code_at(secret, now_step() + 5)
-    r = await api.http.post(ACTIVATE, json={"code": bad}, headers=api.bearer(token))
+    r = await api.http.post(ACTIVATE, json={"code": bad, "password": PASSWORD}, headers=api.bearer(token))
     assert (r.status_code, r.json()["code"]) == (400, "invalid_code")
     assert (await api.login(email)).json()["status"] == "authenticated"
 
@@ -243,7 +247,7 @@ async def test_erros_de_codigo_travam_o_usuario_e_o_acerto_zera(make_api) -> Non
     assert locked.status_code == 429 and locked.json()["code"] == "mfa_locked"
     assert int(locked.headers["retry-after"]) > 0
     # O limite vale também para os outros usos de código.
-    d = await api.http.post(CODES, json={"code": u.next_code()}, headers=api.bearer(u.token))
+    d = await api.http.post(CODES, json={"code": u.next_code(), "password": PASSWORD}, headers=api.bearer(u.token))
     assert d.status_code == 429
 
 
@@ -256,9 +260,9 @@ async def test_o_travamento_de_um_usuario_nao_afeta_outro(api: Api) -> None:
 
 async def test_novos_codigos_de_recuperacao_invalidam_os_antigos(api: Api) -> None:
     u = await activate_user(api)
-    bad = await api.http.post(CODES, json={"code": "000000"}, headers=api.bearer(u.token))
+    bad = await api.http.post(CODES, json={"code": "000000", "password": PASSWORD}, headers=api.bearer(u.token))
     assert bad.status_code == 400
-    r = await api.http.post(CODES, json={"code": u.next_code()}, headers=api.bearer(u.token))
+    r = await api.http.post(CODES, json={"code": u.next_code(), "password": PASSWORD}, headers=api.bearer(u.token))
     assert r.status_code == 200
     fresh = r.json()["recovery_codes"]
     assert len(fresh) == 10 and not set(fresh) & set(u.recovery)
@@ -377,4 +381,67 @@ def test_totp_janela_e_codigos_de_recuperacao() -> None:
     assert totp.normalize_recovery_code(code) == code.replace("-", "")
     assert totp.normalize_recovery_code("0000-0000-0000") is None  # 0 não existe no alfabeto
     assert totp.normalize_recovery_code("abc") is None
-    assert totp.hash_recovery_code("a") != totp.hash_recovery_code("b")
+
+
+async def test_codigos_de_recuperacao_usam_argon2id_com_sal(api: Api) -> None:
+    u = await activate_user(api)
+    uid = await api.user_id(u.email)
+    rows = await api.admin_exec("SELECT code_hash FROM mfa_recovery_codes WHERE user_id = :u", uid, u=uid)
+    hashes = [bytes(r.code_hash) for r in rows]  # type: ignore[attr-defined]
+    assert all(h.startswith(b"$argon2id$") for h in hashes)
+    assert len(set(hashes)) == 10
+
+
+async def test_codigo_de_recuperacao_simultaneo_so_um_vence(api: Api) -> None:
+    import asyncio
+
+    u = await activate_user(api)
+    challenges = [await u.start_login() for _ in range(4)]
+    results = await asyncio.gather(*[u.verify(c, recovery_code=u.recovery[0]) for c in challenges])
+    assert sorted(r.status_code for r in results).count(200) == 1
+
+
+async def test_ativar_e_gerar_codigos_exigem_a_senha(api: Api) -> None:
+    email = await api.make_user()
+    token = await api.login_ok(email)
+    secret = (await enroll(api, token)).json()["secret"]
+    wrong = await api.http.post(
+        ACTIVATE, json={"code": code_at(secret, now_step()), "password": "errada-errada"}, headers=api.bearer(token)
+    )
+    assert (wrong.status_code, wrong.json()["code"]) == (400, "invalid_current_password")
+    missing = await api.http.post(ACTIVATE, json={"code": code_at(secret, now_step())}, headers=api.bearer(token))
+    assert missing.status_code == 422
+    # A senha errada não gastou o código TOTP: ele ainda ativa.
+    ok = await api.http.post(
+        ACTIVATE, json={"code": code_at(secret, now_step()), "password": PASSWORD}, headers=api.bearer(token)
+    )
+    assert ok.status_code == 200
+    u = Mfa(api, email, token, secret, ok.json()["recovery_codes"], now_step())
+    bad = await api.http.post(CODES, json={"code": u.next_code(), "password": "errada"}, headers=api.bearer(token))
+    assert (bad.status_code, bad.json()["code"]) == (400, "invalid_current_password")
+
+
+async def test_senha_errada_na_ativacao_trava_depois_de_5(api: Api) -> None:
+    email = await api.make_user()
+    token = await api.login_ok(email)
+    secret = (await enroll(api, token)).json()["secret"]
+    for _ in range(5):
+        await api.http.post(ACTIVATE, json={"code": "000000", "password": "errada"}, headers=api.bearer(token))
+    r = await api.http.post(
+        ACTIVATE, json={"code": code_at(secret, now_step()), "password": PASSWORD}, headers=api.bearer(token)
+    )
+    assert (r.status_code, r.json()["code"]) == (429, "reauth_locked")
+
+
+async def test_mudancas_no_mfa_avisam_por_email(make_api) -> None:  # type: ignore[no-untyped-def]
+    api: Api = make_api(mail_address_limit=10)  # cadastro + 3 avisos passam do limite padrão de 3 por hora
+    u = await activate_user(api)
+    assert any("ativada" in str(m["Subject"]) for m in api.mailer.to(u.email))
+    await api.http.post(CODES, json={"code": u.next_code(), "password": PASSWORD}, headers=api.bearer(u.token))
+    assert any("Novos códigos" in str(m["Subject"]) for m in api.mailer.to(u.email))
+    await api.http.request(
+        "DELETE", "/v1/auth/mfa", json={"password": PASSWORD, "code": u.next_code()}, headers=api.bearer(u.token)
+    )
+    subjects = [str(m["Subject"]) for m in api.mailer.to(u.email)]
+    assert any("desativada" in s for s in subjects)
+    assert all(code not in str(m) for m in api.mailer.to(u.email) for code in u.recovery)

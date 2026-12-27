@@ -36,8 +36,9 @@ export const getAudit = (before?: number, limit = 10) =>
   call(api.GET("/v1/me/audit", { params: { query: { limit, ...(before ? { before } : {}) } } }));
 
 export const enrollMfa = () => call(api.POST("/v1/auth/mfa/enroll"));
-export const activateMfa = (code: string) => call(api.POST("/v1/auth/mfa/activate", { body: { code } }));
-export const regenerateRecoveryCodes = (code: string) =>
-  call(api.POST("/v1/auth/mfa/recovery-codes", { body: { code } }));
+export const activateMfa = (code: string, password: string) =>
+  call(api.POST("/v1/auth/mfa/activate", { body: { code, password } }));
+export const regenerateRecoveryCodes = (code: string, password: string) =>
+  call(api.POST("/v1/auth/mfa/recovery-codes", { body: { code, password } }));
 export const disableMfa = (password: string, factor: MfaFactor) =>
   call(api.DELETE("/v1/auth/mfa", { body: { password, ...factor } }));

@@ -16,7 +16,7 @@ from health_body_api.db import Database
 from health_body_api.mail import Mailer
 from health_body_api.security.crypto import ColumnCipher
 from health_body_api.security.jwt import TokenService
-from health_body_api.security.passwords import PasswordService
+from health_body_api.security.passwords import PasswordService, RecoveryCodeHasher
 from health_body_api.security.ratelimit import RateLimiter
 
 CSRF_HEADER = "X-Requested-With"
@@ -38,6 +38,11 @@ def get_mailer(request: Request) -> Mailer:
 def get_passwords(request: Request) -> PasswordService:
     passwords: PasswordService = request.app.state.passwords
     return passwords
+
+
+def get_recovery_hasher(request: Request) -> RecoveryCodeHasher:
+    hasher: RecoveryCodeHasher = request.app.state.recovery_hasher
+    return hasher
 
 
 def get_tokens(request: Request) -> TokenService:

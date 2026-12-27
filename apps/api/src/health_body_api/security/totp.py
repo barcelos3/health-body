@@ -3,7 +3,6 @@
 Cada código TOTP vale uma vez: quem chama grava o passo aceito e recusa passos menores ou iguais.
 """
 
-import hashlib
 import hmac
 import secrets
 import time
@@ -56,8 +55,3 @@ def normalize_recovery_code(value: str) -> str | None:
     if len(cleaned) != _RECOVERY_GROUPS * _RECOVERY_GROUP_LEN or any(c not in _ALPHABET for c in cleaned):
         return None
     return cleaned
-
-
-def hash_recovery_code(value: str) -> bytes:
-    """SHA-256 do código normalizado (aleatório e de uso único, não precisa de hash lento)."""
-    return hashlib.sha256(value.encode()).digest()
