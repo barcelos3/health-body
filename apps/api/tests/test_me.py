@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime, timedelta
 
 import pytest
-from conftest import CHROME_LINUX, Api
+from conftest import ADULT_BIRTH, CHROME_LINUX, Api
 
 from health_body_api.consent import CURRENT_VERSIONS
 
@@ -169,7 +169,7 @@ async def test_perfil_vazio_gravar_e_ler(api: Api) -> None:
     email, h = await user(api)
     empty = (await api.http.get("/v1/me/profile", headers=h)).json()
     assert empty == {
-        "birth_date": None,
+        "birth_date": ADULT_BIRTH,  # veio do cadastro
         "sex_at_birth": None,
         "height_cm": None,
         "weight_kg": None,
@@ -178,9 +178,11 @@ async def test_perfil_vazio_gravar_e_ler(api: Api) -> None:
     r = await api.http.put("/v1/me/profile", json=PROFILE, headers=h)
     assert r.status_code == 200 and r.json() == PROFILE
     assert (await api.http.get("/v1/me/profile", headers=h)).json() == PROFILE
-    # PUT substitui tudo: campo ausente fica vazio.
-    r = await api.http.put("/v1/me/profile", json={"height_cm": 170}, headers=h)
+    # PUT substitui tudo: campo ausente fica vazio; a data de nascimento é obrigatória.
+    r = await api.http.put("/v1/me/profile", json={"birth_date": ADULT_BIRTH, "height_cm": 170}, headers=h)
     assert r.json() == {**empty, "height_cm": 170}
+    missing = await api.http.put("/v1/me/profile", json={"height_cm": 170}, headers=h)
+    assert missing.status_code == 422 and missing.json()["errors"][0] == {"field": "birth_date", "code": "missing"}
     uid = await api.user_id(email)
     actions = [a.action for a in await api.admin_exec("SELECT action FROM audit_logs WHERE user_id = :u", uid, u=uid)]  # type: ignore[attr-defined]
     assert actions.count("profile_updated") == 2
@@ -195,7 +197,7 @@ async def test_data_de_nascimento_fica_cifrada_e_presa_ao_usuario(api: Api) -> N
     assert b"1985" not in blob and b"03-14" not in blob
     # Copiada para o perfil de outra pessoa, não decifra: a API falha em vez de mostrar dado alheio.
     other_email, oh = await user(api)
-    await api.http.put("/v1/me/profile", json={"height_cm": 150}, headers=oh)
+    await api.http.put("/v1/me/profile", json={"birth_date": ADULT_BIRTH, "height_cm": 150}, headers=oh)
     other = await api.user_id(other_email)
     await api.admin_exec("UPDATE profiles SET birth_date_enc = :b WHERE user_id = :o", other, b=blob, o=other)
     assert (await api.http.get("/v1/me/profile", headers=oh)).status_code == 500
@@ -218,12 +220,32 @@ async def test_data_de_nascimento_fica_cifrada_e_presa_ao_usuario(api: Api) -> N
 )
 async def test_perfil_valida_os_campos(api: Api, field: str, value: object, code: str) -> None:
     _, h = await user(api)
-    r = await api.http.put("/v1/me/profile", json={field: value}, headers=h)
+    r = await api.http.put("/v1/me/profile", json={**PROFILE, field: value}, headers=h)
     assert r.status_code == 422
     errors = r.json()["errors"]
     assert errors[0]["field"] == field
     assert errors[0]["code"].startswith(code.split("_")[0])
     assert f'"{value}"' not in r.text  # o valor enviado não volta
+
+
+def _years_ago(years: int, days: int = 0) -> str:
+    today = date.today()
+    try:
+        then = today.replace(year=today.year - years)
+    except ValueError:  # 29/02 em ano comum
+        then = today.replace(year=today.year - years, day=28)
+    return (then + timedelta(days=days)).isoformat()
+
+
+async def test_perfil_exige_maior_de_idade(api: Api) -> None:
+    _, h = await user(api)
+    tz = {"timezone": "America/Sao_Paulo"}
+    young = await api.http.put(
+        "/v1/me/profile", json={**PROFILE, **tz, "birth_date": _years_ago(18, days=2)}, headers=h
+    )
+    assert young.status_code == 422 and young.json()["errors"] == [{"field": "birth_date", "code": "underage"}]
+    ok = await api.http.put("/v1/me/profile", json={**PROFILE, **tz, "birth_date": _years_ago(18, days=-2)}, headers=h)
+    assert ok.status_code == 200
 
 
 async def test_perfil_recusa_campos_extras(api: Api) -> None:

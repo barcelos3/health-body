@@ -80,6 +80,7 @@ class FakeMailer:
 
 
 PASSWORD = "cavalo-bateria-grampo-lua"
+ADULT_BIRTH = "1990-05-20"
 CSRF = {"X-Requested-With": "health-body"}
 CHROME_LINUX = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
 
@@ -114,7 +115,8 @@ class Api:
             password=password,
             accept_terms=True,
             accept_health_data=True,
-            terms_version="2026-12",
+            terms_version="2026-12-27",
+            birth_date=ADULT_BIRTH,
             health_data_version="2026-12",
         )
         assert reg.status_code == 202, reg.text

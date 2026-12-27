@@ -80,6 +80,10 @@ class Settings(BaseSettings):
     password_reset_ttl_minutes: int = 30
     # Depois de revogar o consentimento de dados de saúde, por quanto tempo os dados ficam guardados (D3).
     health_data_retention_days: int = 30
+    # Idade mínima para ter conta (titulares menores exigiriam consentimento dos responsáveis).
+    min_age_years: int = 18
+    # Fuso usado para calcular a idade no cadastro (o perfil usa o fuso da pessoa).
+    default_timezone: str = "America/Sao_Paulo"
 
     @model_validator(mode="after")
     def _validate_secrets(self) -> "Settings":

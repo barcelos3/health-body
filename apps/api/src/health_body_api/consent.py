@@ -8,7 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 CURRENT_VERSIONS: dict[str, str] = {
-    "terms": "2026-12",
+    "terms": "2026-12-27",  # 2026-12-27: idade mínima de 18 anos
     "health_data": "2026-12",
     "ai_processing": "2026-12",
 }
