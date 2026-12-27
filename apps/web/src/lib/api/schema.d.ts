@@ -327,6 +327,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/documents/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Storage Usage
+         * @description Quanto do espaço está em uso e os limites, para a tela mostrar "12 de 500 documentos · 48 MB de 2 GB".
+         */
+        get: operations["storage_usage_v1_documents_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/documents/{document_id}": {
         parameters: {
             query?: never;
@@ -362,6 +382,46 @@ export interface paths {
          * @description O navegador terminou o PUT. Confere o objeto e põe na fila. Repetir não enfileira de novo.
          */
         post: operations["complete_upload_v1_documents__document_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/documents/{document_id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Document Content
+         * @description Devolve o PDF decifrado. Não usa o token de acesso: vale o link de uso único de `POST .../link`.
+         */
+        get: operations["document_content_v1_documents__document_id__content_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/documents/{document_id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Document Link
+         * @description Link de uso único (60 s) para abrir o PDF numa aba ou baixar. Só para documentos já guardados.
+         */
+        post: operations["document_link_v1_documents__document_id__link_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -646,6 +706,22 @@ export interface components {
         DocumentCreated: {
             document: components["schemas"]["DocumentOut"];
             upload: components["schemas"]["UploadTarget"];
+        };
+        /** DocumentLink */
+        DocumentLink: {
+            /** Expires In */
+            expires_in: number;
+            /** Url */
+            url: string;
+        };
+        /** DocumentLinkIn */
+        DocumentLinkIn: {
+            /**
+             * Disposition
+             * @default inline
+             * @enum {string}
+             */
+            disposition: "inline" | "attachment";
         };
         /** DocumentOut */
         DocumentOut: {
@@ -960,6 +1036,25 @@ export interface components {
         SessionsOut: {
             /** Sessions */
             sessions: components["schemas"]["SessionOut"][];
+        };
+        /** StorageUsage */
+        StorageUsage: {
+            /** Bytes */
+            bytes: number;
+            /** Documents */
+            documents: number;
+            /** Max Bytes */
+            max_bytes: number;
+            /** Max Documents */
+            max_documents: number;
+            /** Max Pages */
+            max_pages: number;
+            /** Max Pending */
+            max_pending: number;
+            /** Max Upload Bytes */
+            max_upload_bytes: number;
+            /** Pending */
+            pending: number;
         };
         /** TokenOut */
         TokenOut: {
@@ -1570,6 +1665,37 @@ export interface operations {
             };
         };
     };
+    storage_usage_v1_documents_usage_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageUsage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_document_v1_documents__document_id__get: {
         parameters: {
             query?: never;
@@ -1654,6 +1780,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    document_content_v1_documents__document_id__content_get: {
+        parameters: {
+            query: {
+                t: string;
+            };
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    document_link_v1_documents__document_id__link_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentLinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentLink"];
                 };
             };
             /** @description Validation Error */

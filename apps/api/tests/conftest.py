@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 
 from health_body_api.config import Settings
 from health_body_api.db import Database
+from health_body_api.downloads import DownloadTickets
 from health_body_api.main import create_app
 from health_body_api.security.ratelimit import RateLimiter
 
@@ -222,6 +223,11 @@ async def make_api(
         app.state.db = app_db  # o ASGITransport não executa o lifespan
         app.state.mailer = mailer
         app.state.limiter = RateLimiter(redis, settings) if redis else None
+        app.state.tickets = (
+            DownloadTickets(redis, prefix=settings.rate_limit_prefix, ttl=settings.download_link_ttl_seconds)
+            if redis
+            else None
+        )
         transport = httpx2.ASGITransport(app=app)
         http = httpx2.AsyncClient(transport=transport, base_url="https://testserver", headers=CSRF)
         opened.append((http, redis))  # type: ignore[arg-type]

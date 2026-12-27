@@ -143,9 +143,13 @@ Todas exigem `Authorization: Bearer` e respondem `no-store`. Documento de outra 
 | `POST /v1/documents/{id}/complete` | Depois do PUT. Confere que o objeto chegou com o tamanho declarado (`409 upload_missing` ou `upload_incomplete`), marca `uploaded` e põe na fila do worker. Repetir devolve o estado atual sem enfileirar de novo; envio recusado ou expirado dá `409 invalid_state` |
 | `GET /v1/documents` | Do mais novo ao mais antigo (`limit` de 1 a 100; `before` com o `next_before` da página anterior) |
 | `GET /v1/documents/{id}` | Um documento: nome, tamanho, estado, motivo da recusa, páginas e datas |
+| `GET /v1/documents/usage` | Uso e limites: documentos, bytes, envios abertos e os tetos de documentos, espaço, envios abertos, tamanho e páginas |
+| `POST /v1/documents/{id}/link` | `{"disposition": "inline"}` (ver, padrão) ou `"attachment"` (baixar). Só para documentos `stored` (`409 not_stored`). Devolve `url` (na própria origem, `/api/v1/documents/{id}/content?t=...`) e `expires_in` (60 s) |
+| `GET /v1/documents/{id}/content?t=...` | Sem token de acesso: vale o link, uma vez só, só para aquele documento e modo (`404 invalid_link`). Decifra e devolve o PDF com `Content-Disposition` (nome em ASCII e em UTF-8), `nosniff`, `no-store, private`, `Referrer-Policy: no-referrer` e CSP `default-src 'none'`; grava `document_viewed` ou `document_downloaded` na auditoria. Arquivo adulterado dá `500`, sem conteúdo |
 | `DELETE /v1/documents/{id}` | Cancela um envio ou exclui: apaga o objeto da quarentena e o guardado, a linha e os eventos, e grava `document_deleted` na auditoria (sem o nome do arquivo) |
 
 - **Limites** (decisão D3): `HB_MAX_UPLOAD_BYTES` (20 MB), `HB_MAX_PENDING_UPLOADS` (20 abertos), `HB_MAX_DOCUMENTS` (500), `HB_MAX_STORAGE_BYTES` (2 GB) e `HB_UPLOADS_PER_HOUR` (60). Recusados e expirados não contam.
 - **Nome do arquivo:** só o nome, sem o caminho que alguns navegadores mandam; NFC, 1 a 255 caracteres, sem caracteres de controle; guardado cifrado.
 - **Fila:** a API publica `HB_DOCUMENT_TASK` (`health_body.process_document`) com só os ids, no Redis (`HB_BROKER_URL` ou `HB_REDIS_URL`). A publicação acontece depois de a transação ser confirmada (as rotas de documentos usam a dependência de sessão com `scope="function"`), para o worker sempre achar o documento. Se a fila estiver fora do ar, o envio continua `uploaded` e o worker reenfileira os parados (PR 4).
+- **Link de uso único:** no Redis fica só o SHA-256 do segredo (`HB_DOWNLOAD_LINK_TTL_SECONDS`, 60 s; consumido com `GETDEL`). O segredo vai na query e nunca é registrado: os logs de acesso guardam só o molde da rota. Sem CSP `sandbox`: o visualizador de PDF do Chrome recusa o arquivo com ela.
 

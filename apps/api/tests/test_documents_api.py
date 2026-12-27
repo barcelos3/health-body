@@ -319,3 +319,136 @@ async def test_fila_celery_publica_so_os_ids_pelo_nome_da_tarefa(monkeypatch: py
     u, d = uuid.uuid4(), uuid.uuid4()
     await queue.enqueue_document(u, d)
     assert sent == [("health_body.process_document", [str(u), str(d)])]
+
+
+# --- ver, baixar e uso do espaço (PR 5) ---
+
+
+async def _stored(api: Api, h: dict[str, str], data: bytes, name: str = "hemograma março.pdf") -> uuid.UUID:
+    """Documento enviado e já guardado cifrado, como o worker deixaria."""
+    from health_body_api.security.keys import KeyRing, encrypt_document, user_dek
+    from health_body_api.storage import document_key
+
+    doc = uuid.UUID(await _upload(api, h, data, name))
+    user_id = await api.user_id((await api.http.get("/v1/me", headers=h)).json()["email"])
+    ring: KeyRing = api.app.state.keyring
+    async with api.db.session(user_id) as s:
+        dek = await user_dek(s, ring, user_id, create=False)
+    assert dek is not None
+    store: ObjectStore = api.store  # type: ignore[attr-defined]
+    key = document_key(user_id, doc)
+    await store.write(store.documents, key, encrypt_document(dek, doc, data))
+    await api.admin_exec(
+        "UPDATE documents SET status = 'stored', storage_key = :k, stored_at = now(), page_count = 1 WHERE id = :d",
+        user_id,
+        k=key,
+        d=doc,
+    )
+    return doc
+
+
+async def test_link_de_uso_unico_abre_o_pdf_decifrado(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    h = await _user(api)
+    data = _pdf()
+    doc = await _stored(api, h, data)
+    link = await api.http.post(f"/v1/documents/{doc}/link", json={}, headers=h)
+    assert link.status_code == 200 and link.json()["expires_in"] == 60
+    url = link.json()["url"]
+    assert url.startswith(f"/api/v1/documents/{doc}/content?t=")
+    path = url.removeprefix("/api")
+
+    api.http.headers.pop("Authorization", None)
+    r = await api.http.get(path)  # sem token de acesso: o link basta
+    assert r.status_code == 200 and r.content == data
+    assert r.headers["content-type"] == "application/pdf"
+    assert r.headers["content-disposition"].startswith('inline; filename="hemograma mar_o.pdf"')
+    assert "filename*=UTF-8''hemograma%20mar%C3%A7o.pdf" in r.headers["content-disposition"]
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert r.headers["cache-control"] == "no-store, private"
+    assert r.headers["content-security-policy"] == "default-src 'none'; frame-ancestors 'none'"
+    assert "sandbox" not in r.headers["content-security-policy"]  # bloquearia o visualizador do Chrome
+
+    again = await api.http.get(path)  # uma vez só
+    assert again.status_code == 404 and again.json()["code"] == "invalid_link"
+    actions = [e["action"] for e in (await api.http.get("/v1/me/audit", headers=h)).json()["items"]]
+    assert "document_viewed" in actions
+
+
+async def test_link_para_baixar_e_auditado_como_download(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    h = await _user(api)
+    doc = await _stored(api, h, _pdf(), name="laudo.pdf")
+    url = (await api.http.post(f"/v1/documents/{doc}/link", json={"disposition": "attachment"}, headers=h)).json()[
+        "url"
+    ]
+    r = await api.http.get(url.removeprefix("/api"))
+    assert r.headers["content-disposition"].startswith('attachment; filename="laudo.pdf"')
+    actions = [e["action"] for e in (await api.http.get("/v1/me/audit", headers=h)).json()["items"]]
+    assert actions[0] == "document_downloaded"
+
+
+async def test_link_nao_serve_para_outro_documento_nem_depois_de_expirar(doc_api: Callable[..., Api]) -> None:
+    import asyncio
+
+    api = doc_api(download_link_ttl_seconds=1)
+    api.app.state.tickets.ttl = 1
+    h = await _user(api)
+    doc = await _stored(api, h, _pdf("a"))
+    other = await _stored(api, h, _pdf("b"), name="outro.pdf")
+    url = (await api.http.post(f"/v1/documents/{doc}/link", json={}, headers=h)).json()["url"]
+    secret = url.split("?t=", 1)[1]
+    assert (await api.http.get(f"/v1/documents/{other}/content", params={"t": secret})).status_code == 404
+    # O link foi gasto na tentativa errada; um novo expira em 1 s.
+    url = (await api.http.post(f"/v1/documents/{doc}/link", json={}, headers=h)).json()["url"]
+    await asyncio.sleep(1.5)
+    assert (await api.http.get(url.removeprefix("/api"))).status_code == 404
+    for bad in ("curto", "x" * 150):
+        assert (await api.http.get(f"/v1/documents/{doc}/content", params={"t": bad})).status_code in (404, 422)
+
+
+async def test_link_so_para_documento_guardado_e_do_dono(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    a, b = await _user(api), await _user(api)
+    pending = (await _start(api, a, _pdf())).json()["document"]["id"]
+    r = await api.http.post(f"/v1/documents/{pending}/link", json={}, headers=a)
+    assert r.status_code == 409 and r.json()["code"] == "not_stored"
+    doc = await _stored(api, a, _pdf("guardado"))
+    assert (await api.http.post(f"/v1/documents/{doc}/link", json={}, headers=b)).status_code == 404
+    assert (await api.http.post(f"/v1/documents/{doc}/link", json={"disposition": "x"}, headers=a)).status_code == 422
+    assert (await api.http.post(f"/v1/documents/{doc}/link", json={})).status_code == 401
+
+
+async def test_arquivo_adulterado_nao_e_entregue(doc_api: Callable[..., Api]) -> None:
+    from health_body_api.storage import document_key
+
+    api = doc_api()
+    h = await _user(api)
+    doc = await _stored(api, h, _pdf())
+    user_id = await api.user_id((await api.http.get("/v1/me", headers=h)).json()["email"])
+    store: ObjectStore = api.store  # type: ignore[attr-defined]
+    await store.write(store.documents, document_key(user_id, doc), b"\x01" + os.urandom(64))
+    url = (await api.http.post(f"/v1/documents/{doc}/link", json={}, headers=h)).json()["url"]
+    r = await api.http.get(url.removeprefix("/api"))
+    assert r.status_code == 500 and "%PDF" not in r.text
+
+
+async def test_uso_do_espaco(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    h = await _user(api)
+    empty = (await api.http.get("/v1/documents/usage", headers=h)).json()
+    assert empty == {
+        "documents": 0,
+        "bytes": 0,
+        "pending": 0,
+        "max_documents": 500,
+        "max_bytes": 2 * 1024**3,
+        "max_pending": 20,
+        "max_upload_bytes": 20 * 1024 * 1024,
+        "max_pages": 100,
+    }
+    data = _pdf()
+    await _upload(api, h, data)
+    await _start(api, h, _pdf("aberto"))
+    usage = (await api.http.get("/v1/documents/usage", headers=h)).json()
+    assert usage["pending"] == 1 and usage["documents"] == 2 and usage["bytes"] >= len(data)

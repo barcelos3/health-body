@@ -119,6 +119,7 @@ class Settings(BaseSettings):
     max_storage_bytes: int = 2 * 1024**3  # por pessoa
     uploads_per_hour: int = 60
     pending_upload_minutes: int = 60  # envio aberto sem `complete` depois disso vira `expired`
+    download_link_ttl_seconds: int = 60  # link de uso único para ver ou baixar um PDF
     # Fila do worker (Celery no Redis). Vazio = HB_REDIS_URL.
     broker_url: SecretStr | None = None
     document_task: str = "health_body.process_document"

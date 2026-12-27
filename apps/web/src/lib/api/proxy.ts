@@ -3,7 +3,7 @@
  * cookie de refresh `SameSite=Strict` e CSP `connect-src 'self'` funcionam sem CORS.
  *
  * Só passam cabeçalhos de uma lista conhecida (nos dois sentidos), só caminhos `/v1/...`, corpo de até 1 MiB e
- * 15 s de tempo limite. O cookie enviado à API é só o de refresh. A URL da API vem de `HB_API_URL`, lida a cada
+ * 15 s de tempo limite (60 s para o PDF de `/v1/documents/{id}/content`, que vem em fluxo). O cookie enviado à API é só o de refresh. A URL da API vem de `HB_API_URL`, lida a cada
  * requisição no servidor: nunca chega ao navegador.
  */
 
@@ -20,11 +20,25 @@ const REQUEST_HEADERS = [
   "x-forwarded-for",
 ] as const;
 
-const RESPONSE_HEADERS = ["content-type", "cache-control", "retry-after", "www-authenticate", "x-request-id"] as const;
+const RESPONSE_HEADERS = [
+  "content-type",
+  "cache-control",
+  "retry-after",
+  "www-authenticate",
+  "x-request-id",
+  // PDF de ver e baixar (Fase 2): nome do arquivo e as defesas que a API manda junto.
+  "content-disposition",
+  "content-length",
+  "x-content-type-options",
+  "referrer-policy",
+  "cross-origin-resource-policy",
+] as const;
 
 export const REFRESH_COOKIE = "hb_refresh";
 export const MAX_BODY_BYTES = 1024 * 1024;
 export const TIMEOUT_MS = 15_000;
+export const CONTENT_TIMEOUT_MS = 60_000;
+const CONTENT_PATH = /^\/v1\/documents\/[0-9a-f-]{36}\/content$/;
 const SEGMENT = /^[A-Za-z0-9_~-][A-Za-z0-9._~-]*$/;
 const API_CSP = "default-src 'none'; frame-ancestors 'none'";
 
@@ -113,7 +127,7 @@ export async function proxyToApi(request: Request, segments: readonly string[], 
       body,
       redirect: "manual",
       cache: "no-store",
-      signal: AbortSignal.timeout(options.timeoutMs ?? TIMEOUT_MS),
+      signal: AbortSignal.timeout(options.timeoutMs ?? (CONTENT_PATH.test(path) ? CONTENT_TIMEOUT_MS : TIMEOUT_MS)),
     });
   } catch (error) {
     const timedOut = error instanceof DOMException && error.name === "TimeoutError";

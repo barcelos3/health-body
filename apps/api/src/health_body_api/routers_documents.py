@@ -11,6 +11,7 @@ de outra pessoa responde 404, igual a um id que não existe.
 import uuid
 from datetime import datetime
 from typing import Annotated
+from urllib.parse import quote
 
 import structlog
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response
@@ -21,12 +22,33 @@ from starlette.exceptions import HTTPException
 
 from health_body_api import audit, consent
 from health_body_api.config import Settings, get_settings
-from health_body_api.deps import Authed, get_authed, get_cipher, get_keyring, get_limiter, get_queue, get_store
+from health_body_api.db import Database
+from health_body_api.deps import (
+    Authed,
+    get_authed,
+    get_cipher,
+    get_database,
+    get_keyring,
+    get_limiter,
+    get_queue,
+    get_store,
+    get_tickets,
+)
+from health_body_api.downloads import DownloadTickets, Ticket
 from health_body_api.errors import problem, rate_limited
 from health_body_api.queue import TaskQueue
-from health_body_api.schemas import DocumentCreated, DocumentCreateIn, DocumentOut, DocumentsOut, UploadTarget
-from health_body_api.security.crypto import ColumnCipher
-from health_body_api.security.keys import KeyRing, user_dek
+from health_body_api.schemas import (
+    DocumentCreated,
+    DocumentCreateIn,
+    DocumentLink,
+    DocumentLinkIn,
+    DocumentOut,
+    DocumentsOut,
+    StorageUsage,
+    UploadTarget,
+)
+from health_body_api.security.crypto import ColumnCipher, CryptoError
+from health_body_api.security.keys import KeyRing, decrypt_document, user_dek
 from health_body_api.security.net import ip_hash
 from health_body_api.security.ratelimit import RateLimiter
 from health_body_api.storage import ObjectStore, document_key, quarantine_key
@@ -49,6 +71,8 @@ StoreDep = Annotated[ObjectStore, Depends(get_store)]
 KeyRingDep = Annotated[KeyRing, Depends(get_keyring)]
 QueueDep = Annotated[TaskQueue, Depends(get_queue)]
 LimiterDep = Annotated[RateLimiter, Depends(get_limiter)]
+TicketsDep = Annotated[DownloadTickets, Depends(get_tickets)]
+DatabaseDep = Annotated[Database, Depends(get_database)]
 
 _COLUMNS = (
     "id, filename_enc, size_bytes, status, reject_reason, page_count, created_at, uploaded_at, stored_at, "
@@ -247,6 +271,30 @@ async def list_documents(
     )
 
 
+@router.get("/usage", response_model=StorageUsage)
+async def storage_usage(auth: AuthedDep, settings: SettingsDep) -> StorageUsage:
+    """Quanto do espaço está em uso e os limites, para a tela mostrar "12 de 500 documentos · 48 MB de 2 GB"."""
+    row = (
+        await auth.db.execute(
+            text(
+                f"SELECT count(*) FILTER (WHERE {_LIVE}) AS docs, "  # noqa: S608
+                f"coalesce(sum(size_bytes) FILTER (WHERE {_LIVE}), 0) AS bytes, "
+                "count(*) FILTER (WHERE status = 'pending') AS pending FROM documents"
+            )
+        )
+    ).one()
+    return StorageUsage(
+        documents=row.docs,
+        bytes=row.bytes,
+        pending=row.pending,
+        max_documents=settings.max_documents,
+        max_bytes=settings.max_storage_bytes,
+        max_pending=settings.max_pending_uploads,
+        max_upload_bytes=settings.max_upload_bytes,
+        max_pages=settings.max_pdf_pages,
+    )
+
+
 @router.get("/{document_id}", response_model=DocumentOut)
 async def get_document(document_id: uuid.UUID, auth: AuthedDep, cipher: CipherDep) -> DocumentOut:
     return _out(await _get(auth.db, document_id), cipher, auth.user_id)
@@ -277,3 +325,80 @@ async def delete_document(
         ip_hash=ip_hash(request, settings),
     )
     return Response(status_code=204)
+
+
+@router.post("/{document_id}/link", response_model=DocumentLink)
+async def document_link(
+    document_id: uuid.UUID, body: DocumentLinkIn, auth: AuthedDep, tickets: TicketsDep
+) -> DocumentLink | Response:
+    """Link de uso único (60 s) para abrir o PDF numa aba ou baixar. Só para documentos já guardados."""
+    row = await _get(auth.db, document_id)
+    if row.status != "stored":  # type: ignore[attr-defined]
+        return problem(409, "Este documento ainda não está disponível.", code="not_stored")
+    secret = await tickets.issue(Ticket(auth.user_id, document_id, body.disposition))
+    return DocumentLink(url=f"/api/v1/documents/{document_id}/content?t={secret}", expires_in=tickets.ttl)
+
+
+def _content_disposition(disposition: str, filename: str) -> str:
+    """Nome em ASCII para navegadores antigos e em UTF-8 (RFC 6266/5987) para os outros."""
+    ascii_name = "".join(c if c.isascii() and c.isprintable() and c not in '"\\;' else "_" for c in filename)
+    return f"{disposition}; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(filename, safe='')}"
+
+
+# O visualizador de PDF do Chrome não abre com CSP `sandbox` (ERR_BLOCKED_BY_CLIENT), então a defesa é a CSP sem
+# nenhuma fonte, o `nosniff` e o tipo fixo: o arquivo só é tratado como PDF, nunca como página.
+_CONTENT_HEADERS = {
+    "Cache-Control": "no-store, private",
+    "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+    "Referrer-Policy": "no-referrer",
+    "Cross-Origin-Resource-Policy": "same-origin",
+}
+
+
+@router.get("/{document_id}/content", include_in_schema=True)
+async def document_content(
+    document_id: uuid.UUID,
+    t: Annotated[str, Query(min_length=1, max_length=200)],
+    db: DatabaseDep,
+    settings: SettingsDep,
+    cipher: CipherDep,
+    store: StoreDep,
+    ring: KeyRingDep,
+    tickets: TicketsDep,
+    request: Request,
+) -> Response:
+    """Devolve o PDF decifrado. Não usa o token de acesso: vale o link de uso único de `POST .../link`."""
+    ticket = await tickets.redeem(t)
+    if ticket is None or ticket.document_id != document_id:
+        return problem(404, "Link inválido ou expirado. Abra o documento de novo.", code="invalid_link")
+    async with db.session(ticket.user_id) as s:
+        row = (
+            await s.execute(
+                text("SELECT filename_enc, status, storage_key FROM documents WHERE id = :d"), {"d": document_id}
+            )
+        ).first()
+        if row is None or row.status != "stored" or not row.storage_key:
+            return problem(404, "Documento não encontrado", code="not_found")
+        dek = await user_dek(s, ring, ticket.user_id, create=False)
+        filename = cipher.decrypt(row.filename_enc, ticket.user_id).decode()
+        await audit.record(
+            s,
+            action="document_viewed" if ticket.disposition == "inline" else "document_downloaded",
+            user_id=ticket.user_id,
+            resource=str(document_id),
+            ip_hash=ip_hash(request, settings),
+        )
+    if dek is None:
+        raise HTTPException(500, "Chave do documento indisponível")
+    blob = await store.read(store.documents, row.storage_key, max_bytes=settings.max_upload_bytes + 1024)
+    try:
+        data = decrypt_document(dek, document_id, blob)
+    except CryptoError as exc:
+        _log.error("document_decrypt_failed", document_id=str(document_id))
+        raise HTTPException(500, "Não foi possível abrir o documento") from exc
+    return Response(
+        content=data,
+        media_type="application/pdf",
+        headers={**_CONTENT_HEADERS, "Content-Disposition": _content_disposition(ticket.disposition, filename)},
+    )
