@@ -61,7 +61,7 @@ F0 ─► F1 ─► F2 ─► F3 ─► F4 ─► F5 ─► F6 ─► F7 ─► 
 | 1.8 | Telas | Cadastro, login, MFA, perfil, em Next.js com acessibilidade |
 | 1.9 | Limites | *Rate limiting* e bloqueio progressivo por IP e conta |
 
-**Andamento:** PRs 0 (telas), 1 (base da API), 2 (tabelas de identidade), 3 (cadastro e verificação de e-mail), 4 (login, sessão e limites de requisição), 5 (MFA TOTP), 6 (recuperação de senha) e 7 (consentimentos, perfil, sessões, auditoria e idade mínima de 18 anos) feitos; PR 8 (proxy, cabeçalhos de segurança e cliente tipado no web) em revisão. **Plano detalhado:** [Fase 1 · Identidade e cadastro](plans/fase-1-identidade-e-cadastro.md) (decisões tomadas, desenho de sessão e MFA, 11 PRs e testes).
+**Andamento:** PRs 0 (telas), 1 (base da API), 2 (tabelas de identidade), 3 (cadastro e verificação de e-mail), 4 (login, sessão e limites de requisição), 5 (MFA TOTP), 6 (recuperação de senha), 7 (consentimentos, perfil, sessões, auditoria e idade mínima de 18 anos) e 8 (proxy, cabeçalhos de segurança e cliente tipado no web) feitos; nome de exibição em revisão. **Plano detalhado:** [Fase 1 · Identidade e cadastro](plans/fase-1-identidade-e-cadastro.md) (decisões tomadas, desenho de sessão e MFA, 11 PRs e testes).
 **Definição de pronto:** testes de autorização (usuário A não acessa dados do B) passando; testes de fluxo e2e do cadastro ao login com MFA; cabeçalhos de segurança verificados; ASVS V2 (autenticação) e V3 (sessão) conferidos.
 **Riscos:** complexidade de sessão. Mitigação: seguir bibliotecas maduras e não inventar criptografia.
 

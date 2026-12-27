@@ -317,7 +317,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Me
+         * @description Muda o nome de exibição. E-mail e senha têm fluxos próprios.
+         */
+        patch: operations["update_me_v1_me_patch"];
         trace?: never;
     };
     "/v1/me/audit": {
@@ -584,6 +588,8 @@ export interface components {
         };
         /** MeOut */
         MeOut: {
+            /** Display Name */
+            display_name: string | null;
             /** Email */
             email: string;
             /** Email Verified */
@@ -595,6 +601,11 @@ export interface components {
             id: string;
             /** Mfa Enabled */
             mfa_enabled: boolean;
+        };
+        /** MeUpdateIn */
+        MeUpdateIn: {
+            /** Display Name */
+            display_name: string;
         };
         /** MfaCodeIn */
         MfaCodeIn: {
@@ -699,6 +710,8 @@ export interface components {
              * Format: date
              */
             birth_date: string;
+            /** Display Name */
+            display_name: string;
             /** Email */
             email: string;
             /** Health Data Version */
@@ -1285,6 +1298,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_me_v1_me_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeUpdateIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

@@ -42,10 +42,13 @@ class User(Base):
     __table_args__ = (
         CheckConstraint("email = lower(btrim(email))", name="email_normalized"),
         CheckConstraint("status IN ('active', 'blocked')", name="status_valid"),
+        CheckConstraint("char_length(display_name) BETWEEN 1 AND 60", name="display_name_length"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, server_default=_UUID_DEFAULT)
     email: Mapped[str] = mapped_column(Text, unique=True)
+    # Como a pessoa quer ser chamada nas telas ("Olá, Marina"). Não é nome civil nem documento.
+    display_name: Mapped[str | None] = mapped_column(Text)
     password_hash: Mapped[str] = mapped_column(Text)
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     mfa_secret_enc: Mapped[bytes | None] = mapped_column(LargeBinary)

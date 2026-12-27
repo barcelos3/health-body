@@ -30,7 +30,7 @@ erDiagram
 
 | Tabela | Campos | Observações |
 |---|---|---|
-| `users` | `id`, `email` (minúsculo, sem espaços, único), `password_hash`, `email_verified_at`, `mfa_secret_enc`, `mfa_enabled_at`, `mfa_last_used_step`, `status` (`active`, `blocked`), `password_changed_at`, `created_at`, `updated_at` | `mfa_last_used_step` impede reutilizar um código TOTP |
+| `users` | `id`, `email` (minúsculo, sem espaços, único), `display_name` (como quer ser chamado, 1 a 60 caracteres; migração `0003`), `password_hash`, `email_verified_at`, `mfa_secret_enc`, `mfa_enabled_at`, `mfa_last_used_step`, `status` (`active`, `blocked`), `password_changed_at`, `created_at`, `updated_at` | `mfa_last_used_step` impede reutilizar um código TOTP |
 | `profiles` | `user_id`, `birth_date_enc`, `sex_at_birth` (`female`, `male`), `height_cm` (50 a 250), `weight_kg` (10 a 500), `timezone` | Data de nascimento criptografada |
 | `consents` | `id`, `user_id`, `type`, `version`, `granted_at`, `revoked_at`, `ip_hash` | Um consentimento ativo por tipo; histórico preservado |
 | `audit_logs` | `id`, `user_id` (sem chave estrangeira), `actor`, `action`, `resource`, `ip_hash`, `at` | Só acrescenta; aceita evento sem usuário |
@@ -44,7 +44,7 @@ erDiagram
 
 | Tabela | Campos principais | Observações |
 |---|---|---|
-| `users` | `id`, `email` (único, normalizado), `password_hash` (argon2id), `email_verified_at`, `mfa_secret_enc`, `status`, `created_at` | Segredo do MFA criptografado |
+| `users` | `id`, `email` (único, normalizado), `display_name`, `password_hash` (argon2id), `email_verified_at`, `mfa_secret_enc`, `status`, `created_at` | Segredo do MFA criptografado |
 | `profiles` | `user_id`, `birth_date_enc`, `sex_at_birth`, `height_cm`, `weight_kg`, `timezone` | Data de nascimento criptografada na coluna |
 | `consents` | `id`, `user_id`, `type` (`terms`, `health_data`, `ai_processing`), `version`, `granted_at`, `revoked_at` | Revogar `ai_processing` interrompe análises novas |
 | `documents` | `id`, `user_id`, `filename_enc`, `size_bytes`, `sha256`, `storage_key`, `status` (`pending`, `uploaded`, `scanning`, `processing`, `needs_review`, `done`, `failed`, `rejected`), `page_count`, `created_at` | `sha256` único por usuário (deduplicação) |
