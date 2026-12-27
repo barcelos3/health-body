@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 2, PR 4: worker processa os documentos enviados (`health_body.process_document`): confere tamanho e SHA-256, valida o PDF com o `pypdf` 7.4.2 num subprocesso sem as variáveis do ambiente e com teto de memória, CPU, tempo e gravação (assinatura `%PDF-`, legível, sem senha, até 100 páginas, sem JavaScript, `Launch`, anexos nem XFA), passa no ClamAV (`clamd` por INSTREAM; fora do ar, tenta de novo e não guarda), cifra com a chave da pessoa e guarda, apagando a quarentena. Varredura periódica (`health_body.sweep_documents`) expira envios abertos esquecidos e reenfileira os parados (função `stuck_documents`, migração `0006`). O worker usa a configuração, o armazenamento e as chaves da API (dependência local). CI do worker com PostgreSQL, SeaweedFS e ClamAV reais (EICAR montado em tempo de execução) e piso de 90% de cobertura (95%). 47 testes no worker.
+
+### Adicionado
 - Fase 2, PR 3: `POST /v1/documents` (consentimento de dados de saúde, limites de tamanho, de envios abertos, de documentos, de espaço e por hora, arquivo repetido com o id do existente, chave da pessoa criada no primeiro envio, URL pré-assinada), `POST /v1/documents/{id}/complete` (confere o objeto e publica na fila do worker só com os ids, depois de confirmar a transação), `GET /v1/documents` paginado, `GET /v1/documents/{id}` e `DELETE /v1/documents/{id}` (apaga objetos, linhas e eventos e registra na auditoria sem o nome). Nome do arquivo cifrado e sem o caminho. `celery[redis]` 5.7.0 na API, só para publicar. 20 testes novos com armazenamento real.
 
 ### Adicionado

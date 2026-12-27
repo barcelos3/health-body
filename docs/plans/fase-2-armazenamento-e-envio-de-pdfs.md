@@ -108,4 +108,5 @@ Ordem: 0 e 1 em paralelo; 2 depende de 1; 3 e 4 dependem de 2; 5 depende de 4; 6
 | 0 · Telas no Penpot | Feito: Documentos / Enviando, Vazio, Envio bloqueado e Excluir, desktop e mobile |
 | 1 · Infra: SeaweedFS, buckets, CORS, ciclo de vida, ClamAV no perfil `antivirus`, `ObjectStore` com teste real | Feito (PR #32). ClamAV entra no CI no PR 4 |
 | 2 · Banco, papel `hb_worker`, RLS, chaves por pessoa, rotação da KEK, ADR 0007 | Feito (PR #33) |
-| 3 · API: registro do envio, URL pré-assinada, conclusão e fila, limites, duplicidade, consentimento; também lista, detalhe e exclusão (adiantados do PR 5) | Em revisão |
+| 3 · API: registro do envio, URL pré-assinada, conclusão e fila, limites, duplicidade, consentimento; também lista, detalhe e exclusão (adiantados do PR 5) | Feito (PR #34) |
+| 4 · Worker: validação isolada (`pypdf`), ClamAV, cifra e guarda, varredura de parados e expirados; ClamAV no CI | Em revisão |

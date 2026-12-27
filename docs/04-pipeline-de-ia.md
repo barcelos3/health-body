@@ -6,8 +6,8 @@
 
 | # | Etapa | O que faz | Falha → |
 |---|---|---|---|
-| 1 | **Validação** | Tipo real do arquivo (assinatura `%PDF`), tamanho (≤ 20 MB), páginas (≤ 50), PDF sem script ativo; calcula SHA-256 e deduplica | `rejected` |
-| 2 | **Antivírus** | ClamAV no arquivo baixado do armazenamento isolado | `rejected` |
+| 1 | **Validação** | SHA-256 e tamanho iguais aos declarados; o arquivo começa com `%PDF-`; tamanho (≤ 20 MB) e páginas (≤ 100, decisão D3 da Fase 2); sem senha; sem conteúdo ativo (JavaScript, `Launch`, anexos, XFA). Feita com o `pypdf` num subprocesso sem as variáveis do ambiente e com teto de memória, CPU e tempo (decisão D7) | `rejected` |
+| 2 | **Antivírus** | ClamAV (`clamd`, protocolo INSTREAM) no arquivo baixado da quarentena. Fora do ar, a tarefa tenta de novo; nada é guardado sem verificação. Aprovado, o PDF é cifrado com a chave da pessoa e guardado ([ADR 0007](adr/0007-cifra-dos-documentos-na-aplicacao.md)) | `rejected` |
 | 3 | **Extração de texto** | PyMuPDF/pdfplumber lê a camada de texto e as tabelas; se faltar texto, **OCR** (OCRmyPDF/Tesseract `por`) com nota de confiança | `failed` com motivo |
 | 4 | **Remoção de identificação** | Antes de qualquer envio ao LLM, remove ou mascara nome, CPF, RG, telefone, e-mail, endereço e número de carteirinha (regex + NER em português) | bloqueia o envio |
 | 5 | **Extração estruturada** | LLM com saída em **JSON Schema** devolve: laboratório, data de coleta, lista de resultados (nome original, valor, unidade, faixa de referência do laudo, marcador do laboratório) e a página de origem | nova tentativa com modelo maior; senão `needs_review` |

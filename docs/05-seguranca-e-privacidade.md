@@ -16,7 +16,7 @@ Dado de saúde é **dado pessoal sensível** (LGPD, art. 11). O projeto adota *s
 | **E**levation of privilege | IDOR, injeção, SSRF | ORM parametrizado, validação Pydantic, bloqueio de SSRF no processamento, privilégio mínimo nas identidades |
 
 Ameaças específicas do app:
-- **PDF malicioso:** validação de assinatura, antivírus, processamento em contêiner isolado, sem rede, sem privilégios, com limites de CPU/memória/tempo.
+- **PDF malicioso:** validação de assinatura, antivírus, leitura num subprocesso sem as variáveis do ambiente e com limites de CPU, memória, tempo e gravação em disco (Fase 2); contêiner isolado, sem rede e sem privilégios na Fase 7.
 - **Injeção de prompt vinda do PDF:** o texto do laudo é tratado como dado, não como instrução; o modelo só devolve JSON validado; ferramentas e rede não são expostas ao modelo.
 - **Vazamento para o provedor de IA:** remoção de identificação, contrato de não retenção, registro do que foi enviado (hash).
 
