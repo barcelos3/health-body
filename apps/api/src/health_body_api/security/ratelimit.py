@@ -110,6 +110,29 @@ class RateLimiter:
         except RedisError as exc:
             raise LimiterUnavailableError from exc
 
+    # --- MFA ---
+
+    async def mfa_blocked_for(self, user_id: object) -> int:
+        """Segundos até poder tentar outro código (0 = pode). Vale para todo uso de código do usuário."""
+        ident = str(user_id)
+        if await self.count("mfa_fail", ident) < self._s.mfa_attempts_limit:
+            return 0
+        try:
+            ttl_ms = await self._r.pttl(self._key("mfa_fail", identifier(ident)))
+        except RedisError as exc:
+            raise LimiterUnavailableError from exc
+        return max(1, int(ttl_ms) // 1000)
+
+    async def register_mfa_failure(self, user_id: object) -> None:
+        s = self._s
+        await self.hit("mfa_fail", str(user_id), limit=s.mfa_attempts_limit, window=s.mfa_attempts_window_seconds)
+
+    async def clear_mfa_failures(self, user_id: object) -> None:
+        try:
+            await self._r.delete(self._key("mfa_fail", identifier(str(user_id))))
+        except RedisError as exc:
+            raise LimiterUnavailableError from exc
+
     # --- e-mail ---
 
     async def may_send_mail(self, address: str) -> bool:

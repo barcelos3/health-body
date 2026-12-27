@@ -14,6 +14,7 @@ from health_body_api import sessions
 from health_body_api.config import Settings, get_settings
 from health_body_api.db import Database
 from health_body_api.mail import Mailer
+from health_body_api.security.crypto import ColumnCipher
 from health_body_api.security.jwt import TokenService
 from health_body_api.security.passwords import PasswordService
 from health_body_api.security.ratelimit import RateLimiter
@@ -44,6 +45,13 @@ def get_tokens(request: Request) -> TokenService:
     if not tokens.configured:
         raise HTTPException(503, "Autenticação não configurada")
     return tokens
+
+
+def get_cipher(request: Request) -> ColumnCipher:
+    cipher: ColumnCipher | None = request.app.state.cipher
+    if cipher is None:
+        raise HTTPException(503, "Criptografia não configurada")
+    return cipher
 
 
 def get_limiter(request: Request) -> RateLimiter:
