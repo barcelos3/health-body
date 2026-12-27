@@ -78,6 +78,8 @@ class Settings(BaseSettings):
     web_base_url: str = "http://localhost:3000"
     email_verify_ttl_hours: int = 24
     password_reset_ttl_minutes: int = 30
+    # Depois de revogar o consentimento de dados de saúde, por quanto tempo os dados ficam guardados (D3).
+    health_data_retention_days: int = 30
 
     @model_validator(mode="after")
     def _validate_secrets(self) -> "Settings":

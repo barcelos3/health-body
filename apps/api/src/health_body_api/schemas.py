@@ -1,6 +1,8 @@
 """Corpos das requisições e respostas da API de identidade."""
 
 import uuid
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Annotated, Literal
 
 from email_validator import EmailNotValidError, validate_email
@@ -128,3 +130,82 @@ class ResetIn(Strict):
 
 class PasswordResetDone(BaseModel):
     status: Literal["password_reset"]
+
+
+ConsentType = Literal["terms", "health_data", "ai_processing"]
+
+
+class ConsentIn(Strict):
+    type: ConsentType
+    version: Annotated[str, Field(max_length=32)]
+
+
+class ConsentState(BaseModel):
+    type: ConsentType
+    current_version: str
+    active: bool
+    version: str | None  # versão aceita (a ativa, ou a última revogada)
+    granted_at: datetime | None
+    revoked_at: datetime | None
+    needs_reaccept: bool  # ativo numa versão antiga, ou nunca aceito / revogado
+    revocable: bool
+
+
+class ConsentRecord(BaseModel):
+    type: ConsentType
+    version: str
+    granted_at: datetime
+    revoked_at: datetime | None
+
+
+class ConsentsOut(BaseModel):
+    consents: list[ConsentState]
+    history: list[ConsentRecord]
+    # Com o consentimento de dados de saúde revogado: até quando os dados ficam guardados.
+    health_data_retained_until: datetime | None
+
+
+SexAtBirth = Literal["female", "male"]
+
+
+class ProfileIn(Strict):
+    """Substitui o perfil inteiro. Campos ausentes ficam vazios."""
+
+    birth_date: date | None = None
+    sex_at_birth: SexAtBirth | None = None
+    height_cm: Annotated[int, Field(ge=50, le=250)] | None = None
+    weight_kg: Annotated[Decimal, Field(ge=10, le=500, max_digits=5, decimal_places=2)] | None = None
+    timezone: Annotated[str, Field(max_length=64)] = "America/Sao_Paulo"
+
+
+class ProfileOut(BaseModel):
+    birth_date: date | None
+    sex_at_birth: SexAtBirth | None
+    height_cm: int | None
+    weight_kg: Decimal | None
+    timezone: str
+
+
+class SessionOut(BaseModel):
+    id: uuid.UUID
+    device: str | None
+    created_at: datetime
+    last_used_at: datetime
+    current: bool
+
+
+class SessionsOut(BaseModel):
+    sessions: list[SessionOut]
+
+
+class AuditEntry(BaseModel):
+    id: int
+    action: str
+    actor: str
+    at: datetime
+    detail: str | None  # só em consentimentos: "tipo@versão"
+
+
+class AuditOut(BaseModel):
+    items: list[AuditEntry]
+    next_before: int | None  # passe como `before` para a página seguinte

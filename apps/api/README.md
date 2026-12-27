@@ -88,3 +88,23 @@ Os testes marcados `db` rodam contra o PostgreSQL real e provam o isolamento por
 - O link é conferido antes da senha: link ruim responde `400` mesmo com senha fraca. Senha recusada pela política **não gasta o link**.
 - Redefinir: troca a senha (argon2id), consome o link na mesma transação (dois cliques simultâneos, um vence), **revoga todas as sessões**, libera o bloqueio de login da conta, confirma o e-mail de quem ainda não tinha confirmado (o link prova a posse da caixa) e envia o aviso "senha alterada". O MFA continua ativo.
 - Limites: 10 pedidos e 20 redefinições por IP por hora (`HB_FORGOT_IP_LIMIT`, `HB_RESET_IP_LIMIT`); no máximo 3 e-mails de segurança por endereço por hora (compartilhado com cadastro e aviso de bloqueio). Configuração: `HB_PASSWORD_RESET_TTL_MINUTES`.
+
+## Conta, consentimentos, perfil, sessões e auditoria
+
+Todas exigem `Authorization: Bearer` e respondem `Cache-Control: no-store`. A RLS limita cada consulta ao usuário do token.
+
+| Rota | O que faz |
+|---|---|
+| `GET /v1/me` | Dados da conta |
+| `GET /v1/me/consents` | Estado de cada tipo (`terms`, `health_data`, `ai_processing`): ativo, versão aceita, versão vigente, `needs_reaccept`, `revocable`; histórico completo; `health_data_retained_until` quando o consentimento de saúde está revogado |
+| `POST /v1/me/consents` | `{"type", "version"}` aceita ou reaceita. A versão precisa ser a vigente (`409 consent_version_outdated`). Reaceitar numa versão nova encerra o registro antigo; repetir o aceite não duplica. `ai_processing` exige `health_data` ativo (`409 consent_required`) |
+| `DELETE /v1/me/consents/{type}` | Revoga `health_data` (e junto o `ai_processing`) ou só `ai_processing`. `terms` dá `409 terms_not_revocable`: deixar de aceitar os termos é excluir a conta (Fase 6) |
+| `GET /v1/me/profile` | Perfil de saúde. Funciona com o consentimento revogado (o titular sempre vê os próprios dados) |
+| `PUT /v1/me/profile` | Substitui o perfil inteiro (`birth_date`, `sex_at_birth`, `height_cm` 50 a 250, `weight_kg` 10 a 500 com 2 casas, `timezone` IANA). Exige `health_data` ativo (`403 consent_required`). Data de nascimento entre 1900-01-01 e hoje no fuso informado |
+| `GET /v1/me/sessions` | Sessões ativas: rótulo do aparelho ("Chrome no Linux"), criação, último uso e `current`. Sem IP nem User-Agent |
+| `DELETE /v1/me/sessions/{id}` | Encerra uma sessão. Sessão já encerrada ou de outra pessoa dá `404` |
+| `GET /v1/me/audit` | Eventos da conta do mais novo ao mais antigo (`limit` de 1 a 100, `before` para a página seguinte). Sem IP; `detail` só nos consentimentos (`tipo@versão`) |
+
+- Revogar o consentimento de dados de saúde **não apaga** nada: os dados ficam 30 dias (`HB_HEALTH_DATA_RETENTION_DAYS`) e a eliminação, inclusive "excluir tudo agora", chega na Fase 6. Reaceitar antes do prazo cancela a contagem.
+- A data de nascimento fica cifrada como o segredo do MFA (AES-256-GCM com o id do usuário como dado associado, `HB_DATA_ENCRYPTION_KEY`). Valor copiado para o perfil de outra pessoa não decifra: a API responde 500 em vez de mostrar dado alheio.
+- O cadastro não exige idade mínima. Isso depende da revisão jurídica (titulares menores pedem consentimento dos responsáveis).
