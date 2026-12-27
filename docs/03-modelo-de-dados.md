@@ -18,6 +18,13 @@ erDiagram
     documents ||--o{ processing_events : acompanha
 ```
 
+## Papéis do banco e RLS na prática
+
+- `hb_migrator` é dono das tabelas e roda as migrações (Alembic). `hb_app` é o papel da API e do worker: sem DDL, sem `BYPASSRLS`, sem superusuário. Por isso as políticas valem para a aplicação, e `FORCE ROW LEVEL SECURITY` vale até para o dono.
+- A API abre uma transação por requisição e, com usuário autenticado, executa `set_config('app.user_id', '<uuid>', true)` (equivale a `SET LOCAL`: some no commit e nunca passa para outra requisição do pool). Sem usuário, as políticas não enxergam nenhuma linha.
+- Política padrão: `USING (user_id = app_current_user_id()) WITH CHECK (user_id = app_current_user_id())`. A função `app_current_user_id()` devolve `NULL` quando `app.user_id` não foi definido.
+- Tabelas de apoio da Fase 1, além das abaixo: `sessions`, `refresh_tokens`, `email_tokens` e `mfa_recovery_codes` (ver [plano da Fase 1](plans/fase-1-identidade-e-cadastro.md)).
+
 ## Tabelas
 
 | Tabela | Campos principais | Observações |

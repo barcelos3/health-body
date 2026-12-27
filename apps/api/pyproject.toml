@@ -9,6 +9,10 @@ dependencies = [
     "fastapi==0.168.4",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
+    "sqlalchemy[asyncio]==2.1.10",
+    "psycopg[binary]==3.3.11",
+    "alembic==1.20.1",
+    "structlog==26.1.0",
     "uvicorn==0.58.0",
 ]
 
@@ -17,6 +21,7 @@ dev = [
     "httpx2==2.18.2",
     "mypy==2.5.0",
     "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
     "ruff==0.17.8",
 ]
 
@@ -35,6 +40,9 @@ target-version = "py312"
 select = ["E", "F", "W", "I", "B", "UP", "S", "N", "SIM", "RUF"]
 ignore = []
 
+[tool.ruff.lint.isort]
+known-first-party = ["health_body_api"]
+
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
 
@@ -47,3 +55,6 @@ mypy_path = "src"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = ["db: precisa de PostgreSQL com os papéis hb_app e hb_migrator (make up && make db-init)"]

@@ -87,10 +87,11 @@ Se o contexto padrão do Docker for o Docker Desktop e ele estiver parado, use `
 
 ### Aplicativos
 
-Pré-requisitos: Node.js 22.22.2 ou mais novo e [uv](https://docs.astral.sh/uv/) (instala o Python 3.12 sozinho).
+Pré-requisitos: Node.js 22.22.2 ou mais novo, [uv](https://docs.astral.sh/uv/) (instala o Python 3.12 sozinho) e Docker para o banco. Os testes da API precisam do PostgreSQL do `make up`; sem ele eles são ignorados, e no CI (`HB_REQUIRE_DB=1`) a ausência do banco faz o teste falhar.
 
 ```bash
 make install     # npm ci no web, uv sync --frozen na API e no worker
+make up db-init migrate   # sobe Postgres e Redis, cria os papéis hb_app/hb_migrator, aplica as migrações
 make lint        # eslint, ruff
 make typecheck   # tsc, mypy estrito
 make test        # vitest, pytest, tokens e laudos sintéticos
@@ -99,7 +100,7 @@ make test        # vitest, pytest, tokens e laudos sintéticos
 | App | Rodar localmente | Endereço |
 |---|---|---|
 | Web | `cd apps/web && npm run dev` | `http://localhost:3000` |
-| API | `cd apps/api && uv run uvicorn health_body_api.main:app --reload` | `http://localhost:8000/health` e `/docs` |
+| API | `make -C apps/api run` (usa o `.env` da raiz) | `http://localhost:8000/health`, `/ready` e `/docs` |
 | Worker | `cd apps/worker && uv run celery -A health_body_worker.celery_app worker -l info` | precisa do Redis do `make up` |
 
 Laudos sintéticos para testes: `make fixtures` gera PDFs fictícios de três layouts, com gabarito em JSON, em `tests/fixtures/pdfs/`.

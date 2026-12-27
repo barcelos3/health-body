@@ -34,22 +34,63 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
 
-  python:
-    name: ${{ matrix.app }} (ruff, mypy, pytest)
+  api:
+    name: api (ruff, mypy, pytest)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        app: [api, worker]
     defaults:
       run:
-        working-directory: apps/${{ matrix.app }}
+        working-directory: apps/api
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci_superuser
+          POSTGRES_PASSWORD: ci-only-postgres
+          POSTGRES_DB: healthbody
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci_superuser -d healthbody"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      # Valores só deste job efêmero; nada disto é segredo de verdade.
+      HB_REQUIRE_DB: "1"
+      HB_MIGRATOR_PASSWORD: ci-only-migrator
+      HB_APP_PASSWORD: ci-only-app
+      HB_DATABASE_URL: postgresql+psycopg://hb_app:ci-only-app@localhost:5432/healthbody
+      HB_MIGRATION_DATABASE_URL: postgresql+psycopg://hb_migrator:ci-only-migrator@localhost:5432/healthbody
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: true
-          cache-dependency-glob: apps/${{ matrix.app }}/uv.lock
+          cache-dependency-glob: apps/api/uv.lock
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - name: Papéis do banco
+        run: bash ../../infra/postgres/init/01-roles.sh
+        env:
+          PGHOST: localhost
+          PGPORT: "5432"
+          PGUSER: ci_superuser
+          PGPASSWORD: ci-only-postgres
+          POSTGRES_DB: healthbody
+      - run: uv run alembic upgrade head
+      - run: uv run pytest
+
+  worker:
+    name: worker (ruff, mypy, pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/worker
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/worker/uv.lock
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .

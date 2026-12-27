@@ -1,4 +1,7 @@
-.PHONY: help up down logs ps config tokens tokens-check install lint typecheck test fixtures fixtures-check
+-include .env
+export
+
+.PHONY: help up down logs ps config tokens tokens-check install lint typecheck test fixtures fixtures-check db-init migrate
 
 help: ## Lista os comandos
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -41,7 +44,7 @@ typecheck: ## Tipos (tsc e mypy estrito)
 	cd apps/api && uv run mypy
 	cd apps/worker && uv run mypy
 
-test: ## Testes dos três apps, mais as checagens de tokens e laudos sintéticos
+test: ## Testes dos três apps (a API precisa de `make up db-init migrate`), tokens e laudos sintéticos
 	cd apps/web && npm test
 	cd apps/api && uv run pytest
 	cd apps/worker && uv run pytest
@@ -53,3 +56,9 @@ fixtures: ## Gera os laudos sintéticos (PDF + gabarito) em tests/fixtures/pdfs
 
 fixtures-check: ## Confere se os laudos versionados batem com a geração
 	uv run -q scripts/synthetic/generate_lab_pdfs.py --check
+
+db-init: ## Cria/atualiza os papéis hb_app e hb_migrator num banco já existente (volume antigo)
+	docker compose exec -T postgres bash /docker-entrypoint-initdb.d/01-roles.sh
+
+migrate: ## Aplica as migrações do banco (papel hb_migrator)
+	cd apps/api && uv run alembic upgrade head

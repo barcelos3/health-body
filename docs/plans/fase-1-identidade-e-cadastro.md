@@ -95,6 +95,14 @@ Ordem de dependência: 0 e 1 em paralelo; 2 depende de 1; 3 a 7 dependem de 2; 8
 | Textos legais sem revisão | Consentimento inválido | Marcados como rascunho; revisão jurídica registrada como bloqueio para o lançamento público (Fase 8), não para a Fase 1 |
 | Fase maior que 2 semanas | Atraso | PRs 0 e 1 em paralelo; MFA e recuperação de senha podem sair para uma segunda entrega sem travar o cadastro e o login |
 
-## 7. Fora do escopo
+## 7. Andamento
+
+| PR | Estado |
+|---|---|
+| 0 · Telas que faltam no Penpot | A fazer |
+| 1 · Base da API (banco, Alembic, papéis, RLS, erros, logs, CI com PostgreSQL) | Em revisão |
+| 2 a 10 | A fazer |
+
+## 8. Fora do escopo
 
 Passkeys, login social, convite de dependentes, envio de PDFs (Fase 2), exclusão completa da conta com *crypto-shredding* e exportação dos dados (Fase 6).

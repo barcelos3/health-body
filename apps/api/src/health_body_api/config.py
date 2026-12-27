@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,6 +11,12 @@ class Settings(BaseSettings):
 
     app_name: str = "Health Body API"
     environment: str = "local"
+    log_level: str = "INFO"
+
+    # Conexão da aplicação (papel hb_app: sem DDL, sujeito a RLS). Sem padrão de propósito.
+    database_url: SecretStr | None = None
+    # Conexão das migrações (papel hb_migrator). Só o Alembic usa.
+    migration_database_url: SecretStr | None = None
 
 
 @lru_cache
