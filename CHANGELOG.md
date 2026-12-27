@@ -4,6 +4,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Adicionado
+- Convite para ativar o MFA (ASVS 6.3.3, decisão D1): cada login sem MFA passa por `/proteja-sua-conta` ("Ativar agora" leva à ativação, que volta ao início ao concluir; "Agora não" segue). Telas MFA convite desktop e mobile no Penpot. 3 testes de componente e e2e ajustados (inclui axe e celular na tela nova).
+
 ### Alterado
 - Decisões D1 a D8 do ASVS aceitas (27/12/2026) e registradas em `docs/security/asvs-5-autenticacao-e-sessao.md`. Senhas vazadas (6.2.12, D2): cadastro, troca e redefinição consultam a API Pwned Passwords com *k-anonymity* (só 5 caracteres do SHA-1 saem do servidor), com falha aberta e `HB_PWNED_PASSWORDS_URL` vazio para desligar; erro `password_breached` com mensagem no web. Trocar a senha (7.2.4, D8) encerra todas as sessões, inclusive a atual, e devolve uma sessão nova (`access_token`, `expires_in` e cookie), que o web passa a usar. MFA obrigatório (D1) e o processo de suporte (D6) entram na lista da Fase 8. `httpx2` 2.18.2 passa a ser dependência da API.
 

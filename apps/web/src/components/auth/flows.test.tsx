@@ -8,8 +8,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, push: vi.fn() }
 
 import { NewPasswordFlow, VerifyEmailFlow } from "./email-link-flows";
 import { LoginFlow } from "./login-flow";
+import { MfaInvite } from "./mfa-invite";
 import { ageOn, RegisterFlow } from "./register-flow";
-import { isAuthenticated, resetSessionForTests } from "@/lib/api/session";
+import { isAuthenticated, resetSessionForTests, setSession } from "@/lib/api/session";
 import consent from "@/content/consent.json";
 
 type Route = (body: unknown, request: Request) => Response | Promise<Response>;
@@ -86,13 +87,13 @@ describe("login", () => {
     expect(calls.at(-1)?.body).toEqual({ email: EMAIL_FIXTURE });
   });
 
-  it("sem MFA, entra e vai para o início com o token só na memória", async () => {
+  it("sem MFA, entra com o token só na memória e é convidado a ativar a verificação", async () => {
     routes["/api/v1/auth/login"] = () => json(200, { status: "authenticated", access_token: "tok", expires_in: 600 });
     render(<LoginFlow />);
     type("E-mail", `  ${EMAIL_FIXTURE} `);
     type("Senha", PASSWORD_FIXTURE);
     fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/proteja-sua-conta"));
     expect(calls[0].body).toEqual({ email: EMAIL_FIXTURE, password: PASSWORD_FIXTURE });
     expect(isAuthenticated()).toBe(true);
     expect(window.localStorage.length + window.sessionStorage.length).toBe(0);
@@ -289,5 +290,36 @@ describe("links do e-mail", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar nova senha" }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/entrar?aviso=senha-alterada"));
     expect(calls[0].body).toEqual({ token: "uid.ok", password: PASSWORD_FIXTURE });
+  });
+});
+
+describe("convite para ativar o MFA (decisão D1)", () => {
+  const me = (mfa_enabled: boolean) => () => json(200, { email: EMAIL_FIXTURE, display_name: "Marina", mfa_enabled });
+
+  it("sem MFA, oferece ativar agora ou seguir", async () => {
+    setSession("tok", 600);
+    routes["/api/v1/me"] = me(false);
+    render(<MfaInvite />);
+    expect(await screen.findByRole("heading", { name: "Proteja sua conta" })).toHaveFocus();
+    expect(screen.getByRole("link", { name: "Ativar agora" })).toHaveAttribute(
+      "href",
+      "/verificacao-em-duas-etapas?origem=convite",
+    );
+    expect(screen.getByRole("link", { name: "Agora não" })).toHaveAttribute("href", "/");
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it("quem já tem MFA segue direto para o início", async () => {
+    setSession("tok", 600);
+    routes["/api/v1/me"] = me(true);
+    render(<MfaInvite />);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
+    expect(screen.queryByRole("heading", { name: "Proteja sua conta" })).toBeNull();
+  });
+
+  it("sem sessão, volta ao login", async () => {
+    routes["/api/v1/auth/refresh"] = () => json(401, { code: "session_expired" });
+    render(<MfaInvite />);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/entrar"));
   });
 });

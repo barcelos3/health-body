@@ -8,6 +8,7 @@ import {
   mailLink,
   mailSubjects,
   newEmail,
+  skipMfaInvite,
   NEW_PASSPHRASE,
   PASSPHRASE,
   test,
@@ -44,13 +45,11 @@ test("cadastro → confirmação → login → ativar MFA → login com o app �
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Senha", { exact: true }).fill(PASSPHRASE);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { name: "Olá, Marina" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Proteja sua conta" })).toBeVisible();
   expect(await page.evaluate(() => localStorage.length + sessionStorage.length + document.cookie.length)).toBe(0);
 
-  // Ativar MFA (com a senha e um código calculado da chave mostrada)
-  await page.getByRole("link", { name: "Meu perfil" }).click();
-  await page.getByRole("link", { name: "Segurança" }).first().click();
-  await page.getByRole("link", { name: "Ativar" }).click();
+  // Ativar MFA pelo convite do login (com a senha e um código calculado da chave mostrada)
+  await page.getByRole("link", { name: "Ativar agora" }).click();
   const secret = (await page.locator("code").textContent()) ?? "";
   expect(secret.replace(/\s/g, "")).toMatch(/^[A-Z2-7]{32}$/);
   await expect(page.getByRole("img", { name: /QR code/ })).toBeVisible();
@@ -63,6 +62,8 @@ test("cadastro → confirmação → login → ativar MFA → login com o app �
   await expect(page.getByRole("button", { name: "Concluir" })).toBeDisabled();
   await page.getByRole("checkbox", { name: /Guardei/ }).check();
   await page.getByRole("button", { name: "Concluir" }).click();
+  await expect(page.getByRole("heading", { name: "Olá, Marina" })).toBeVisible();
+  await page.goto("/perfil/seguranca");
   await expect(page.getByText("10 de 10 códigos de recuperação restantes")).toBeVisible();
   expect((await mailSubjects(email)).some((s) => /ativada/.test(s))).toBe(true);
 
@@ -97,7 +98,7 @@ test("recuperação de senha: link do e-mail, senha nova e a sessão antiga cai"
   const other = await browser.newContext();
   const otherPage = await other.newPage();
   await login(otherPage, email);
-  await expect(otherPage.getByRole("heading", { name: /Olá/ })).toBeVisible();
+  await skipMfaInvite(otherPage);
 
   await page.goto("/esqueci-senha");
   await page.getByLabel("E-mail").fill(email);
@@ -112,7 +113,7 @@ test("recuperação de senha: link do e-mail, senha nova e a sessão antiga cai"
   await expect(page.getByRole("status")).toContainText("Senha alterada");
 
   await login(page, email, NEW_PASSPHRASE);
-  await expect(page.getByRole("heading", { name: /Olá/ })).toBeVisible();
+  await skipMfaInvite(page);
 
   await otherPage.reload();
   await expect(otherPage).toHaveURL(/\/entrar/);
@@ -148,7 +149,7 @@ test("login só com o teclado", async ({ page }) => {
   await expect(page.getByLabel("Senha", { exact: true })).toBeFocused();
   await page.keyboard.type(PASSPHRASE);
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: /Olá/ })).toBeVisible();
+  await skipMfaInvite(page);
 });
 
 test("acessibilidade (axe, WCAG 2.2 A e AA) nas telas da fase", async ({ page }) => {
@@ -167,8 +168,8 @@ test("acessibilidade (axe, WCAG 2.2 A e AA) nas telas da fase", async ({ page })
   }
   const email = await createVerifiedAccount("axe");
   await login(page, email);
-  await expect(page.getByRole("heading", { name: /Olá/ })).toBeVisible();
-  for (const path of ["/", "/perfil", "/perfil/seguranca", "/perfil/privacidade", "/verificacao-em-duas-etapas"]) {
+  await skipMfaInvite(page);
+  for (const path of ["/", "/proteja-sua-conta", "/perfil", "/perfil/seguranca", "/perfil/privacidade", "/verificacao-em-duas-etapas"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
     await check(path);
@@ -183,7 +184,9 @@ test("@celular telas sem rolagem lateral e com saída da conta", async ({ page }
   }
   const email = await createVerifiedAccount("celular");
   await login(page, email);
-  await expect(page.getByRole("heading", { name: /Olá/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Proteja sua conta" })).toBeVisible();
+  expect(await overflow(), "/proteja-sua-conta").toBeLessThanOrEqual(0);
+  await skipMfaInvite(page);
   for (const path of ["/perfil", "/perfil/seguranca", "/perfil/privacidade"]) {
     await page.goto(path);
     await expect(page.getByRole("button", { name: "Sair da conta" })).toBeVisible();
