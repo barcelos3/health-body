@@ -111,4 +111,5 @@ Ordem: 0 e 1 em paralelo; 2 depende de 1; 3 e 4 dependem de 2; 5 depende de 4; 6
 | 3 · API: registro do envio, URL pré-assinada, conclusão e fila, limites, duplicidade, consentimento; também lista, detalhe e exclusão (adiantados do PR 5) | Feito (PR #34) |
 | 4 · Worker: validação isolada (`pypdf`), ClamAV, cifra e guarda, varredura de parados e expirados; ClamAV no CI | Feito (PR #35) |
 | 5 · Ver e baixar por link de uso único, uso do espaço, cabeçalhos do PDF no proxy | Feito (PR #36) |
-| 6 · Progresso em tempo real: eventos publicados no Redis pela API e pelo worker, rota SSE com retomada, proxy sem o tempo limite curto | Em revisão |
+| 6 · Progresso em tempo real: eventos publicados no Redis pela API e pelo worker, rota SSE com retomada, proxy sem o tempo limite curto | Feito (PR #37) |
+| 7 · Web: tela Documentos (envio múltiplo direto ao armazenamento, progresso, cancelar e tentar de novo, lista, ver, baixar, excluir, vazio, envio pausado), CSP `connect-src` | Em revisão |

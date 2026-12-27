@@ -57,6 +57,18 @@ Iguais ao Penpot (arquivo "Health Body - Design System e Telas", páginas Telas 
 - **Ativar MFA:** QR code gerado no navegador (`qrcode`, SVG como imagem `data:`, permitido pela CSP), chave em grupos de 4 com botão de copiar, código de 6 dígitos; depois, os 10 códigos com copiar, baixar `.txt` e a confirmação "Guardei" antes de concluir.
 - Os formulários de "Alterar senha" e de "Desativar" a verificação em duas etapas abrem dentro do próprio cartão (Penpot: Segurança / Alterar senha e Segurança / Desativar verificação).
 
+## Documentos (Fase 2)
+
+| Rota | Telas do Penpot |
+|---|---|
+| `/documentos` | Documentos, Documentos / Enviando, Vazio, Envio bloqueado e Excluir |
+
+- **Envio** (`src/lib/documents/use-uploads.ts`): o navegador confere tipo e tamanho (até 20 MB), calcula o SHA-256 (`crypto.subtle`), registra na API e envia **direto ao armazenamento** pela URL pré-assinada, com `XMLHttpRequest` (o `fetch` ainda não informa o progresso do envio). Até 3 arquivos ao mesmo tempo e 20 por lote; rede caída tenta de novo até 3 vezes; cancelar interrompe e apaga o registro; "Tentar de novo" recomeça. A CSP libera em `connect-src` só a origem do armazenamento (`HB_S3_PUBLIC_URL`, a mesma variável da API).
+- **Progresso** (`src/lib/documents/events.ts`): lê o SSE de `/api/v1/documents/events` com `fetch` (o `EventSource` não manda `Authorization`), reconecta com `Last-Event-ID` e recarrega a lista a cada reconexão. Cada evento traz só o id; o estado vem de `GET /v1/documents/{id}`. Enquanto houver documento em verificação, a tela também consulta a cada 5 s.
+- **Ver e baixar**: link de uso único da API. "Ver" abre a aba no próprio clique (senão o navegador bloqueia) e só depois recebe o endereço; "Baixar" navega para o link com `attachment`.
+- **Moldura**: `AppShell` (`src/components/account/account-shell.tsx`) é a moldura comum das telas autenticadas; `AccountShell` é a do Perfil, com as abas. O conteúdo de Documentos só monta depois de a moldura recuperar a sessão.
+- **Diferenças em relação ao Penpot**: as colunas Laboratório e Data da coleta e o "Revisar" entram com a extração (Fase 3); no celular, a barra de abas inferior entra quando existirem Resumo, Exames e Tendências (por ora, voltar e título, como no Perfil).
+
 ## Testes e2e (Playwright)
 
 `e2e/fase-1.spec.ts`, com a API de verdade (uvicorn com PostgreSQL, Redis e Mailpit) e o build de produção (`next start`, CSP estrita). `make up migrate` e depois `make e2e` na raiz; localmente usa o Chrome instalado (`HB_E2E_CHANNEL=chrome`), no CI o Chromium do Playwright (job `e2e (Playwright)`).

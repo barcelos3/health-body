@@ -5,6 +5,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 2, PR 7: tela `/documentos` no web, igual ao Penpot (Documentos, Enviando, Vazio, Envio bloqueado e Excluir). Envio de vários PDFs direto ao armazenamento com SHA-256 no navegador, progresso, até 3 ao mesmo tempo, novas tentativas, cancelar e tentar de novo; arquivo repetido com a data do envio anterior; recusas com o motivo em linguagem simples; ver (aba nova com link de uso único), baixar e excluir com confirmação; uso do espaço. Progresso pelos eventos em tempo real, com consulta a cada 5 s enquanto houver verificação. `AppShell` como moldura comum (Documentos no menu). CSP com a origem do armazenamento em `connect-src`. 10 testes de componente e uma volta completa no Chrome com API, worker e ClamAV reais.
+
+### Corrigido
+- O fluxo de eventos descartava mensagens que chegavam fora de ordem (a API e o worker publicam em paralelo); agora lembra os ids já enviados. Teste novo na API.
+
+### Adicionado
 - Fase 2, PR 6: progresso em tempo real. API e worker publicam cada evento de `processing_events` no canal Redis da pessoa depois do commit (só ids, etapa e estado); `GET /v1/documents/events` em SSE com retomada pelo `Last-Event-ID`, sinal de vida a cada 15 s com conferência da sessão e fim em 5 min. O proxy do web repassa `Last-Event-ID` e dá 6 min ao fluxo. 5 testes novos na API (inclusive evento chegando durante a conexão e sessão encerrada), publicação conferida no worker, 1 teste no web.
 
 ### Adicionado
