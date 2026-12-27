@@ -2,7 +2,7 @@
 
 API do Health Body (Python 3.12, FastAPI, Pydantic v2): autenticação, regras de negócio, URLs pré-assinadas, dashboard e trilha de auditoria.
 
-**Status:** base da Fase 1: `GET /health` (processo), `GET /ready` (banco), erros `application/problem+json`, logs JSON sem dados pessoais, SQLAlchemy assíncrono e Alembic. As rotas de identidade entram nos próximos PRs do [plano da Fase 1](../../docs/plans/fase-1-identidade-e-cadastro.md).
+**Status:** base da Fase 1 com as tabelas de identidade (migração `0002`, RLS por usuário): `GET /health` (processo), `GET /ready` (banco), erros `application/problem+json`, logs JSON sem dados pessoais, SQLAlchemy assíncrono e Alembic. As rotas de identidade entram nos próximos PRs do [plano da Fase 1](../../docs/plans/fase-1-identidade-e-cadastro.md).
 
 | Comando | O que faz |
 |---|---|

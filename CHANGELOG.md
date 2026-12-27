@@ -5,6 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Tabelas de identidade (PR 2 da Fase 1), migração `0002`: `users`, `profiles`, `consents`, `audit_logs`, `sessions`, `refresh_tokens`, `email_tokens` e `mfa_recovery_codes`, com RLS por usuário, privilégios mínimos para o `hb_app` (auditoria só acrescenta; consentimento só se revoga; usuário não é apagado pela API) e a função `auth_lookup_user` como única consulta por e-mail antes do login. Modelos SQLAlchemy em `models.py`, `alembic check` nos testes e 33 testes de isolamento contra o PostgreSQL real.
 - Base da API para a Fase 1 (PR 1): conexão assíncrona com o PostgreSQL (SQLAlchemy 2.1, psycopg 3), Alembic com a migração `0001` (função `app_current_user_id()` das políticas de RLS), papéis `hb_migrator` (DDL) e `hb_app` (sem DDL, sem `BYPASSRLS`) criados por `infra/postgres/init/01-roles.sh`, `GET /ready`, erros em `application/problem+json` sem eco do valor enviado, logs JSON sem dados pessoais com `X-Request-ID`, e testes de RLS contra o PostgreSQL real. `make db-init` e `make migrate`.
 - Licença Apache-2.0 (`LICENSE`, `NOTICE`) e campo de licença nos três apps.
 - Plano da Fase 1 (identidade e cadastro): `docs/plans/fase-1-identidade-e-cadastro.md`, com as decisões D1 a D4 tomadas, desenho de sessão, MFA, RLS e limites, 11 PRs e critérios de pronto.
