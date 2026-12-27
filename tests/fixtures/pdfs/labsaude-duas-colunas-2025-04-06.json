@@ -1,0 +1,108 @@
+{
+  "synthetic": true,
+  "layout": "duas-colunas",
+  "laboratory": "LabSaúde Central",
+  "laboratory_unit": "Matriz",
+  "patient": "Beatriz Moraes",
+  "collected_at": "2025-04-06",
+  "injection": false,
+  "identifiers": {
+    "name": "Beatriz Moraes",
+    "cpf": "031.999.741-49",
+    "cns": "877500807125461",
+    "email": "beatriz.moraes64@exemplo.test",
+    "protocol": "2025-3389310"
+  },
+  "results": [
+    {
+      "analyte": "HCM",
+      "value_text": "41,1",
+      "value": 41.1,
+      "unit": "pg",
+      "reference_text": "27,0 a 33,0",
+      "section": "Hemograma",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Hemoglobina",
+      "value_text": "12,4",
+      "value": 12.4,
+      "unit": "g/dL",
+      "reference_text": "12,0 a 16,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Hematócrito",
+      "value_text": "38,5",
+      "value": 38.5,
+      "unit": "%",
+      "reference_text": "36,0 a 46,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Leucócitos",
+      "value_text": "4.062",
+      "value": 4062.0,
+      "unit": "/µL",
+      "reference_text": "4.000 a 11.000",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Linfócitos",
+      "value_text": "3.231",
+      "value": 3231.0,
+      "unit": "/µL",
+      "reference_text": "1.000 a 4.000",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "LDL colesterol",
+      "value_text": "118",
+      "value": 118.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 130",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ácido úrico",
+      "value_text": "2,9",
+      "value": 2.9,
+      "unit": "mg/dL",
+      "reference_text": "2,4 a 6,0",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Fosfatase alcalina",
+      "value_text": "86",
+      "value": 86.0,
+      "unit": "U/L",
+      "reference_text": "35 a 105",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ferro sérico",
+      "value_text": "56",
+      "value": 56.0,
+      "unit": "µg/dL",
+      "reference_text": "50 a 170",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 2
+    }
+  ]
+}

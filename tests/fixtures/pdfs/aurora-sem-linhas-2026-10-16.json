@@ -1,0 +1,260 @@
+{
+  "synthetic": true,
+  "layout": "sem-linhas",
+  "laboratory": "Aurora Análises Clínicas",
+  "laboratory_unit": "Posto Norte",
+  "patient": "Caio Alves",
+  "collected_at": "2026-10-16",
+  "injection": false,
+  "identifiers": {
+    "name": "Caio Alves",
+    "birth": "02/08/2000",
+    "cpf": "631.747.888-13",
+    "phone": "(00) 96351-3756",
+    "address": "Rua Fictícia 46, 791 · Bairro Exemplo · CEP 00311-745",
+    "doctor": "Dr(a). Helena Quaresma · CRM-XX 367325",
+    "protocol": "2026-4651515"
+  },
+  "results": [
+    {
+      "analyte": "HCM",
+      "value_text": "29,5",
+      "value": 29.5,
+      "unit": "pg",
+      "reference_text": "27,0 a 33,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Hematócrito",
+      "value_text": "45,3",
+      "value": 45.3,
+      "unit": "%",
+      "reference_text": "36,0 a 46,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "LEUCÓCITOS TOTAIS",
+      "value_text": "5,24",
+      "value": 5.24,
+      "unit": "x10³/µL",
+      "reference_text": "4,00 - 11,00",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "SEGMENTADOS",
+      "value_text": "4.608",
+      "value": 4608.0,
+      "unit": "/µL",
+      "reference_text": "1.800 a 7.500",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "GLICOSE JEJUM",
+      "value_text": "70",
+      "value": 70.0,
+      "unit": "mg/dL",
+      "reference_text": "70 a 99",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "HbA1c",
+      "value_text": "4,9",
+      "value": 4.9,
+      "unit": "%",
+      "reference_text": "Inferior a 5,7",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "LDL-C",
+      "value_text": "97",
+      "value": 97.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 130",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "COLESTEROL TOTAL",
+      "value_text": "128",
+      "value": 128.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 190",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "eGFR",
+      "value_text": "81",
+      "value": 81.0,
+      "unit": "mL/min/1,73m²",
+      "reference_text": "Superior a 60",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ureia",
+      "value_text": "13",
+      "value": 13.0,
+      "unit": "mg/dL",
+      "reference_text": "15 a 45",
+      "section": "Rins",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Ácido úrico",
+      "value_text": "2,1",
+      "value": 2.1,
+      "unit": "mg/dL",
+      "reference_text": "2,4 a 6,0",
+      "section": "Rins",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "GGT",
+      "value_text": "19",
+      "value": 19.0,
+      "unit": "U/L",
+      "reference_text": "5 a 36",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "AST",
+      "value_text": "36",
+      "value": 36.0,
+      "unit": "U/L",
+      "reference_text": "Até 32",
+      "section": "Fígado",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "ALT",
+      "value_text": "38",
+      "value": 38.0,
+      "unit": "U/L",
+      "reference_text": "Até 33",
+      "section": "Fígado",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Fosfatase alcalina",
+      "value_text": "90",
+      "value": 90.0,
+      "unit": "U/L",
+      "reference_text": "35 a 105",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "TSH",
+      "value_text": "3,77",
+      "value": 3.77,
+      "unit": "µUI/mL",
+      "reference_text": "0,40 a 4,00",
+      "section": "Tireoide",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "T4L",
+      "value_text": "0,62",
+      "value": 0.62,
+      "unit": "ng/dL",
+      "reference_text": "0,70 a 1,80",
+      "section": "Tireoide",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "FERRO",
+      "value_text": "131",
+      "value": 131.0,
+      "unit": "µg/dL",
+      "reference_text": "50 a 170",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Vitamina D (25-OH)",
+      "value_text": "46",
+      "value": 46.0,
+      "unit": "ng/mL",
+      "reference_text": "30 a 100",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ferritina",
+      "value_text": "14",
+      "value": 14.0,
+      "unit": "ng/mL",
+      "reference_text": "15 a 150",
+      "section": "Vitaminas",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Vitamina B12",
+      "value_text": "495",
+      "value": 495.0,
+      "unit": "pg/mL",
+      "reference_text": "200 a 900",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "PCR",
+      "value_text": "4,8",
+      "value": 4.8,
+      "unit": "mg/L",
+      "reference_text": "Inferior a 5,0",
+      "section": "Inflamação",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Cálcio total",
+      "value_text": "9,6",
+      "value": 9.6,
+      "unit": "mg/dL",
+      "reference_text": "8,6 a 10,2",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "K",
+      "value_text": "3,4",
+      "value": 3.4,
+      "unit": "mmol/L",
+      "reference_text": "3,5 a 5,1",
+      "section": "Eletrólitos",
+      "flag": "L",
+      "page": 2
+    }
+  ]
+}

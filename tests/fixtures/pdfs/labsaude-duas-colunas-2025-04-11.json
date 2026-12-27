@@ -1,0 +1,148 @@
+{
+  "synthetic": true,
+  "layout": "duas-colunas",
+  "laboratory": "LabSaúde Central",
+  "laboratory_unit": "Matriz",
+  "patient": "Caio Alves",
+  "collected_at": "2025-04-11",
+  "injection": false,
+  "identifiers": {
+    "name": "Caio Alves",
+    "cpf": "631.747.888-13",
+    "cns": "877034918753877",
+    "email": "caio.alves29@exemplo.test",
+    "protocol": "2025-7020259"
+  },
+  "results": [
+    {
+      "analyte": "Hemoglobina",
+      "value_text": "19,6",
+      "value": 19.6,
+      "unit": "g/dL",
+      "reference_text": "12,0 a 16,0",
+      "section": "Hemograma",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Neutrófilos",
+      "value_text": "1.468",
+      "value": 1468.0,
+      "unit": "/µL",
+      "reference_text": "1.800 a 7.500",
+      "section": "Hemograma",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Colesterol total",
+      "value_text": "235",
+      "value": 235.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 190",
+      "section": "Lipídios",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "LDL colesterol",
+      "value_text": "111",
+      "value": 111.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 130",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "TFG estimada (CKD-EPI)",
+      "value_text": "100",
+      "value": 100.0,
+      "unit": "mL/min/1,73m²",
+      "reference_text": "Superior a 60",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Fosfatase alcalina",
+      "value_text": "29",
+      "value": 29.0,
+      "unit": "U/L",
+      "reference_text": "35 a 105",
+      "section": "Fígado",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "TGP (ALT)",
+      "value_text": "29",
+      "value": 29.0,
+      "unit": "U/L",
+      "reference_text": "Até 33",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "TGO (AST)",
+      "value_text": "22",
+      "value": 22.0,
+      "unit": "U/L",
+      "reference_text": "Até 32",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Albumina",
+      "value_text": "5,1",
+      "value": 5.1,
+      "unit": "g/dL",
+      "reference_text": "3,5 a 5,2",
+      "section": "Fígado",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "Vitamina D (25-OH)",
+      "value_text": "74",
+      "value": 74.0,
+      "unit": "ng/mL",
+      "reference_text": "30 a 100",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "Ferro sérico",
+      "value_text": "210",
+      "value": 210.0,
+      "unit": "µg/dL",
+      "reference_text": "50 a 170",
+      "section": "Vitaminas",
+      "flag": "H",
+      "page": 2
+    },
+    {
+      "analyte": "Vitamina B12",
+      "value_text": "388",
+      "value": 388.0,
+      "unit": "pg/mL",
+      "reference_text": "200 a 900",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "Sódio",
+      "value_text": "144",
+      "value": 144.0,
+      "unit": "mmol/L",
+      "reference_text": "136 a 145",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 2
+    }
+  ]
+}

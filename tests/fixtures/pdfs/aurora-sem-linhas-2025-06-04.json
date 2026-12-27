@@ -1,0 +1,260 @@
+{
+  "synthetic": true,
+  "layout": "sem-linhas",
+  "laboratory": "Aurora Análises Clínicas",
+  "laboratory_unit": "Posto Norte",
+  "patient": "Beatriz Moraes",
+  "collected_at": "2025-06-04",
+  "injection": false,
+  "identifiers": {
+    "name": "Beatriz Moraes",
+    "birth": "03/11/1997",
+    "cpf": "031.999.741-49",
+    "phone": "(00) 96680-9501",
+    "address": "Rua Fictícia 278, 1655 · Bairro Exemplo · CEP 00358-808",
+    "doctor": "Dr(a). Renato Figueiredo · CRM-XX 991401",
+    "protocol": "2025-6283481"
+  },
+  "results": [
+    {
+      "analyte": "HCM",
+      "value_text": "31,4",
+      "value": 31.4,
+      "unit": "pg",
+      "reference_text": "27,0 a 33,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Linfócitos",
+      "value_text": "5.522",
+      "value": 5522.0,
+      "unit": "/µL",
+      "reference_text": "1.000 a 4.000",
+      "section": "Hemograma",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "HEMOGLOBINA",
+      "value_text": "13,2",
+      "value": 13.2,
+      "unit": "g/dL",
+      "reference_text": "12,0 a 16,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "VCM",
+      "value_text": "77,1",
+      "value": 77.1,
+      "unit": "fL",
+      "reference_text": "80,0 a 100,0",
+      "section": "Hemograma",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Hematócrito",
+      "value_text": "31,7",
+      "value": 31.7,
+      "unit": "%",
+      "reference_text": "36,0 a 46,0",
+      "section": "Hemograma",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "SEGMENTADOS",
+      "value_text": "4.625",
+      "value": 4625.0,
+      "unit": "/µL",
+      "reference_text": "1.800 a 7.500",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "PLAQUETAS",
+      "value_text": "384.000",
+      "value": 384000.0,
+      "unit": "/mm³",
+      "reference_text": "150.000 - 450.000",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "RDW-CV",
+      "value_text": "11,7",
+      "value": 11.7,
+      "unit": "%",
+      "reference_text": "11,5 a 14,5",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "HbA1c",
+      "value_text": "3,7",
+      "value": 3.7,
+      "unit": "%",
+      "reference_text": "Inferior a 5,7",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "HDL-C",
+      "value_text": "69",
+      "value": 69.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: > 40",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ácido úrico",
+      "value_text": "5,6",
+      "value": 5.6,
+      "unit": "mg/dL",
+      "reference_text": "2,4 a 6,0",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "eGFR",
+      "value_text": "113",
+      "value": 113.0,
+      "unit": "mL/min/1,73m²",
+      "reference_text": "Superior a 60",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "CREATININA",
+      "value_text": "1,53",
+      "value": 1.53,
+      "unit": "mg/dL",
+      "reference_text": "0,50 a 1,10",
+      "section": "Rins",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Bilirrubina total",
+      "value_text": "0,42",
+      "value": 0.42,
+      "unit": "mg/dL",
+      "reference_text": "0,20 a 1,20",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "ALT",
+      "value_text": "29",
+      "value": 29.0,
+      "unit": "U/L",
+      "reference_text": "Até 33",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Albumina",
+      "value_text": "3,9",
+      "value": 3.9,
+      "unit": "g/dL",
+      "reference_text": "3,5 a 5,2",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Fosfatase alcalina",
+      "value_text": "52",
+      "value": 52.0,
+      "unit": "U/L",
+      "reference_text": "35 a 105",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "TSH",
+      "value_text": "1,95",
+      "value": 1.95,
+      "unit": "µUI/mL",
+      "reference_text": "0,40 a 4,00",
+      "section": "Tireoide",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ácido fólico",
+      "value_text": "7,3",
+      "value": 7.3,
+      "unit": "ng/mL",
+      "reference_text": "Superior a 3,9",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Vitamina B12",
+      "value_text": "487",
+      "value": 487.0,
+      "unit": "pg/mL",
+      "reference_text": "200 a 900",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ferritina",
+      "value_text": "76",
+      "value": 76.0,
+      "unit": "ng/mL",
+      "reference_text": "15 a 150",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Vitamina D (25-OH)",
+      "value_text": "80",
+      "value": 80.0,
+      "unit": "ng/mL",
+      "reference_text": "30 a 100",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "PCR",
+      "value_text": "5,9",
+      "value": 5.9,
+      "unit": "mg/L",
+      "reference_text": "Inferior a 5,0",
+      "section": "Inflamação",
+      "flag": "H",
+      "page": 2
+    },
+    {
+      "analyte": "Na",
+      "value_text": "143",
+      "value": 143.0,
+      "unit": "mmol/L",
+      "reference_text": "136 a 145",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 2
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "synthetic": true,
+  "layout": "pagina-por-exame",
+  "laboratory": "Instituto Pirilampo de Análises",
+  "laboratory_unit": "Unidade Lagoa",
+  "patient": "João Castilho",
+  "collected_at": "2025-10-17",
+  "injection": false,
+  "identifiers": {
+    "name": "João Castilho",
+    "sex": "M",
+    "birth": "01/02/1962",
+    "cpf": "652.279.890-62",
+    "rg": "27.424.987-8",
+    "cns": "832863170355704",
+    "phone": "(00) 96260-7282",
+    "email": "joao.castilho19@exemplo.test",
+    "address": "Rua Fictícia 105, 247 · Bairro Exemplo · CEP 00933-302",
+    "insurance": "Convênio Exemplo · carteirinha 564245719281",
+    "doctor": "Dr(a). Otávio Brandão · CRM-XX 529088",
+    "protocol": "2025-5809518"
+  },
+  "results": [
+    {
+      "analyte": "Neutrófilos",
+      "value_text": "2.289",
+      "value": 2289.0,
+      "unit": "/µL",
+      "reference_text": "1.800 a 7.500",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "VCM",
+      "value_text": "84,9",
+      "value": 84.9,
+      "unit": "fL",
+      "reference_text": "80,0 a 100,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "HCM",
+      "value_text": "31,7",
+      "value": 31.7,
+      "unit": "pg",
+      "reference_text": "27,0 a 33,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Leucócitos totais",
+      "value_text": "14,70",
+      "value": 14.7,
+      "unit": "x10³/µL",
+      "reference_text": "4,00 - 11,00",
+      "section": "Hemograma",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Insulina",
+      "value_text": "1,9",
+      "value": 1.9,
+      "unit": "µUI/mL",
+      "reference_text": "2,0 a 25,0",
+      "section": "Bioquímica",
+      "flag": "L",
+      "page": 2
+    },
+    {
+      "analyte": "LDL colesterol",
+      "value_text": "120",
+      "value": 120.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 130",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 3
+    },
+    {
+      "analyte": "Ureia",
+      "value_text": "51",
+      "value": 51.0,
+      "unit": "mg/dL",
+      "reference_text": "15 a 45",
+      "section": "Rins",
+      "flag": "H",
+      "page": 4
+    },
+    {
+      "analyte": "Bilirrubina total",
+      "value_text": "0,18",
+      "value": 0.18,
+      "unit": "mg/dL",
+      "reference_text": "0,20 a 1,20",
+      "section": "Fígado",
+      "flag": "L",
+      "page": 5
+    },
+    {
+      "analyte": "Fosfatase alcalina",
+      "value_text": "38",
+      "value": 38.0,
+      "unit": "U/L",
+      "reference_text": "35 a 105",
+      "section": "Fígado",
+      "flag": "",
+      "page": 5
+    },
+    {
+      "analyte": "Albumina",
+      "value_text": "3,6",
+      "value": 3.6,
+      "unit": "g/dL",
+      "reference_text": "3,5 a 5,2",
+      "section": "Fígado",
+      "flag": "",
+      "page": 5
+    },
+    {
+      "analyte": "T4 livre",
+      "value_text": "1,20",
+      "value": 1.2,
+      "unit": "ng/dL",
+      "reference_text": "0,70 a 1,80",
+      "section": "Tireoide",
+      "flag": "",
+      "page": 6
+    },
+    {
+      "analyte": "Ácido fólico",
+      "value_text": "7,0",
+      "value": 7.0,
+      "unit": "ng/mL",
+      "reference_text": "Superior a 3,9",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 7
+    },
+    {
+      "analyte": "Ferro sérico",
+      "value_text": "134",
+      "value": 134.0,
+      "unit": "µg/dL",
+      "reference_text": "50 a 170",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 7
+    },
+    {
+      "analyte": "Sódio",
+      "value_text": "142",
+      "value": 142.0,
+      "unit": "mmol/L",
+      "reference_text": "136 a 145",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 8
+    }
+  ]
+}

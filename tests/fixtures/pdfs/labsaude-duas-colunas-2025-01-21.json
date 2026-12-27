@@ -1,0 +1,88 @@
+{
+  "synthetic": true,
+  "layout": "duas-colunas",
+  "laboratory": "LabSaúde Central",
+  "laboratory_unit": "Matriz",
+  "patient": "Ana Ribeiro",
+  "collected_at": "2025-01-21",
+  "injection": false,
+  "identifiers": {
+    "name": "Ana Ribeiro",
+    "cpf": "289.579.612-34",
+    "cns": "861236469334816",
+    "email": "ana.ribeiro63@exemplo.test",
+    "protocol": "2025-7274689"
+  },
+  "results": [
+    {
+      "analyte": "HCM",
+      "value_text": "40,1",
+      "value": 40.1,
+      "unit": "pg",
+      "reference_text": "27,0 a 33,0",
+      "section": "Hemograma",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Triglicérides",
+      "value_text": "96",
+      "value": 96.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 150",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Albumina",
+      "value_text": "5,9",
+      "value": 5.9,
+      "unit": "g/dL",
+      "reference_text": "3,5 a 5,2",
+      "section": "Fígado",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Gama GT",
+      "value_text": "43",
+      "value": 43.0,
+      "unit": "U/L",
+      "reference_text": "5 a 36",
+      "section": "Fígado",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "T4 livre",
+      "value_text": "0,98",
+      "value": 0.98,
+      "unit": "ng/dL",
+      "reference_text": "0,70 a 1,80",
+      "section": "Tireoide",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ferro sérico",
+      "value_text": "208",
+      "value": 208.0,
+      "unit": "µg/dL",
+      "reference_text": "50 a 170",
+      "section": "Vitaminas",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Ferritina",
+      "value_text": "137",
+      "value": 137.0,
+      "unit": "ng/mL",
+      "reference_text": "15 a 150",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    }
+  ]
+}

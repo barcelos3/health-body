@@ -1,7 +1,7 @@
 -include .env
 export
 
-.PHONY: help up up-av storage-init down logs ps config tokens tokens-check install lint typecheck test fixtures fixtures-check db-init migrate catalog
+.PHONY: help up up-av storage-init down logs ps config tokens tokens-check install lint typecheck test fixtures fixtures-check fixtures-scanned db-init migrate catalog
 
 help: ## Lista os comandos
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -75,8 +75,12 @@ e2e: ## e2e (Playwright): API, worker e web de verdade; precisa de `make up-av m
 fixtures: ## Gera os laudos sintéticos (PDF + gabarito) em tests/fixtures/pdfs
 	uv run scripts/synthetic/generate_lab_pdfs.py
 
-fixtures-check: ## Confere se os laudos versionados batem com a geração
+fixtures-check: ## Confere se os laudos versionados batem com a geração e se os escaneados são determinísticos
 	uv run -q scripts/synthetic/generate_lab_pdfs.py --check
+	uv run -q scripts/synthetic/scan_lab_pdfs.py --check
+
+fixtures-scanned: ## Gera as versões escaneadas (só imagem) dos laudos em tests/fixtures/pdfs-scanned (fora do git)
+	uv run -q scripts/synthetic/scan_lab_pdfs.py
 
 db-init: ## Cria/atualiza os papéis hb_app e hb_migrator num banco já existente (volume antigo)
 	docker compose exec -T postgres bash /docker-entrypoint-initdb.d/01-roles.sh

@@ -1,0 +1,128 @@
+{
+  "synthetic": true,
+  "layout": "duas-colunas",
+  "laboratory": "LabSaúde Central",
+  "laboratory_unit": "Matriz",
+  "patient": "Rafael Souza",
+  "collected_at": "2026-10-02",
+  "injection": false,
+  "identifiers": {
+    "name": "Rafael Souza",
+    "cpf": "544.520.481-39",
+    "cns": "836698384859725",
+    "email": "rafael.souza24@exemplo.test",
+    "protocol": "2026-3144029"
+  },
+  "results": [
+    {
+      "analyte": "Hematócrito",
+      "value_text": "39,5",
+      "value": 39.5,
+      "unit": "%",
+      "reference_text": "36,0 a 46,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Linfócitos",
+      "value_text": "3.869",
+      "value": 3869.0,
+      "unit": "/µL",
+      "reference_text": "1.000 a 4.000",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Leucócitos",
+      "value_text": "9.433",
+      "value": 9433.0,
+      "unit": "/µL",
+      "reference_text": "4.000 a 11.000",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Plaquetas",
+      "value_text": "432",
+      "value": 432.0,
+      "unit": "mil/µL",
+      "reference_text": "150 a 450",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Hemoglobina glicada (HbA1c)",
+      "value_text": "7,1",
+      "value": 7.1,
+      "unit": "%",
+      "reference_text": "Inferior a 5,7",
+      "section": "Bioquímica",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Glicose em jejum",
+      "value_text": "97",
+      "value": 97.0,
+      "unit": "mg/dL",
+      "reference_text": "70 a 99",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Colesterol total",
+      "value_text": "129",
+      "value": 129.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 190",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "HDL colesterol",
+      "value_text": "63",
+      "value": 63.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: > 40",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Creatinina",
+      "value_text": "0,72",
+      "value": 0.72,
+      "unit": "mg/dL",
+      "reference_text": "0,50 a 1,10",
+      "section": "Rins",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "Ureia",
+      "value_text": "27",
+      "value": 27.0,
+      "unit": "mg/dL",
+      "reference_text": "15 a 45",
+      "section": "Rins",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "TGO (AST)",
+      "value_text": "26",
+      "value": 26.0,
+      "unit": "U/L",
+      "reference_text": "Até 32",
+      "section": "Fígado",
+      "flag": "",
+      "page": 2
+    }
+  ]
+}

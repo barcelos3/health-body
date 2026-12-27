@@ -1,0 +1,140 @@
+{
+  "synthetic": true,
+  "layout": "blocos",
+  "laboratory": "Diagnósticos Horizonte",
+  "laboratory_unit": "Unidade Jardins",
+  "patient": "Beatriz Moraes",
+  "collected_at": "2025-05-03",
+  "injection": false,
+  "identifiers": {
+    "name": "Beatriz Moraes",
+    "birth": "03/11/1997",
+    "rg": "60.841.233-5",
+    "insurance": "Convênio Exemplo · carteirinha 453927622253",
+    "phone": "(00) 96680-9501",
+    "doctor": "Dr(a). Renato Figueiredo · CRM-XX 868836",
+    "protocol": "2025-2907441"
+  },
+  "results": [
+    {
+      "analyte": "Neutrófilos",
+      "value_text": "3.347",
+      "value": 3347.0,
+      "unit": "/µL",
+      "reference_text": "1.800 a 7.500",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Leucócitos",
+      "value_text": "5.830",
+      "value": 5830.0,
+      "unit": "/µL",
+      "reference_text": "4.000 a 11.000",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Linfócitos",
+      "value_text": "5.458",
+      "value": 5458.0,
+      "unit": "/µL",
+      "reference_text": "1.000 a 4.000",
+      "section": "Hemograma",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Volume corpuscular médio",
+      "value_text": "89,9",
+      "value": 89.9,
+      "unit": "fL",
+      "reference_text": "80,0 a 100,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Hemoglobina",
+      "value_text": "9,9",
+      "value": 9.9,
+      "unit": "g/dL",
+      "reference_text": "12,0 a 16,0",
+      "section": "Hemograma",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "TFG estimada (CKD-EPI)",
+      "value_text": "73",
+      "value": 73.0,
+      "unit": "mL/min/1,73m²",
+      "reference_text": "Superior a 60",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ácido úrico",
+      "value_text": "5,7",
+      "value": 5.7,
+      "unit": "mg/dL",
+      "reference_text": "2,4 a 6,0",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Uréia",
+      "value_text": "37",
+      "value": 37.0,
+      "unit": "mg/dL",
+      "reference_text": "15 a 45",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Albumina",
+      "value_text": "4,8",
+      "value": 4.8,
+      "unit": "g/dL",
+      "reference_text": "3,5 a 5,2",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ferritina",
+      "value_text": "36",
+      "value": 36.0,
+      "unit": "ng/mL",
+      "reference_text": "15 a 150",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Vitamina B12",
+      "value_text": "257",
+      "value": 257.0,
+      "unit": "pg/mL",
+      "reference_text": "200 a 900",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "25-hidroxivitamina D",
+      "value_text": "30",
+      "value": 30.0,
+      "unit": "ng/mL",
+      "reference_text": "30 a 100",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 2
+    }
+  ]
+}

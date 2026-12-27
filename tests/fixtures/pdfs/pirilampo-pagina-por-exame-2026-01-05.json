@@ -1,0 +1,135 @@
+{
+  "synthetic": true,
+  "layout": "pagina-por-exame",
+  "laboratory": "Instituto Pirilampo de Análises",
+  "laboratory_unit": "Unidade Lagoa",
+  "patient": "Marina Pereira",
+  "collected_at": "2026-01-05",
+  "injection": false,
+  "identifiers": {
+    "name": "Marina Pereira",
+    "sex": "F",
+    "birth": "10/04/1960",
+    "cpf": "679.840.582-80",
+    "rg": "10.675.987-0",
+    "cns": "821614472431351",
+    "phone": "(00) 94780-6011",
+    "email": "marina.pereira48@exemplo.test",
+    "address": "Rua Fictícia 258, 427 · Bairro Exemplo · CEP 00918-754",
+    "insurance": "Convênio Exemplo · carteirinha 355762445599",
+    "doctor": "Dr(a). Otávio Brandão · CRM-XX 429328",
+    "protocol": "2026-4840486"
+  },
+  "results": [
+    {
+      "analyte": "Hb",
+      "value_text": "12,7",
+      "value": 12.7,
+      "unit": "g/dL",
+      "reference_text": "12,0 a 16,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "HCM",
+      "value_text": "30,5",
+      "value": 30.5,
+      "unit": "pg",
+      "reference_text": "27,0 a 33,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Insulina",
+      "value_text": "22,0",
+      "value": 22.0,
+      "unit": "µUI/mL",
+      "reference_text": "2,0 a 25,0",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "LDL colesterol",
+      "value_text": "124",
+      "value": 124.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 130",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 3
+    },
+    {
+      "analyte": "Ácido úrico",
+      "value_text": "5,3",
+      "value": 5.3,
+      "unit": "mg/dL",
+      "reference_text": "2,4 a 6,0",
+      "section": "Rins",
+      "flag": "",
+      "page": 4
+    },
+    {
+      "analyte": "Albumina",
+      "value_text": "3,8",
+      "value": 3.8,
+      "unit": "g/dL",
+      "reference_text": "3,5 a 5,2",
+      "section": "Fígado",
+      "flag": "",
+      "page": 5
+    },
+    {
+      "analyte": "Fosfatase alcalina",
+      "value_text": "52",
+      "value": 52.0,
+      "unit": "U/L",
+      "reference_text": "35 a 105",
+      "section": "Fígado",
+      "flag": "",
+      "page": 5
+    },
+    {
+      "analyte": "TGP (ALT)",
+      "value_text": "32",
+      "value": 32.0,
+      "unit": "U/L",
+      "reference_text": "Até 33",
+      "section": "Fígado",
+      "flag": "",
+      "page": 5
+    },
+    {
+      "analyte": "Gama GT",
+      "value_text": "12",
+      "value": 12.0,
+      "unit": "U/L",
+      "reference_text": "5 a 36",
+      "section": "Fígado",
+      "flag": "",
+      "page": 5
+    },
+    {
+      "analyte": "Ácido fólico",
+      "value_text": "6,4",
+      "value": 6.4,
+      "unit": "ng/mL",
+      "reference_text": "Superior a 3,9",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 6
+    },
+    {
+      "analyte": "Sódio",
+      "value_text": "139",
+      "value": 139.0,
+      "unit": "mmol/L",
+      "reference_text": "136 a 145",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 7
+    }
+  ]
+}
