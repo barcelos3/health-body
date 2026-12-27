@@ -9,12 +9,12 @@ Você se cadastra, envia vários PDFs de resultados e recebe um painel com os va
 
 ## Status do projeto
 
-**Fase atual: 0 · Fundação concluída** (24/12/2026). Próxima: **Fase 1 · Identidade e cadastro**. ADRs 0001 a 0005 aceitas; a `main` só recebe mudanças por PR com o CI verde.
+**Fase atual: 1 · Identidade e cadastro concluída** (27/12/2026). Próxima: **Fase 2 · Armazenamento e envio de PDFs**. ADRs 0001 a 0006 aceitas; a `main` só recebe mudanças por PR com o CI verde.
 
 | Fase | Entrega | Situação |
 |---|---|---|
 | 0 | Fundação: repositório, ambiente local, CI, documentação, **design system no Penpot** | Concluída em 24/12/2026 (pendência menor: laudo escaneado para o OCR, movida para a Fase 3) |
-| 1 | Cadastro, login com MFA, consentimentos, perfil | Em andamento: PRs 0 a 8 feitos (com idade mínima e nome de exibição); telas de entrada no web (9a) feitas; telas da conta (9b) feitas; falta o PR 10 (e2e e ASVS) ([plano aprovado](docs/plans/fase-1-identidade-e-cadastro.md)) |
+| 1 | Cadastro, login com MFA, consentimentos, perfil | Concluída em 27/12/2026: API, telas web iguais ao Penpot, e2e com Playwright e [checklist ASVS 5.0](docs/security/asvs-5-autenticacao-e-sessao.md) com 8 decisões em aberto ([plano](docs/plans/fase-1-identidade-e-cadastro.md)) |
 | 2 | Espaço privado por usuário e envio de vários PDFs | Planejada |
 | 3 | Extração dos resultados (texto/OCR + IA) e revisão assistida | Planejada |
 | 4 | Status, tendência por data, pontuação e insights | Planejada |

@@ -8,6 +8,20 @@
  */
 
 export const MIN_LENGTH = 12;
+/** Palavras do contexto do app (ASVS 6.1.2): as mesmas de CONTEXT_WORDS em apps/api/.../security/passwords.py. */
+export const CONTEXT_WORDS = [
+  "healthbody",
+  "health",
+  "body",
+  "saude",
+  "saúde",
+  "exame",
+  "exames",
+  "laudo",
+  "laboratorio",
+  "laboratório",
+  "senha",
+] as const;
 export const MIN_SCORE = 3;
 
 export type Strength = {
@@ -32,7 +46,7 @@ function loadChecker(): Promise<Checker> {
     const factory = new ZxcvbnFactory({
       translations: ptBr.translations,
       graphs: common.adjacencyGraphs,
-      dictionary: { ...common.dictionary, ...en.dictionary, ...ptBr.dictionary, userInputs: ["healthbody"] },
+      dictionary: { ...common.dictionary, ...en.dictionary, ...ptBr.dictionary, userInputs: [...CONTEXT_WORDS] },
     });
     // O servidor avalia só os primeiros 72 caracteres; aqui também.
     return (password, userInputs) => factory.check(password.slice(0, 72), userInputs).score;

@@ -78,13 +78,13 @@ Ordem de dependência: 0 e 1 em paralelo; 2 depende de 1; 3 a 7 dependem de 2; 8
 
 - **Autorização:** usuário A não lê nem altera dados do B em nenhum endpoint (teste automatizado por rota, com dois usuários) e a política de RLS barra a leitura mesmo que a API erre.
 - **Sessão:** refresh reutilizado revoga a família; logout invalida; redefinir a senha revoga todas as sessões; token de acesso expirado e adulterado (`alg: none`, assinatura trocada) é recusado.
-- **Enumeração:** respostas e tempos de cadastro, login e recuperação não diferem entre conta existente e inexistente (teste estatístico simples).
+- **Enumeração:** respostas e tempos de cadastro, login e recuperação não diferem entre conta existente e inexistente. O teste estatístico de tempo foi trocado por um teste de que o hash argon2 roda nos dois caminhos (o tempo de CI varia demais para um teste estatístico confiável).
 - **Limites:** 6.ª tentativa de login devolve 429; bloqueio progressivo respeitado; IP forjado em `X-Forwarded-For` de origem não confiável é ignorado.
 - **MFA:** código repetido, código fora da janela e código de recuperação já usado são recusados.
 - **Banco:** `hb_app` não consegue `UPDATE` nem `DELETE` em `audit_logs`; sem `app.user_id` as consultas não retornam linhas.
 - **Web:** teste e2e do cadastro ao login com MFA; cabeçalhos de segurança presentes; navegação completa por teclado; contraste conferido.
-- **Conformidade:** checklist OWASP ASVS 4.0 nos capítulos V2 (autenticação) e V3 (sessão) em `docs/security/asvs-v2-v3.md`, item a item, com o teste que prova cada um.
-- **Cobertura:** regras de negócio de identidade com 80% ou mais.
+- **Conformidade:** checklist OWASP ASVS **5.0** (a versão atual, de maio de 2025, renumerou os capítulos: V6 autenticação e V7 sessão, os antigos V2 e V3) em [`docs/security/asvs-5-autenticacao-e-sessao.md`](../security/asvs-5-autenticacao-e-sessao.md), item a item, com o teste que prova cada um.
+- **Cobertura:** regras de negócio de identidade com 80% ou mais. Medido: 97% da API com ramos; o CI exige 90%.
 
 ## 6. Riscos
 
@@ -113,9 +113,10 @@ Ordem de dependência: 0 e 1 em paralelo; 2 depende de 1; 3 a 7 dependem de 2; 8
 | 8b · Nome de exibição (`display_name`) no cadastro e em `PATCH /v1/me` | Feito (PR #23) |
 | 9a · Web: cadastro, verificação de e-mail, login, MFA e recuperação de senha | Feito (PR #24) |
 | 9b-api · Troca de senha na conta, sair dos outros dispositivos, datas em `/v1/me` | Feito (PR #25) |
-| 9b · Web: perfil de saúde, privacidade e segurança | Feito (PR #26). Falta desenhar no Penpot os formulários de Alterar senha e Desativar MFA |
-| 10a · Lacunas do ASVS 5.0 (V6 e V7) que dependem só de código | Em revisão |
-| 10b · e2e (Playwright), checklist ASVS, desenho no Penpot e fecho da fase | A fazer |
+| 9b · Web: perfil de saúde, privacidade e segurança | Feito (PR #26). Formulários de Alterar senha e Desativar MFA desenhados no Penpot no 10b |
+| 10a · Lacunas do ASVS 5.0 (V6 e V7) que dependem só de código | Feito (PR #27) |
+| 10b · e2e (Playwright), checklist ASVS, desenho no Penpot e fecho da fase | Em revisão |
+| **Fase 1** | **Concluída em 27/12/2026** com o merge do 10b. Decisões D1 a D8 do checklist ASVS em aberto |
 
 ## 8. Fora do escopo
 

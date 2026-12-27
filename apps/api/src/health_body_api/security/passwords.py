@@ -14,6 +14,22 @@ from zxcvbn import zxcvbn
 
 from health_body_api.config import Settings
 
+# Palavras do contexto do app que não ajudam uma senha (ASVS 6.1.2 e 6.2.11). O mesmo conjunto vai ao medidor do web
+# (apps/web/src/lib/password/strength.ts); o início do e-mail da pessoa entra junto em cada checagem.
+CONTEXT_WORDS = (
+    "healthbody",
+    "health",
+    "body",
+    "saude",
+    "saúde",
+    "exame",
+    "exames",
+    "laudo",
+    "laboratorio",
+    "laboratório",
+    "senha",
+)
+
 # O zxcvbn recusa entradas acima de 72 caracteres; o início de uma senha longa já basta para avaliar.
 _ZXCVBN_MAX = 72
 
@@ -40,7 +56,7 @@ class PasswordPolicy:
         if len(local_part) >= 4 and local_part.lower() in password.lower():
             problems.append("password_contains_email")
         if not problems:
-            score = zxcvbn(password[:_ZXCVBN_MAX], user_inputs=[local_part, "healthbody"])["score"]
+            score = zxcvbn(password[:_ZXCVBN_MAX], user_inputs=[local_part, *CONTEXT_WORDS])["score"]
             if score < self.min_score:
                 problems.append("password_too_weak")
         return problems
