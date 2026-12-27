@@ -16,7 +16,9 @@ from health_body_api.deps import get_database
 from health_body_api.errors import install_error_handlers
 from health_body_api.logging import configure_logging, request_context
 from health_body_api.mail import SmtpMailer
+from health_body_api.queue import CeleryQueue
 from health_body_api.routers_auth import router as auth_router
+from health_body_api.routers_documents import router as documents_router
 from health_body_api.routers_me import router as me_router
 from health_body_api.routers_mfa import router as mfa_router
 from health_body_api.routers_password import router as password_router
@@ -24,8 +26,10 @@ from health_body_api.routers_session import router as session_router
 from health_body_api.security.breaches import PwnedPasswords
 from health_body_api.security.crypto import ColumnCipher, parse_key
 from health_body_api.security.jwt import TokenService
+from health_body_api.security.keys import KeyRing
 from health_body_api.security.passwords import PasswordService, RecoveryCodeHasher
 from health_body_api.security.ratelimit import RateLimiter
+from health_body_api.storage import ObjectStore
 
 
 class Health(BaseModel):
@@ -70,6 +74,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.limiter = None
     key = settings.data_encryption_key
     app.state.cipher = ColumnCipher(parse_key(key.get_secret_value())) if key else None
+    app.state.store = ObjectStore(settings) if settings.s3_endpoint_url else None
+    app.state.keyring = KeyRing.from_settings(settings) if settings.storage_kek else None
+    broker = settings.broker_url or settings.redis_url
+    app.state.queue = CeleryQueue(settings, broker.get_secret_value()) if broker else None
     app.dependency_overrides[get_settings] = lambda: settings
     app.middleware("http")(request_context)
     install_error_handlers(app)
@@ -78,6 +86,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(mfa_router)
     app.include_router(password_router)
     app.include_router(me_router)
+    app.include_router(documents_router)
 
     @app.get("/health", tags=["infra"])
     def health(settings: Annotated[Settings, Depends(get_settings)]) -> Health:

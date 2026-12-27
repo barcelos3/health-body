@@ -73,7 +73,7 @@ Já existe "Documentos" (desktop e mobile) com área de envio, "Como funciona" e
 | 2 | Banco: `documents`, `processing_events`, `user_keys`, papel `hb_worker`, RLS; chaves por pessoa (DEK embrulhada, rotação da KEK); ADR 0007 | 2.1 | teste de isolamento e de rotação verdes |
 | 3 | API: `POST /documents`, `complete`, limites, duplicidade, consentimento, cancelar | 2.2, 2.4, 2.8 | URL pré-assinada expira; B não usa a URL nem o id de A |
 | 4 | Worker: download da quarentena, validação no subprocesso isolado, ClamAV, cifra e grava, expiração dos pendentes | 2.5 | EICAR recusado; PDF falso, cifrado e com JavaScript recusados |
-| 5 | API: lista, detalhe, ver e baixar decifrando, excluir, `GET /me/storage` | 2.7 | excluir apaga objeto e linhas; B recebe 404 em tudo de A |
+| 5 | API: ver e baixar decifrando, `GET /me/storage` (lista, detalhe e exclusão entraram no PR 3) | 2.7 | B recebe 404 no conteúdo de A; o PDF baixado é igual ao enviado |
 | 6 | Eventos de processamento e SSE (Redis *pub/sub*), exceções de fluxo no proxy do Next | 2.6 | evento chega ao navegador em menos de 1 s |
 | 7 | Web: tela Documentos com envio múltiplo, progresso, cancelar, tentar de novo, lista, ver, baixar, excluir; CSP `connect-src` | 2.3, 2.7 | telas iguais ao Penpot |
 | 8 | e2e (20 PDFs sintéticos ao mesmo tempo, EICAR, exclusão, isolamento), checklist ASVS 5.0 do capítulo V5 (arquivos), documentação e fecho | fecho | definição de pronto |
@@ -107,4 +107,5 @@ Ordem: 0 e 1 em paralelo; 2 depende de 1; 3 e 4 dependem de 2; 5 depende de 4; 6
 | Plano | Aprovado em 27/12/2026 (PR #31) |
 | 0 · Telas no Penpot | Feito: Documentos / Enviando, Vazio, Envio bloqueado e Excluir, desktop e mobile |
 | 1 · Infra: SeaweedFS, buckets, CORS, ciclo de vida, ClamAV no perfil `antivirus`, `ObjectStore` com teste real | Feito (PR #32). ClamAV entra no CI no PR 4 |
-| 2 · Banco, papel `hb_worker`, RLS, chaves por pessoa, rotação da KEK, ADR 0007 | Em revisão |
+| 2 · Banco, papel `hb_worker`, RLS, chaves por pessoa, rotação da KEK, ADR 0007 | Feito (PR #33) |
+| 3 · API: registro do envio, URL pré-assinada, conclusão e fila, limites, duplicidade, consentimento; também lista, detalhe e exclusão (adiantados do PR 5) | Em revisão |

@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 2, PR 3: `POST /v1/documents` (consentimento de dados de saúde, limites de tamanho, de envios abertos, de documentos, de espaço e por hora, arquivo repetido com o id do existente, chave da pessoa criada no primeiro envio, URL pré-assinada), `POST /v1/documents/{id}/complete` (confere o objeto e publica na fila do worker só com os ids, depois de confirmar a transação), `GET /v1/documents` paginado, `GET /v1/documents/{id}` e `DELETE /v1/documents/{id}` (apaga objetos, linhas e eventos e registra na auditoria sem o nome). Nome do arquivo cifrado e sem o caminho. `celery[redis]` 5.7.0 na API, só para publicar. 20 testes novos com armazenamento real.
+
+### Adicionado
 - Fase 2, PR 2: tabelas `documents`, `processing_events` e `user_keys` (migração `0005`) com RLS por pessoa; papel `hb_worker` (só documentos, eventos, chaves e consentimentos; `HB_WORKER_PASSWORD` e `HB_WORKER_DATABASE_URL`); arquivo repetido barrado por pessoa sem contar recusados e expirados; `expire_stale_uploads` para envios parados. Chaves por pessoa (ADR 0007): DEK de 32 bytes criada uma vez, embrulhada pela KEK (`HB_STORAGE_KEK`) com o id da pessoa como dado associado; PDF cifrado com AES-256-GCM e o id do documento como dado associado; rotação da KEK sem tocar nos arquivos (`scripts/rotate_storage_kek.py`). 18 testes novos. Fase 2, PR 0: telas Documentos / Enviando, Vazio, Envio bloqueado e Excluir no Penpot (desktop e mobile).
 
 ### Alterado

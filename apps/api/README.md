@@ -133,3 +133,19 @@ Interface `ObjectStore` em `src/health_body_api/storage.py`, só com a API S3 pa
 - **Chaves (ADR 0007):** `security/keys.py`. A DEK de cada pessoa (32 bytes) é criada no primeiro envio, uma só vez mesmo com envios simultâneos, e guardada embrulhada pela KEK (`HB_STORAGE_KEK`, versão `HB_STORAGE_KEK_VERSION`) com o id da pessoa como dado associado. Cada PDF é cifrado com AES-256-GCM e o id do documento como dado associado.
 - **Trocar a KEK:** passo a passo no topo de `scripts/rotate_storage_kek.py` (a chave antiga vai para `HB_STORAGE_KEK_PREVIOUS` até o script mostrar 0). Os arquivos não mudam.
 
+### Envio de PDFs (Fase 2, PR 3)
+
+Todas exigem `Authorization: Bearer` e respondem `no-store`. Documento de outra pessoa responde `404`, igual a um id que não existe.
+
+| Rota | O que faz |
+|---|---|
+| `POST /v1/documents` | `{"filename", "size_bytes", "sha256"}` (SHA-256 do arquivo em hexadecimal). Devolve `201` com o documento (`pending`) e `upload`: URL PUT pré-assinada de 5 min e os cabeçalhos que precisam ir iguais. Exige o consentimento de dados de saúde (`403 consent_required`). Recusas: `422` (`size_bytes: too_large`, com `max_bytes`), `409 duplicate` (com `document_id` e `created_at` do existente), `409 too_many_pending`, `409 quota_exceeded`, `429 upload_rate_limited` |
+| `POST /v1/documents/{id}/complete` | Depois do PUT. Confere que o objeto chegou com o tamanho declarado (`409 upload_missing` ou `upload_incomplete`), marca `uploaded` e põe na fila do worker. Repetir devolve o estado atual sem enfileirar de novo; envio recusado ou expirado dá `409 invalid_state` |
+| `GET /v1/documents` | Do mais novo ao mais antigo (`limit` de 1 a 100; `before` com o `next_before` da página anterior) |
+| `GET /v1/documents/{id}` | Um documento: nome, tamanho, estado, motivo da recusa, páginas e datas |
+| `DELETE /v1/documents/{id}` | Cancela um envio ou exclui: apaga o objeto da quarentena e o guardado, a linha e os eventos, e grava `document_deleted` na auditoria (sem o nome do arquivo) |
+
+- **Limites** (decisão D3): `HB_MAX_UPLOAD_BYTES` (20 MB), `HB_MAX_PENDING_UPLOADS` (20 abertos), `HB_MAX_DOCUMENTS` (500), `HB_MAX_STORAGE_BYTES` (2 GB) e `HB_UPLOADS_PER_HOUR` (60). Recusados e expirados não contam.
+- **Nome do arquivo:** só o nome, sem o caminho que alguns navegadores mandam; NFC, 1 a 255 caracteres, sem caracteres de controle; guardado cifrado.
+- **Fila:** a API publica `HB_DOCUMENT_TASK` (`health_body.process_document`) com só os ids, no Redis (`HB_BROKER_URL` ou `HB_REDIS_URL`). A publicação acontece depois de a transação ser confirmada (as rotas de documentos usam a dependência de sessão com `scope="function"`), para o worker sempre achar o documento. Se a fila estiver fora do ar, o envio continua `uploaded` e o worker reenfileira os parados (PR 4).
+
