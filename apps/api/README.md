@@ -76,3 +76,15 @@ Os testes marcados `db` rodam contra o PostgreSQL real e provam o isolamento por
 - O `mfa_token` (JWT `typ=mfa`, 5 min) não serve como token de acesso e vice-versa. Conta bloqueada ou que desligou o MFA depois do desafio recebe `401 invalid_challenge`.
 - Auditoria: `mfa_enroll_started`, `mfa_enabled`, `mfa_failed`, `login_mfa_recovery`, `mfa_recovery_regenerated`, `mfa_disabled`; nunca o código.
 - Configuração: `HB_DATA_ENCRYPTION_KEY` (32 bytes em base64; obrigatória em staging e produção), `HB_MFA_ISSUER`, `HB_MFA_ATTEMPTS_LIMIT`, `HB_MFA_ATTEMPTS_WINDOW_SECONDS`. Gerar: `python3 -c "import base64,os;print(base64.b64encode(os.urandom(32)).decode())"`. **Perder a chave torna os segredos do MFA ilegíveis**: guarde-a no cofre com cópia. Trocar a chave exige recifrar as colunas (rotação fica para a Fase 7).
+
+## Recuperação de senha
+
+| Rota | O que faz |
+|---|---|
+| `POST /v1/auth/password/forgot` | `{"email"}`. Sempre `202 {"status":"reset_sent"}`; só conta ativa recebe o e-mail |
+| `POST /v1/auth/password/reset` | `{"token", "password"}`. `200 {"status":"password_reset"}`, `400 invalid_link` (malformado, desconhecido, expirado, já usado ou de outra finalidade) ou `422` com os códigos da política de senha |
+
+- Link `<HB_WEB_BASE_URL>/nova-senha#token=<id>.<segredo>`, válido por 30 minutos e uma vez; só o SHA-256 fica no banco. Um pedido novo invalida o link anterior.
+- O link é conferido antes da senha: link ruim responde `400` mesmo com senha fraca. Senha recusada pela política **não gasta o link**.
+- Redefinir: troca a senha (argon2id), consome o link na mesma transação (dois cliques simultâneos, um vence), **revoga todas as sessões**, libera o bloqueio de login da conta, confirma o e-mail de quem ainda não tinha confirmado (o link prova a posse da caixa) e envia o aviso "senha alterada". O MFA continua ativo.
+- Limites: 10 pedidos e 20 redefinições por IP por hora (`HB_FORGOT_IP_LIMIT`, `HB_RESET_IP_LIMIT`); no máximo 3 e-mails de segurança por endereço por hora (compartilhado com cadastro e aviso de bloqueio). Configuração: `HB_PASSWORD_RESET_TTL_MINUTES`.

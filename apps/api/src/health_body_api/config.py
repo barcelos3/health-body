@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     login_ip_failures_limit: int = 30  # falhas por IP na janela (IP compartilhado por NAT tolera mais)
     register_ip_limit: int = 5  # cadastros por IP por hora
     resend_ip_limit: int = 10  # reenvios por IP por hora
+    forgot_ip_limit: int = 10  # pedidos de recuperação por IP por hora
+    reset_ip_limit: int = 20  # redefinições por IP por hora (cada uma gasta um hash argon2)
     mail_address_limit: int = 3  # e-mails de segurança por endereço por hora
 
     # Senhas (argon2id). Padrões: 64 MiB, 3 passadas, 1 faixa; recalibrar na máquina de produção.
@@ -75,6 +77,7 @@ class Settings(BaseSettings):
     mail_from: str = "Health Body <nao-responda@healthbody.local>"
     web_base_url: str = "http://localhost:3000"
     email_verify_ttl_hours: int = 24
+    password_reset_ttl_minutes: int = 30
 
     @model_validator(mode="after")
     def _validate_secrets(self) -> "Settings":
