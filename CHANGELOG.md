@@ -4,6 +4,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Adicionado
+- Fecho da Fase 1 (PR 10b): e2e com Playwright 1.66.1 e `@axe-core/playwright` 4.14.1 (cadastro ao login com MFA e código de recuperação, recuperação de senha, bloqueio, teclado, acessibilidade WCAG 2.2 AA, celular), com job `e2e (Playwright)` no CI e `make e2e`; checklist ASVS 5.0 dos capítulos V6 e V7 em `docs/security/asvs-5-autenticacao-e-sessao.md`, com 8 decisões em aberto; lista de palavras do contexto barradas nas senhas (ASVS 6.1.2) na API e no web; cobertura medida (97% com ramos) e piso de 90% no CI. No Penpot: Segurança / Alterar senha e Segurança / Desativar verificação (desktop), campo de senha na ativação do MFA e "Sair da conta" no celular.
+
 ### Alterado
 - Lacunas do ASVS 5.0 corrigidas (PR 10a da Fase 1): códigos de recuperação guardados com argon2id com sal (6.5.2; migração `0004` apaga os antigos, que precisam ser gerados de novo); conta bloqueada perde as sessões abertas na hora (7.4.2); ativar o MFA e gerar códigos novos pedem a senha (7.5.1); aviso por e-mail ao ativar, desativar e gerar códigos (6.3.7); "Sair da conta" nas telas da conta no celular (7.4.4).
 

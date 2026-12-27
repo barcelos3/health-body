@@ -30,6 +30,7 @@ dev = [
     "mypy==2.5.0",
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
+    "pytest-cov==7.0.0",
     "ruff==0.17.8",
 ]
 
@@ -70,3 +71,13 @@ addopts = "-q"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 markers = ["db: precisa de PostgreSQL com os papéis hb_app e hb_migrator (make up && make db-init)"]
+
+[tool.coverage.run]
+source = ["health_body_api"]
+branch = true
+# SQLAlchemy assíncrono roda sobre greenlets: sem isto, as linhas depois de cada consulta não contam.
+concurrency = ["greenlet", "thread"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

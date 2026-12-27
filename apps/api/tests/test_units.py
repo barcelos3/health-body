@@ -183,3 +183,27 @@ def test_idade_e_aniversario_em_29_de_fevereiro() -> None:
     assert birth_date_error(date(2008, 12, 27), date(2026, 12, 27), 18) is None
     assert birth_date_error(date(2027, 1, 1), date(2026, 12, 27), 18) == "out_of_range"
     assert birth_date_error(date(1899, 12, 31), date(2026, 12, 27), 18) == "out_of_range"
+
+
+def test_palavras_do_contexto_sao_as_mesmas_no_web() -> None:
+    """A lista do ASVS 6.1.2 existe em dois lugares; este teste impede que se separem."""
+    import re
+    from pathlib import Path
+
+    from health_body_api.security.passwords import CONTEXT_WORDS
+
+    web = Path(__file__).resolve().parents[2] / "web" / "src" / "lib" / "password" / "strength.ts"
+    block = re.search(r"CONTEXT_WORDS = \[(.*?)\] as const", web.read_text(encoding="utf-8"), re.S)
+    assert block is not None
+    assert tuple(re.findall(r'"([^"]+)"', block.group(1))) == CONTEXT_WORDS
+
+
+def test_palavras_do_contexto_baixam_a_nota_da_senha() -> None:
+    from zxcvbn import zxcvbn
+
+    from health_body_api.security.passwords import CONTEXT_WORDS, PasswordPolicy
+
+    policy = PasswordPolicy(min_length=12, max_length=128, min_score=3)
+    assert zxcvbn("healthbody2026")["score"] >= 3  # sem a lista, passaria
+    assert "password_too_weak" in policy.violations("healthbody2026", email="x@exemplo.com")
+    assert zxcvbn("saudeexames12", user_inputs=list(CONTEXT_WORDS))["score"] < zxcvbn("saudeexames12")["score"]

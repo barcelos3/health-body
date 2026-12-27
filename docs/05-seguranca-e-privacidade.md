@@ -51,4 +51,7 @@ Pontos que dependem de **assessoria jurídica e regulatória** antes do lançame
 
 ## Checklist de segurança por fase
 
+Fase 1: identidade e sessão conferidas contra o OWASP ASVS 5.0 (V6 e V7) em [`security/asvs-5-autenticacao-e-sessao.md`](security/asvs-5-autenticacao-e-sessao.md), com as decisões em aberto.
+
+
 Cada fase do [planejamento](06-planejamento-e-etapas.md) tem critérios de segurança na sua *Definição de pronto*. Em resumo: a cada merge rodam SAST, SCA, varredura de segredos e testes de autorização; antes do beta há *pentest* e teste de restauração de backup.

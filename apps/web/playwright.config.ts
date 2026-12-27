@@ -1,0 +1,66 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/**
+ * e2e da Fase 1: a API de verdade (uvicorn, com PostgreSQL, Redis e Mailpit) e o build de produção do web
+ * (`next start`, com a CSP estrita). Rode com `make e2e` na raiz, que carrega o `.env` e compila o web antes.
+ * No CI o navegador é o Chromium do Playwright; localmente, `HB_E2E_CHANNEL=chrome` usa o Chrome instalado.
+ */
+
+const WEB_PORT = 3310;
+const API_PORT = 8010;
+export const WEB_URL = `http://localhost:${WEB_PORT}`;
+export const API_URL = `http://127.0.0.1:${API_PORT}`;
+const RUN = process.env.HB_E2E_RUN ?? String(Date.now());
+
+export default defineConfig({
+  testDir: "./e2e",
+  fullyParallel: false,
+  workers: 1, // contas, limites e e-mails compartilhados: um teste por vez
+  retries: process.env.CI ? 1 : 0,
+  timeout: 60_000,
+  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  use: {
+    baseURL: WEB_URL,
+    channel: process.env.HB_E2E_CHANNEL || undefined,
+    locale: "pt-BR",
+    timezoneId: "America/Sao_Paulo",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
+  projects: [
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, grepInvert: /@celular/ },
+    { name: "celular", use: { ...devices["Pixel 7"] }, grep: /@celular/ },
+  ],
+  webServer: [
+    {
+      name: "API",
+      command: `uv run uvicorn health_body_api.main:create_app --factory --port ${API_PORT}`,
+      cwd: "../api",
+      url: `${API_URL}/health`,
+      timeout: 60_000,
+      reuseExistingServer: !process.env.CI,
+      env: {
+        ...(process.env as Record<string, string>),
+        HB_WEB_BASE_URL: WEB_URL,
+        HB_REFRESH_COOKIE_PATH: "/api/v1/auth",
+        HB_TRUSTED_PROXY_COUNT: "0",
+        // Todos os testes vêm do mesmo IP: limites por IP e por endereço folgados, contadores isolados por execução.
+        HB_REGISTER_IP_LIMIT: "1000",
+        HB_RESEND_IP_LIMIT: "1000",
+        HB_FORGOT_IP_LIMIT: "1000",
+        HB_RESET_IP_LIMIT: "1000",
+        HB_LOGIN_IP_FAILURES_LIMIT: "1000",
+        HB_MAIL_ADDRESS_LIMIT: "50",
+        HB_RATE_LIMIT_PREFIX: `hbe2e:${RUN}`,
+      },
+    },
+    {
+      name: "web",
+      command: `npx next start -p ${WEB_PORT}`,
+      url: `${WEB_URL}/entrar`,
+      timeout: 60_000,
+      reuseExistingServer: !process.env.CI,
+      env: { ...(process.env as Record<string, string>), HB_API_URL: API_URL, NEXT_TELEMETRY_DISABLED: "1" },
+    },
+  ],
+});

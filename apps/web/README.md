@@ -13,6 +13,7 @@ Interface do Health Body (Next.js 16, App Router, React 19, TypeScript estrito, 
 | `npm test` | Vitest + Testing Library (jsdom) |
 | `npm run build` | Build de produção |
 | `npm run check:headers` | Depois do build: sobe `next start` e confere CSP com nonce, HSTS e os demais cabeçalhos de verdade |
+| `npm run e2e` | e2e com Playwright (prefira `make e2e` na raiz, que carrega o `.env` e compila antes) |
 | `npm run contracts` / `contracts:check` | Gera (ou confere) `src/lib/api/schema.d.ts` a partir de `packages/contracts/openapi.json` |
 
 Requer Node.js 22.22.2 ou mais novo (ver `.nvmrc`).
@@ -53,7 +54,15 @@ Iguais ao Penpot (arquivo "Health Body - Design System e Telas", páginas Telas 
 - **Segurança:** trocar a senha pede a atual e mostra o medidor (as outras sessões saem; esta continua). MFA ativo mostra a data de ativação e os códigos restantes; desativar pede a senha e um código do app ou de recuperação. Sessões com o rótulo do aparelho e o último acesso; encerrar uma ou todas as outras.
 - **Privacidade:** consentimentos com "Ler", "Revogar" (com o diálogo do Penpot: efeitos e prazo de 30 dias) e "Aceitar" na versão vigente; termos não se revogam aqui. Com dados de saúde revogados, a data até quando os dados ficam guardados. Exportar e excluir conta aparecem desativados até a Fase 6. A atividade da conta mostra os eventos da auditoria em pt-BR, com o aparelho nos logins, e é recarregada quando um consentimento muda.
 - **Ativar MFA:** QR code gerado no navegador (`qrcode`, SVG como imagem `data:`, permitido pela CSP), chave em grupos de 4 com botão de copiar, código de 6 dígitos; depois, os 10 códigos com copiar, baixar `.txt` e a confirmação "Guardei" antes de concluir.
-- **Sem desenho no Penpot ainda:** os formulários de "Alterar senha" e de "Desativar" a verificação em duas etapas, que abrem dentro do próprio cartão. Usam os mesmos componentes; o desenho entra no Penpot no próximo passo.
+- Os formulários de "Alterar senha" e de "Desativar" a verificação em duas etapas abrem dentro do próprio cartão (Penpot: Segurança / Alterar senha e Segurança / Desativar verificação).
+
+## Testes e2e (Playwright)
+
+`e2e/fase-1.spec.ts`, com a API de verdade (uvicorn com PostgreSQL, Redis e Mailpit) e o build de produção (`next start`, CSP estrita). `make up migrate` e depois `make e2e` na raiz; localmente usa o Chrome instalado (`HB_E2E_CHANNEL=chrome`), no CI o Chromium do Playwright (job `e2e (Playwright)`).
+
+- Cadastro, link do e-mail (lido no Mailpit), login, ativação do MFA com o código calculado da chave na tela, login com o app, login com código de recuperação e recusa do código reutilizado.
+- Recuperação de senha com a sessão de outro navegador caindo; bloqueio com contagem regressiva; login só com teclado; axe (WCAG 2.2 A e AA, sem violação grave) em todas as telas da fase; celular sem rolagem lateral e com "Sair da conta".
+- Uma guarda em todo teste falha com qualquer violação de CSP ou erro de JavaScript.
 
 ## API: proxy `/api`
 

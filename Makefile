@@ -59,6 +59,9 @@ contracts-check: ## Confere se o contrato e os tipos gerados estão em dia
 	cd apps/api && uv run python scripts/export_openapi.py --check && uv run python scripts/export_consent.py --check
 	cd apps/web && npm run contracts:check
 
+e2e: ## e2e da Fase 1 (Playwright): API e web de verdade; precisa de `make up migrate`
+	cd apps/web && npm run build && HB_E2E_CHANNEL=$${HB_E2E_CHANNEL-chrome} npx playwright test
+
 fixtures: ## Gera os laudos sintéticos (PDF + gabarito) em tests/fixtures/pdfs
 	uv run scripts/synthetic/generate_lab_pdfs.py
 
