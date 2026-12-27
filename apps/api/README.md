@@ -30,7 +30,7 @@ Os testes marcados `db` rodam contra o PostgreSQL real e provam o isolamento por
 
 | Rota | O que faz |
 |---|---|
-| `POST /v1/auth/register` | Cria a conta (e-mail, senha, data de nascimento, aceite dos termos e dos dados de saúde, com a versão do texto mostrada). Sempre `202 {"status":"verification_sent"}`, exista o e-mail ou não |
+| `POST /v1/auth/register` | Cria a conta (e-mail, nome de exibição, senha, data de nascimento, aceite dos termos e dos dados de saúde, com a versão do texto mostrada). Sempre `202 {"status":"verification_sent"}`, exista o e-mail ou não |
 | `POST /v1/auth/verify-email` | Confirma o e-mail com o token do link (`{"token": "..."}`). `200` ou `400` com a mesma resposta para qualquer token inválido, expirado ou já usado |
 | `POST /v1/auth/resend-verification` | Novo link para conta não verificada (o anterior deixa de valer). Sempre `202`, sem revelar se a conta existe |
 
@@ -95,7 +95,8 @@ Todas exigem `Authorization: Bearer` e respondem `Cache-Control: no-store`. A RL
 
 | Rota | O que faz |
 |---|---|
-| `GET /v1/me` | Dados da conta |
+| `GET /v1/me` | Dados da conta, com `display_name` |
+| `PATCH /v1/me` | `{"display_name"}` muda o nome de exibição (1 a 60 caracteres depois de juntar espaços, NFC, sem caracteres de controle ou de formatação). E-mail e senha têm fluxos próprios |
 | `GET /v1/me/consents` | Estado de cada tipo (`terms`, `health_data`, `ai_processing`): ativo, versão aceita, versão vigente, `needs_reaccept`, `revocable`; histórico completo; `health_data_retained_until` quando o consentimento de saúde está revogado |
 | `POST /v1/me/consents` | `{"type", "version"}` aceita ou reaceita. A versão precisa ser a vigente (`409 consent_version_outdated`). Reaceitar numa versão nova encerra o registro antigo; repetir o aceite não duplica. `ai_processing` exige `health_data` ativo (`409 consent_required`) |
 | `DELETE /v1/me/consents/{type}` | Revoga `health_data` (e junto o `ai_processing`) ou só `ai_processing`. `terms` dá `409 terms_not_revocable`: deixar de aceitar os termos é excluir a conta (Fase 6) |

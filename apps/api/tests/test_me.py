@@ -335,3 +335,17 @@ async def test_eventos_de_conta_inexistente_nao_aparecem_para_ninguem(api: Api) 
     await api.login("ninguem-aqui@example.com")
     items = (await api.http.get("/v1/me/audit?limit=100", headers=h)).json()["items"]
     assert all(e["actor"] != "anonymous" for e in items)
+
+
+async def test_me_mostra_e_muda_o_nome_de_exibicao(api: Api) -> None:
+    _, h = await user(api)
+    assert (await api.http.get("/v1/me", headers=h)).json()["display_name"] == "Marina"
+    r = await api.http.patch("/v1/me", json={"display_name": "  Mari  "}, headers=h)
+    assert r.status_code == 200 and r.json()["display_name"] == "Mari"
+    assert (await api.http.patch("/v1/me", json={"display_name": ""}, headers=h)).status_code == 422
+    assert (
+        await api.http.patch("/v1/me", json={"email": "x@example.com", "display_name": "A"}, headers=h)
+    ).status_code == 422
+    assert (await api.http.patch("/v1/me", json={"display_name": "A"})).status_code == 401
+    audit = (await api.http.get("/v1/me/audit", headers=h)).json()["items"]
+    assert audit[0]["action"] == "display_name_changed"

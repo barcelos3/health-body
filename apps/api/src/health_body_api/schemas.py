@@ -1,5 +1,6 @@
 """Corpos das requisições e respostas da API de identidade."""
 
+import unicodedata
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
@@ -23,12 +24,26 @@ def normalize_email(raw: str) -> str:
 Email = Annotated[str, Field(max_length=254), AfterValidator(normalize_email)]
 
 
+def normalize_display_name(raw: str) -> str:
+    """Sem espaços sobrando, NFC, de 1 a 60 caracteres e sem caracteres de controle."""
+    value = " ".join(unicodedata.normalize("NFC", raw).split())
+    if not 1 <= len(value) <= 60:
+        raise ValueError("o nome precisa ter de 1 a 60 caracteres")
+    if any(unicodedata.category(c).startswith("C") for c in value):
+        raise ValueError("o nome tem caracteres não permitidos")
+    return value
+
+
+DisplayName = Annotated[str, Field(max_length=200), AfterValidator(normalize_display_name)]
+
+
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
 class RegisterIn(Strict):
     email: Email
+    display_name: DisplayName
     # Limites de tamanho conferidos também na política (códigos próprios); aqui só o teto, contra abuso.
     password: Annotated[str, Field(max_length=1024)]
     accept_terms: Literal[True]
@@ -78,6 +93,7 @@ class TokenOut(BaseModel):
 class MeOut(BaseModel):
     id: uuid.UUID
     email: str
+    display_name: str | None
     email_verified: bool
     mfa_enabled: bool
 
@@ -210,3 +226,7 @@ class AuditEntry(BaseModel):
 class AuditOut(BaseModel):
     items: list[AuditEntry]
     next_before: int | None  # passe como `before` para a página seguinte
+
+
+class MeUpdateIn(Strict):
+    display_name: DisplayName

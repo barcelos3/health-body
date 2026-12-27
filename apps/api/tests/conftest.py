@@ -116,6 +116,7 @@ class Api:
             accept_terms=True,
             accept_health_data=True,
             terms_version="2026-12-27",
+            display_name="Marina",
             birth_date=ADULT_BIRTH,
             health_data_version="2026-12",
         )

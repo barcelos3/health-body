@@ -26,6 +26,7 @@ from health_body_api.schemas import (
     ConsentsOut,
     ConsentState,
     MeOut,
+    MeUpdateIn,
     ProfileIn,
     ProfileOut,
     SessionOut,
@@ -48,19 +49,35 @@ CipherDep = Annotated[ColumnCipher, Depends(get_cipher)]
 _TIMEZONES = frozenset(available_timezones())
 
 
-@router.get("", response_model=MeOut)
-async def me(auth: AuthedDep) -> MeOut:
+async def _me(s: AsyncSession) -> MeOut:
     row = (
-        await auth.db.execute(text("SELECT id, email, email_verified_at, mfa_enabled_at FROM users"))
+        await s.execute(text("SELECT id, email, display_name, email_verified_at, mfa_enabled_at FROM users"))
     ).first()  # a RLS deixa só a linha do próprio usuário
     if row is None:
         raise HTTPException(401, "Não autenticado", headers={"WWW-Authenticate": "Bearer"})
     return MeOut(
         id=row.id,
         email=row.email,
+        display_name=row.display_name,
         email_verified=row.email_verified_at is not None,
         mfa_enabled=row.mfa_enabled_at is not None,
     )
+
+
+@router.get("", response_model=MeOut)
+async def me(auth: AuthedDep) -> MeOut:
+    return await _me(auth.db)
+
+
+@router.patch("", response_model=MeOut)
+async def update_me(body: MeUpdateIn, auth: AuthedDep, settings: SettingsDep, request: Request) -> MeOut:
+    """Muda o nome de exibição. E-mail e senha têm fluxos próprios."""
+    await auth.db.execute(
+        text("UPDATE users SET display_name = :n, updated_at = now() WHERE id = :u"),
+        {"n": body.display_name, "u": auth.user_id},
+    )
+    await audit.record(auth.db, action="display_name_changed", user_id=auth.user_id, ip_hash=ip_hash(request, settings))
+    return await _me(auth.db)
 
 
 # --- consentimentos ---

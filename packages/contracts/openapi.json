@@ -413,6 +413,17 @@
       },
       "MeOut": {
         "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
           "email": {
             "title": "Email",
             "type": "string"
@@ -434,10 +445,26 @@
         "required": [
           "id",
           "email",
+          "display_name",
           "email_verified",
           "mfa_enabled"
         ],
         "title": "MeOut",
+        "type": "object"
+      },
+      "MeUpdateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "maxLength": 200,
+            "title": "Display Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "display_name"
+        ],
+        "title": "MeUpdateIn",
         "type": "object"
       },
       "MfaCodeIn": {
@@ -745,6 +772,11 @@
             "title": "Birth Date",
             "type": "string"
           },
+          "display_name": {
+            "maxLength": 200,
+            "title": "Display Name",
+            "type": "string"
+          },
           "email": {
             "maxLength": 254,
             "title": "Email",
@@ -766,6 +798,7 @@
         },
         "required": [
           "email",
+          "display_name",
           "password",
           "accept_terms",
           "accept_health_data",
@@ -1666,6 +1699,64 @@
           }
         },
         "summary": "Me",
+        "tags": [
+          "me"
+        ]
+      },
+      "patch": {
+        "description": "Muda o nome de exibição. E-mail e senha têm fluxos próprios.",
+        "operationId": "update_me_v1_me_patch",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Me",
         "tags": [
           "me"
         ]

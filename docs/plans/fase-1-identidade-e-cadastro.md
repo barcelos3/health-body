@@ -14,7 +14,7 @@
 | D3 | **Revogar consentimento de dados de saúde** | Bloquear novos envios e análises, manter os dados por 30 dias e oferecer "excluir tudo agora" (a eliminação por *crypto-shredding* chega na Fase 6) |
 | D4 | **E-mail verificado antes do primeiro login** | Sim: sem verificação não há sessão |
 
-Premissas adotadas: **só maiores de 18 anos têm conta** (data de nascimento obrigatória no cadastro; decisão de 27/12/2026); senha com 12 caracteres ou mais e checagem de força local, sem consulta externa a serviço de senhas vazadas (isso entra depois como opção, para não criar saída de rede); textos de consentimento e de termos entram como **rascunho** marcado "pendente de revisão jurídica", como já diz o documento 05; fuso e idioma `pt-BR` por padrão.
+Premissas adotadas: **só maiores de 18 anos têm conta**; o cadastro pede um **nome de exibição** (como a pessoa quer ser chamada, sem nome civil nem documento) (data de nascimento obrigatória no cadastro; decisão de 27/12/2026); senha com 12 caracteres ou mais e checagem de força local, sem consulta externa a serviço de senhas vazadas (isso entra depois como opção, para não criar saída de rede); textos de consentimento e de termos entram como **rascunho** marcado "pendente de revisão jurídica", como já diz o documento 05; fuso e idioma `pt-BR` por padrão.
 
 ## 2. Desenho técnico
 
@@ -109,8 +109,11 @@ Ordem de dependência: 0 e 1 em paralelo; 2 depende de 1; 3 a 7 dependem de 2; 8
 | 6 · Recuperação de senha | Feito (PR #19) |
 | 7 · Consentimentos, perfil de saúde, sessões e auditoria | Feito (PR #20) |
 | 7b · Idade mínima de 18 anos (decisão do Diego em 27/12/2026) | Feito (PR #21) |
-| 8 · Web: proxy `/api`, cabeçalhos de segurança, cliente tipado, sessão em memória | Em revisão. Páginas renderizadas por requisição por causa do nonce (ADR 0006, proposta) |
-| 9 e 10 | A fazer |
+| 8 · Web: proxy `/api`, cabeçalhos de segurança, cliente tipado, sessão em memória | Feito (PR #22). ADR 0006 aceita |
+| 8b · Nome de exibição (`display_name`) no cadastro e em `PATCH /v1/me` | Em revisão |
+| 9a · Web: cadastro, verificação de e-mail, login, MFA e recuperação de senha | A fazer |
+| 9b · Web: perfil de saúde, privacidade (consentimentos) e segurança (MFA, sessões, auditoria) | A fazer |
+| 10 | A fazer |
 
 ## 8. Fora do escopo
 

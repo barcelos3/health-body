@@ -24,6 +24,7 @@ def register_body(email: str, **over: object) -> dict[str, object]:
         "accept_health_data": True,
         "terms_version": "2026-12-27",
         "birth_date": "1990-05-20",
+        "display_name": "Marina",
         "health_data_version": "2026-12",
         **over,
     }
@@ -359,3 +360,23 @@ async def test_data_de_nascimento_do_cadastro_vai_cifrada_para_o_perfil(api: Api
         uid = (await s.execute(text("SELECT id FROM auth_lookup_user(:e)"), {"e": email})).scalar_one()
     rows = await api.admin_exec("SELECT birth_date_enc FROM profiles WHERE user_id = :u", uid, u=uid)
     assert len(rows) == 1 and b"1990" not in bytes(rows[0].birth_date_enc)  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize(
+    ("raw", "stored"),
+    [("  Marina   Alves ", "Marina Alves"), ("Jo\u0303ao", "J\u00f5ao"), ("李", "李")],
+)
+async def test_nome_de_exibicao_e_normalizado(api: Api, raw: str, stored: str) -> None:
+    email = new_email()
+    assert (await register(api, email, display_name=raw)).status_code == 202
+    async with api.db.session() as s:
+        uid = (await s.execute(text("SELECT id FROM auth_lookup_user(:e)"), {"e": email})).scalar_one()
+    rows = await api.admin_exec("SELECT display_name FROM users WHERE id = :u", uid, u=uid)
+    assert rows[0].display_name == stored  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("bad", ["", "   ", "x" * 61, "Mari\u0000na", "Mari\u202ena"])
+async def test_nome_de_exibicao_invalido(api: Api, bad: str) -> None:
+    r = await register(api, new_email(), display_name=bad)
+    assert r.status_code == 422
+    assert any(e["field"] == "display_name" for e in r.json()["errors"])

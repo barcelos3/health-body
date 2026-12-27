@@ -92,7 +92,7 @@ async def register(
     expires = datetime.now(UTC) + timedelta(hours=settings.email_verify_ttl_hours)
     try:
         async with db.session(user_id) as s:
-            s.add(User(id=user_id, email=body.email, password_hash=password_hash))
+            s.add(User(id=user_id, email=body.email, display_name=body.display_name, password_hash=password_hash))
             await s.flush()
             # A data de nascimento entra no perfil, cifrada e presa ao usuário (o aceite de dados de saúde é desta
             # mesma requisição).

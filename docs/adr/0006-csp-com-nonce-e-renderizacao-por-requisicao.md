@@ -1,6 +1,6 @@
 # ADR 0006 · CSP com nonce e páginas renderizadas por requisição
 
-- **Status:** proposta em 2026-12-27
+- **Status:** aceita em 2026-12-27 (proposta em 2026-12-27)
 - **Contexto:** o app guarda dados de saúde, então a política é CSP estrita: só roda script autorizado, sem `unsafe-inline` nem `unsafe-eval` em produção (documento 05; plano da Fase 1, PR 8). O Next.js 16 autoriza os próprios scripts por **nonce** lido da CSP da requisição, o que só funciona em páginas renderizadas na hora. A ADR 0005 ligou `cacheComponents` (com Partial Prefetching), que pré-renderiza uma casca estática no build. Testado no Chrome: com nonce e casca estática, todos os scripts da página saem sem nonce e são bloqueados (tela sem JavaScript).
 - **Decisão:**
   - CSP com nonce novo a cada requisição, gerado em `apps/web/src/proxy.ts`, com `strict-dynamic`, `connect-src 'self'`, `object-src 'none'`, `base-uri 'none'` e `frame-ancestors 'none'`.
