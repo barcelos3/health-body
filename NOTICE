@@ -5,3 +5,6 @@ Este produto inclui software desenvolvido para o projeto Health Body.
 Licenciado sob a Apache License, Version 2.0 (ver LICENSE).
 
 Todos os laudos, nomes, pessoas e valores em tests/fixtures são fictícios.
+
+Os ícones de apps/web (src/components/ui/icon.tsx e o selo de status) reproduzem desenhos do Lucide
+(https://lucide.dev), licença ISC: Copyright (c) Lucide Contributors 2022, partes Copyright (c) 2013-2022 Cole Bemis.

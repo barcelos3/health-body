@@ -84,7 +84,9 @@ export async function logout(base: typeof fetch = fetch): Promise<void> {
   }
 }
 
-export function createAuthFetch(base: typeof fetch = fetch): (input: Request) => Promise<Response> {
+export function createAuthFetch(custom?: typeof fetch): (input: Request) => Promise<Response> {
+  // `fetch` é buscado a cada chamada (não na criação do cliente): os testes podem trocá-lo.
+  const base: typeof fetch = (...args) => (custom ?? fetch)(...args);
   const send = (request: Request): Promise<Response> => {
     const headers = withCsrf(request.headers);
     if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);

@@ -1,0 +1,14 @@
+{
+  "ai_processing": {
+    "version": "2026-12",
+    "markdown": "> **RASCUNHO técnico, pendente de revisão jurídica.**\n\n# Consentimento para uso de inteligência artificial\n\nPara ler seus laudos e escrever explicações em linguagem simples, o Health Body usa um serviço de inteligência artificial. Antes do envio, removemos do texto os dados que identificam você (nome, documentos, endereço). O provedor não pode guardar nem usar o conteúdo para treinar modelos.\n\nOs valores e a situação de cada resultado são definidos por regras fixas, não pela IA. A IA só extrai o texto do laudo e redige as explicações, sempre ligadas aos resultados que as justificam.\n\n**Você pode revogar este consentimento quando quiser.** Sem ele, novas análises ficam pausadas.\n"
+  },
+  "health_data": {
+    "version": "2026-12",
+    "markdown": "> **RASCUNHO técnico, pendente de revisão jurídica.**\n\n# Consentimento para tratar seus dados de saúde\n\nOs resultados dos seus exames são **dados pessoais sensíveis** (LGPD, art. 11). Ao marcar esta caixa, você autoriza o Health Body a:\n\n- guardar os arquivos PDF que você enviar, de forma criptografada e visível só para você;\n- extrair e organizar os resultados, calcular a situação de cada um e a evolução ao longo do tempo;\n- usar esses dados apenas para oferecer o serviço a você.\n\n**Você pode revogar este consentimento quando quiser**, em Configurações. Sem ele, não há como enviar nem analisar exames. Você também pode pedir uma cópia dos seus dados ou a exclusão deles.\n"
+  },
+  "terms": {
+    "version": "2026-12-27",
+    "markdown": "> **RASCUNHO técnico, pendente de revisão jurídica.**\n\n# Termos de uso do Health Body\n\nO Health Body organiza os resultados dos seus exames laboratoriais e mostra a evolução deles ao longo do tempo.\n\n1. **Informativo, não diagnóstico.** O que o app mostra não substitui consulta, diagnóstico nem tratamento. Em caso de dúvida ou sintoma, procure um profissional de saúde.\n2. **Idade mínima.** Só pessoas com 18 anos ou mais podem ter conta. A data de nascimento informada no cadastro é usada para conferir isso e fica cifrada.\n3. **Sua conta.** Você é responsável por manter a senha em segredo e por manter seus dados corretos.\n4. **Seus exames.** Você só deve enviar exames seus, ou de quem autorizou você a fazê-lo.\n5. **Disponibilidade.** O serviço pode mudar ou ficar indisponível; avisaremos mudanças relevantes.\n6. **Encerramento.** Você pode excluir sua conta e seus dados a qualquer momento.\n"
+  }
+}

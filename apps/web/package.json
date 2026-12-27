@@ -15,6 +15,10 @@
     "contracts:check": "openapi-typescript ../../packages/contracts/openapi.json -o src/lib/api/schema.d.ts --check"
   },
   "dependencies": {
+    "@zxcvbn-ts/core": "4.3.0",
+    "@zxcvbn-ts/language-common": "4.2.0",
+    "@zxcvbn-ts/language-en": "4.1.2",
+    "@zxcvbn-ts/language-pt-br": "4.1.2",
     "next": "16.5.3",
     "openapi-fetch": "0.17.0",
     "react": "19.3.1",
@@ -23,6 +27,7 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.5",
     "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@types/node": "22.20.8",
     "@types/react": "19.3.4",
