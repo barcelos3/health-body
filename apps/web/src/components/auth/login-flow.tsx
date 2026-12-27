@@ -32,9 +32,11 @@ export function LoginFlow({ notice }: { notice?: string }) {
   const messageRef = useFocusOn<HTMLDivElement>(message?.tone === "error" ? message : null);
   const headingRef = useFocusOn<HTMLDivElement>(step);
 
-  function finish(result: Extract<Result<LoginResult>, { ok: true }>) {
+  function finish(result: Extract<Result<LoginResult>, { ok: true }>, withMfa: boolean) {
     const left = result.data.recovery_codes_left;
-    router.replace(typeof left === "number" ? `/?recuperacao=${left}` : "/");
+    if (typeof left === "number") return router.replace(`/?recuperacao=${left}`);
+    // Sem MFA, cada login convida a ativar (ASVS 6.3.3, decisão D1); "Agora não" segue para a página inicial.
+    router.replace(withMfa ? "/" : "/proteja-sua-conta");
   }
 
   async function submitCredentials(event: FormEvent) {
@@ -54,7 +56,7 @@ export function LoginFlow({ notice }: { notice?: string }) {
         setStep("mfa");
         return;
       }
-      return finish(result);
+      return finish(result, false);
     }
     const p = result.problem;
     if (p.code === "invalid_credentials") {
@@ -85,7 +87,7 @@ export function LoginFlow({ notice }: { notice?: string }) {
     setMessage(null);
     const result = await verifyMfa(mfaToken, factor);
     setBusy(false);
-    if (result.ok) return finish(result);
+    if (result.ok) return finish(result, true);
     const p = result.problem;
     if (p.code === "invalid_challenge") {
       setStep("credentials");

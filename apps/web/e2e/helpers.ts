@@ -99,5 +99,12 @@ export async function login(page: Page, email: string, password = PASSPHRASE): P
   await page.getByRole("button", { name: "Entrar" }).click();
 }
 
+/** Login sem MFA cai no convite para ativar (decisão D1); "Agora não" leva ao início. */
+export async function skipMfaInvite(page: Page): Promise<void> {
+  await expect(page.getByRole("heading", { name: "Proteja sua conta" })).toBeVisible();
+  await page.getByRole("link", { name: "Agora não" }).click();
+  await expect(page.getByRole("heading", { name: /Olá/ })).toBeVisible();
+}
+
 /** Aviso da tela (o anunciador de rotas do Next também usa role="alert" e fica de fora). */
 export const alertBox = (page: Page) => page.locator('[role="alert"]:not(#__next-route-announcer__)');

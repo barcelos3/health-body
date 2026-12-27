@@ -61,7 +61,7 @@ function useCopy(): [boolean, (text: string) => void] {
   ];
 }
 
-function RecoveryCodes({ codes }: { codes: string[] }) {
+function RecoveryCodes({ codes, back }: { codes: string[]; back: string }) {
   const router = useRouter();
   const [saved, setSaved] = useState(false);
   const [copied, copy] = useCopy();
@@ -110,14 +110,15 @@ function RecoveryCodes({ codes }: { codes: string[] }) {
       <Checkbox checked={saved} onChange={(e) => setSaved(e.target.checked)}>
         Guardei meus códigos em um lugar seguro
       </Checkbox>
-      <Button disabled={!saved} onClick={() => router.replace("/perfil/seguranca")}>
+      <Button disabled={!saved} onClick={() => router.replace(back)}>
         Concluir
       </Button>
     </div>
   );
 }
 
-export function MfaSetup({ mode }: { mode: "activate" | "regenerate" }) {
+/** `back`: para onde voltar ao concluir ou desistir (Segurança, ou a página inicial quando vem do convite do login). */
+export function MfaSetup({ mode, back = "/perfil/seguranca" }: { mode: "activate" | "regenerate"; back?: string }) {
   const router = useRouter();
   const [enrollment, setEnrollment] = useState<{ secret: string; qr: string } | null>(null);
   const [code, setCode] = useState("");
@@ -136,7 +137,7 @@ export function MfaSetup({ mode }: { mode: "activate" | "regenerate" }) {
       if (!isAuthenticated() && !(await refreshSession())) return router.replace("/entrar");
       const me = await getMe();
       if (!me.ok) return router.replace("/entrar?aviso=sessao-expirada");
-      if (mode === "activate" && me.data.mfa_enabled) return router.replace("/perfil/seguranca");
+      if (mode === "activate" && me.data.mfa_enabled) return router.replace(back);
       if (mode === "regenerate" && !me.data.mfa_enabled) return router.replace("/perfil/seguranca");
       if (mode === "activate") {
         const r = await enrollMfa();
@@ -146,7 +147,7 @@ export function MfaSetup({ mode }: { mode: "activate" | "regenerate" }) {
       }
       setReady(true);
     })();
-  }, [mode, router]);
+  }, [back, mode, router]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -170,7 +171,7 @@ export function MfaSetup({ mode }: { mode: "activate" | "regenerate" }) {
     );
   }
 
-  if (codes) return <RecoveryCodes codes={codes} />;
+  if (codes) return <RecoveryCodes codes={codes} back={back} />;
   if (!ready && !error) {
     return (
       <p role="status" className="text-sm text-fg-secondary">
@@ -262,7 +263,7 @@ export function MfaSetup({ mode }: { mode: "activate" | "regenerate" }) {
       <Button type="submit" loading={busy} disabled={!enrollment}>
         Confirmar e ativar
       </Button>
-      <Link href="/perfil/seguranca" className="self-center text-sm font-medium text-fg-secondary hover:text-fg">
+      <Link href={back} className="self-center text-sm font-medium text-fg-secondary hover:text-fg">
         Agora não
       </Link>
     </form>

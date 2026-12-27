@@ -29,7 +29,7 @@ Fecho da Fase 1. Confere a identidade e a sessão do Health Body contra o [OWASP
 | 6.2.12 | 2 | Conferir contra senhas vazadas | Atende | Cadastro, troca e redefinição consultam a API Pwned Passwords com *k-anonymity*: só os 5 primeiros caracteres do SHA-1 saem do servidor, com preenchimento na resposta. Senha vazada dá `password_breached`; serviço fora ou lento (2 s) não bloqueia ninguém (`test_breaches.py`). Decisão D2 |
 | 6.3.1 | 1 | Controles contra força bruta implementados | Atende | 5 falhas em 15 min bloqueiam a conta (1, 5, 15 e 60 min), 30 por IP, 5 erros de código MFA em 10 min, 5 de senha atual em 15 min; Redis fora do ar dá 503 (`test_ratelimit.py`, e2e de bloqueio) |
 | 6.3.2 | 1 | Sem contas padrão (admin, root) | Atende | Não há conta pré-criada; toda conta nasce de um cadastro com e-mail confirmado |
-| 6.3.3 | 2 | MFA obrigatório | Não atende | O MFA ainda é opcional. Decidido (D1): convite para ativar depois do login no próximo PR e obrigatório antes do lançamento público (Fase 8) |
+| 6.3.3 | 2 | MFA obrigatório | Não atende | O MFA ainda é opcional: cada login sem MFA passa pelo convite "Proteja sua conta" (`/proteja-sua-conta`, e2e). Decidido (D1): obrigatório antes do lançamento público (Fase 8, tarefa 8.6) |
 | 6.3.4 | 2 | Sem caminhos de autenticação não documentados | Atende | Ver 6.1.3. `mfa_token` não serve como token de acesso e vice-versa (`test_mfa_token_invalido_ou_de_outro_tipo`) |
 | 6.3.5 | 3 | Avisar tentativas suspeitas | Parcial | E-mail de bloqueio depois de 5 falhas, só ao dono. Sem aviso de login de aparelho novo |
 | 6.3.6 | 3 | E-mail não é fator de autenticação | Atende | E-mail só confirma o endereço e recupera a senha; o MFA é TOTP |
@@ -84,7 +84,7 @@ O Diego aceitou as oito recomendações.
 
 | | Requisito | Decisão | Onde está |
 |---|---|---|---|
-| D1 | 6.3.3 MFA obrigatório (L2) | Convidar a ativar o MFA depois do login, enquanto estiver desligado, e torná-lo obrigatório antes do lançamento público (Fase 8). Para um app de saúde é o nível certo; o atrito é uma tela | Convite: próximo PR. Obrigatoriedade: lista da Fase 8 em `docs/06-planejamento-e-etapas.md` |
+| D1 | 6.3.3 MFA obrigatório (L2) | Convidar a ativar o MFA depois do login, enquanto estiver desligado, e torná-lo obrigatório antes do lançamento público (Fase 8). Para um app de saúde é o nível certo; o atrito é uma tela | Convite: feito (PR #30). Obrigatoriedade: tarefa 8.6 em `docs/06-planejamento-e-etapas.md` |
 | D2 | 6.2.12 senhas vazadas | API Pwned Passwords com *k-anonymity*, falha aberta. A API precisa de saída de rede para `api.pwnedpasswords.com` (HTTPS); `HB_PWNED_PASSWORDS_URL` vazio desliga | Feito (PR #29) |
 | D3 | 7.1.1 duração da sessão | Manter 14 dias ociosos e 30 de teto: token de acesso de 10 min, refresh rotativo com detecção de roubo, revogação imediata e lista de sessões compensam | Sem mudança |
 | D4 | 7.5.2 reautenticar para encerrar sessões | Manter sem reautenticação: encerrar sessão protege a conta e, no pior caso, só obriga o dono a entrar de novo | Sem mudança |
