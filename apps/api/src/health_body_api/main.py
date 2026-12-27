@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI
 from pydantic import BaseModel
+from redis.asyncio import Redis
 from starlette.exceptions import HTTPException
 
 from health_body_api import __version__
@@ -16,7 +17,11 @@ from health_body_api.errors import install_error_handlers
 from health_body_api.logging import configure_logging, request_context
 from health_body_api.mail import SmtpMailer
 from health_body_api.routers_auth import router as auth_router
+from health_body_api.routers_me import router as me_router
+from health_body_api.routers_session import router as session_router
+from health_body_api.security.jwt import TokenService
 from health_body_api.security.passwords import PasswordService
+from health_body_api.security.ratelimit import RateLimiter
 
 
 class Health(BaseModel):
@@ -38,20 +43,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         url = settings.database_url
         app.state.db = Database(url.get_secret_value()) if url else None
+        redis_url = settings.redis_url
+        redis: Redis | None = Redis.from_url(redis_url.get_secret_value()) if redis_url else None
+        app.state.redis = redis
+        app.state.limiter = RateLimiter(redis, settings) if redis else None
         try:
             yield
         finally:
             if app.state.db is not None:
                 await app.state.db.dispose()
+            if redis is not None:
+                await redis.aclose()
 
     app = FastAPI(title="Health Body API", version=__version__, lifespan=lifespan)
     app.state.db = None
     app.state.mailer = SmtpMailer(settings)
     app.state.passwords = PasswordService(settings)
+    app.state.tokens = TokenService(settings)
+    app.state.limiter = None
     app.dependency_overrides[get_settings] = lambda: settings
     app.middleware("http")(request_context)
     install_error_handlers(app)
     app.include_router(auth_router)
+    app.include_router(session_router)
+    app.include_router(me_router)
 
     @app.get("/health", tags=["infra"])
     def health(settings: Annotated[Settings, Depends(get_settings)]) -> Health:

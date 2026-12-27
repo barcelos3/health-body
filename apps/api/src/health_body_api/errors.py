@@ -9,6 +9,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from health_body_api.security.ratelimit import LimiterUnavailableError
+
 PROBLEM_JSON = "application/problem+json"
 _log = structlog.get_logger("errors")
 
@@ -21,6 +23,17 @@ def problem(status: int, title: str | None = None, **extra: Any) -> JSONResponse
         **extra,
     }
     return JSONResponse(body, status_code=status, media_type=PROBLEM_JSON)
+
+
+def rate_limited(retry_after: int, code: str = "rate_limited") -> JSONResponse:
+    response = problem(429, "Muitas tentativas. Tente de novo mais tarde.", code=code, retry_after=retry_after)
+    response.headers["Retry-After"] = str(retry_after)
+    return response
+
+
+async def _limiter_down(_: Request, __: Exception) -> JSONResponse:
+    _log.error("limiter_unavailable")
+    return problem(503, "Serviço indisponível. Tente de novo em instantes.")
 
 
 async def _http_error(_: Request, exc: Exception) -> JSONResponse:
@@ -46,6 +59,7 @@ async def _unhandled(_: Request, exc: Exception) -> JSONResponse:
 
 
 def install_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(LimiterUnavailableError, _limiter_down)
     app.add_exception_handler(StarletteHTTPException, _http_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
     app.add_exception_handler(Exception, _unhandled)

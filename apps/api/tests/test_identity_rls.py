@@ -232,7 +232,7 @@ async def test_lookup_acha_a_conta_pelo_email_sem_usuario_na_transacao(
         row = (await s.execute(text("SELECT * FROM auth_lookup_user(:e)"), {"e": f"a-{a}@exemplo.test"})).one()
         missing = (await s.execute(text("SELECT * FROM auth_lookup_user('ninguem@exemplo.test')"))).all()
     assert row.id == a
-    assert row.password_hash == "argon2id$dummy"  # noqa: S105
+    assert row.password_hash == "argon2id$dummy"
     assert missing == []
     assert set(row._fields) == {"id", "password_hash", "status", "email_verified_at", "mfa_enabled_at"}
 

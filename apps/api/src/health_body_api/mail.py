@@ -105,3 +105,21 @@ def account_exists_email(settings: Settings, to: str) -> EmailMessage:
         text,
         _page("Você já tem uma conta", lines, login, "Entrar"),
     )
+
+
+def lockout_email(settings: Settings, to: str, minutes: int) -> EmailMessage:
+    forgot = f"{settings.web_base_url}/esqueci-senha"
+    lines = [
+        "Houve várias tentativas de entrar na sua conta do Health Body com a senha errada. "
+        f"Por segurança, bloqueamos novas tentativas por {minutes} minuto(s).",
+        "Se foi você, espere o prazo e tente de novo, ou redefina a senha. "
+        "Se não foi, redefina a senha agora: ela é a sua defesa.",
+    ]
+    text = f"{lines[0]}\n\n{lines[1]}\n\nRedefinir senha: {forgot}\n"
+    return _build(
+        settings,
+        to,
+        "Tentativas de acesso à sua conta",
+        text,
+        _page("Bloqueio temporário de acesso", lines, forgot, "Redefinir senha"),
+    )

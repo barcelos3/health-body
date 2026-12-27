@@ -21,6 +21,36 @@ class Settings(BaseSettings):
     # Chave do HMAC que transforma o IP em `ip_hash` (o IP em claro nunca é gravado).
     ip_hash_key: SecretStr | None = None
 
+    # Redis: limites de requisição e bloqueio progressivo (a URL pode levar senha).
+    redis_url: SecretStr | None = None
+    rate_limit_prefix: str = "hb:rl"
+    # Quantos proxies de confiança há na frente da API (0 = nenhum: X-Forwarded-For é ignorado).
+    trusted_proxy_count: int = 0
+
+    # Sessão. Token de acesso curto na memória do navegador; refresh opaco e rotativo em cookie HttpOnly.
+    jwt_secret: SecretStr | None = None  # 32 caracteres ou mais; sem valor padrão
+    jwt_issuer: str = "health-body"
+    access_ttl_seconds: int = 600
+    mfa_challenge_ttl_seconds: int = 300
+    refresh_ttl_days: int = 14  # deslizante: cada refresh renova
+    session_max_days: int = 30  # teto absoluto: depois disso, login de novo
+    # Dois refresh simultâneos (duas abas) não são roubo: o reuso dentro desta janela só é recusado.
+    refresh_reuse_grace_seconds: int = 10
+    refresh_cookie_name: str = "hb_refresh"
+    # Caminho do cookie como o navegador o vê (atrás do proxy do Next.js costuma ser /api/v1/auth).
+    refresh_cookie_path: str = "/v1/auth"
+    cookie_secure: bool = True
+
+    # Limites (ver docs/plans/fase-1-identidade-e-cadastro.md, seção 2.4).
+    lockout_threshold: int = 5  # falhas seguidas na conta...
+    lockout_window_seconds: int = 900  # ...dentro desta janela travam a conta
+    lockout_steps_seconds: list[int] = [60, 300, 900, 3600]  # 1.º, 2.º, 3.º e 4.º bloqueio em diante
+    lockout_strike_ttl_seconds: int = 86400  # por quanto tempo os bloqueios anteriores contam
+    login_ip_failures_limit: int = 30  # falhas por IP na janela (IP compartilhado por NAT tolera mais)
+    register_ip_limit: int = 5  # cadastros por IP por hora
+    resend_ip_limit: int = 10  # reenvios por IP por hora
+    mail_address_limit: int = 3  # e-mails de segurança por endereço por hora
+
     # Senhas (argon2id). Padrões: 64 MiB, 3 passadas, 1 faixa; recalibrar na máquina de produção.
     argon2_memory_kib: int = 65536
     argon2_time_cost: int = 3
@@ -41,9 +71,15 @@ class Settings(BaseSettings):
     email_verify_ttl_hours: int = 24
 
     @model_validator(mode="after")
-    def _require_secrets_outside_local(self) -> "Settings":
-        if self.environment in ("staging", "production") and self.ip_hash_key is None:
-            raise ValueError("HB_IP_HASH_KEY é obrigatório em staging e produção")
+    def _validate_secrets(self) -> "Settings":
+        if self.jwt_secret is not None and len(self.jwt_secret.get_secret_value()) < 32:
+            raise ValueError("HB_JWT_SECRET precisa ter 32 caracteres ou mais")
+        if self.environment in ("staging", "production"):
+            for name in ("ip_hash_key", "jwt_secret", "redis_url"):
+                if getattr(self, name) is None:
+                    raise ValueError(f"HB_{name.upper()} é obrigatório em staging e produção")
+            if not self.cookie_secure:
+                raise ValueError("HB_COOKIE_SECURE=false só é permitido fora de staging e produção")
         return self
 
 

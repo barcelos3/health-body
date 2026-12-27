@@ -14,7 +14,7 @@ Você se cadastra, envia vários PDFs de resultados e recebe um painel com os va
 | Fase | Entrega | Situação |
 |---|---|---|
 | 0 | Fundação: repositório, ambiente local, CI, documentação, **design system no Penpot** | Concluída em 24/12/2026 (pendência menor: laudo escaneado para o OCR, movida para a Fase 3) |
-| 1 | Cadastro, login com MFA, consentimentos, perfil | Próxima ([plano aprovado](docs/plans/fase-1-identidade-e-cadastro.md)) |
+| 1 | Cadastro, login com MFA, consentimentos, perfil | Em andamento: PRs 0 a 3 feitos, 4 em revisão ([plano aprovado](docs/plans/fase-1-identidade-e-cadastro.md)) |
 | 2 | Espaço privado por usuário e envio de vários PDFs | Planejada |
 | 3 | Extração dos resultados (texto/OCR + IA) e revisão assistida | Planejada |
 | 4 | Status, tendência por data, pontuação e insights | Planejada |
