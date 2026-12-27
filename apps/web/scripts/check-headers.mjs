@@ -36,7 +36,7 @@ try {
   check(nonce, "página sem nonce na CSP");
   check(!/unsafe-(inline|eval)/.test(csp), `CSP de produção com unsafe-*: ${csp}`);
   const html = await page.text();
-  const scripts = [...html.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
+  const scripts = [...html.matchAll(/<script\b[^>]*>/gi)].map((m) => m[0]);
   check(scripts.length > 0, "página sem scripts");
   for (const tag of scripts) check(tag.includes(`nonce="${nonce}"`), `script sem o nonce da requisição: ${tag}`);
 
