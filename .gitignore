@@ -45,3 +45,6 @@ test-results/
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+
+# Estado local do Celery beat
+celerybeat-schedule*
