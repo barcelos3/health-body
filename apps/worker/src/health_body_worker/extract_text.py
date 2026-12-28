@@ -38,6 +38,7 @@ class Word:
     top: float
     x1: float
     bottom: float
+    conf: float | None = None  # confiança do OCR (0 a 100); vazio na camada de texto
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,21 @@ class Reading:
     @property
     def image_pages(self) -> tuple[int, ...]:
         return tuple(p.number for p in self.pages if p.kind == "image")
+
+
+def out_of_memory(exc: BaseException) -> bool:
+    """O pdfplumber embrulha o `MemoryError` numa exceção própria: procura na cadeia de causas e nos argumentos."""
+    seen: set[int] = set()
+    stack: list[BaseException] = [exc]
+    while stack:
+        e = stack.pop()
+        if id(e) in seen:
+            continue
+        seen.add(id(e))
+        if isinstance(e, MemoryError):
+            return True
+        stack.extend(x for x in (e.__cause__, e.__context__, *e.args) if isinstance(x, BaseException))
+    return False
 
 
 def _useful_chars(words: list[Word]) -> int:
@@ -142,10 +158,8 @@ def read(data: bytes, *, max_pages: int) -> Reading:
                 kind: Literal["text", "image"] = "image" if useful < MIN_USEFUL_CHARS or scanned else "text"
                 segments = group_segments(words) if kind == "text" and words else ()
                 pages.append(Page(number, round(page.width, 1), round(page.height, 1), kind, segments))
-    except MemoryError:
-        return Reading(False, "too_complex")
-    except Exception:
-        return Reading(False, "unreadable")
+    except Exception as exc:
+        return Reading(False, "too_complex" if out_of_memory(exc) else "unreadable")
     return Reading(True, None, tuple(pages))
 
 

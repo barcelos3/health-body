@@ -13,7 +13,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
 
 from health_body_worker import extract_text
-from health_body_worker.extract_text import Word, group_segments, read, read_isolated
+from health_body_worker.extract_text import Word, group_segments, out_of_memory, read, read_isolated
 
 FIXTURES = Path(__file__).resolve().parents[3] / "tests" / "fixtures"
 TEXT_PDFS = sorted((FIXTURES / "pdfs").glob("*.pdf"))
@@ -165,3 +165,18 @@ def test_main_le_a_entrada_e_responde_uma_linha_json(
     answer = json.loads(capsys.readouterr().out)
     assert applied == [(300, 20)]
     assert answer["ok"] is True and answer["pages"][0]["kind"] == "text"
+
+
+def test_falta_de_memoria_embrulhada_e_reconhecida() -> None:
+    class WrappedError(Exception):
+        pass
+
+    assert out_of_memory(WrappedError(MemoryError("buffer")))
+    try:
+        try:
+            raise MemoryError
+        except MemoryError as inner:
+            raise ValueError("outra") from inner
+    except ValueError as outer:
+        assert out_of_memory(outer)
+    assert not out_of_memory(ValueError("comum"))
