@@ -44,6 +44,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/analytes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Analytes
+         * @description O catálogo de analitos (nome, categoria e unidades aceitas), igual para todos; a tela de revisão usa.
+         */
+        get: operations["list_analytes_v1_analytes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/login": {
         parameters: {
             query?: never;
@@ -746,6 +766,29 @@ export interface components {
              * @constant
              */
             status: "verification_sent";
+        };
+        /**
+         * AnalyteOut
+         * @description Um analito do catálogo, para a revisão escolher o exame e a unidade (sem faixas: são da Fase 4).
+         */
+        AnalyteOut: {
+            /** Canonical Unit */
+            canonical_unit: string;
+            /** Category */
+            category: string;
+            /** Name */
+            name: string;
+            /** Percent Of */
+            percent_of: string | null;
+            /** Slug */
+            slug: string;
+            /** Units */
+            units: string[];
+        };
+        /** AnalytesOut */
+        AnalytesOut: {
+            /** Analytes */
+            analytes: components["schemas"]["AnalyteOut"][];
         };
         /** AuditEntry */
         AuditEntry: {
@@ -1483,6 +1526,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ready"];
+                };
+            };
+        };
+    };
+    list_analytes_v1_analytes_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalytesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

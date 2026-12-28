@@ -13,3 +13,6 @@ O catálogo de analitos (catalog/analytes) usa códigos LOINC. This material con
 (http://loinc.org). LOINC is copyright © Regenstrief Institute, Inc. and the Logical Observation Identifiers
 Names and Codes (LOINC) Committee and is available at no cost under the license at http://loinc.org/license.
 LOINC® is a registered United States trademark of Regenstrief Institute, Inc.
+
+A tela de Revisão de apps/web usa o PDF.js (pdfjs-dist, https://github.com/mozilla/pdf.js), licença Apache
+2.0: Copyright Mozilla Foundation e colaboradores do PDF.js.

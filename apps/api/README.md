@@ -157,6 +157,7 @@ Todas exigem `Authorization: Bearer`, respondem `no-store` e só enxergam os exa
 
 | Rota | O que faz |
 |---|---|
+| `GET /v1/analytes` | O catálogo de analitos (nome, categoria, unidade canônica, unidades aceitas e `percent_of`), para a revisão escolher o exame e a unidade. Igual para todos; `Cache-Control: private, max-age=3600` |
 | `GET /v1/exams` | Do mais novo ao mais antigo, pela leitura (`limit` de 1 a 100; `before` com o `next_before`). Cada exame: laboratório, data da coleta, estado (`review` ou `ready`), motivos de revisão do exame, total de resultados e quantos ainda têm motivo de revisão |
 | `GET /v1/exams/{id}` | O exame com os resultados na ordem do laudo: analito do catálogo (nome, categoria, unidade canônica), valor e unidade lidos e convertidos, faixa (na unidade canônica, do laudo ou do catálogo), marcação do laudo, confiança, página e caixa (`source_bbox`, em pontos do PDF), motivos de revisão, `corrected_at` e `confirmed_at` |
 | `PATCH /v1/exams/{id}` | `{"collected_at": "AAAA-MM-DD"}`, entre 1900 e amanhã (`422 out_of_range`). Limpa os motivos de revisão da data; grava `exam_corrected` |

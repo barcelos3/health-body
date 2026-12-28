@@ -36,7 +36,7 @@ function ExamRow({ exam }: { exam: ExamSummary }) {
   return (
     <li className="border-t border-line">
       <Link
-        href={`/exames/${exam.id}`}
+        href={review ? `/exames/${exam.id}/revisar` : `/exames/${exam.id}`}
         className={`flex flex-col gap-2 px-5 py-4 hover:bg-subtle lg:grid ${COLUMNS} lg:items-center lg:gap-4 lg:px-6`}
       >
         <span className="min-w-0">

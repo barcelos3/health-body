@@ -15,6 +15,71 @@
         "title": "Accepted",
         "type": "object"
       },
+      "AnalyteOut": {
+        "description": "Um analito do catálogo, para a revisão escolher o exame e a unidade (sem faixas: são da Fase 4).",
+        "properties": {
+          "canonical_unit": {
+            "title": "Canonical Unit",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "percent_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent Of"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "units": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "category",
+          "canonical_unit",
+          "units",
+          "percent_of"
+        ],
+        "title": "AnalyteOut",
+        "type": "object"
+      },
+      "AnalytesOut": {
+        "properties": {
+          "analytes": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyteOut"
+            },
+            "title": "Analytes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "analytes"
+        ],
+        "title": "AnalytesOut",
+        "type": "object"
+      },
       "AuditEntry": {
         "properties": {
           "action": {
@@ -2136,6 +2201,56 @@
         "summary": "Ready",
         "tags": [
           "infra"
+        ]
+      }
+    },
+    "/v1/analytes": {
+      "get": {
+        "description": "O catálogo de analitos (nome, categoria e unidades aceitas), igual para todos; a tela de revisão usa.",
+        "operationId": "list_analytes_v1_analytes_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalytesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Analytes",
+        "tags": [
+          "exams"
         ]
       }
     },

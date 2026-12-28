@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { AppShell } from "@/components/account/account-shell";
@@ -108,8 +109,14 @@ export function ExamPage({ id }: { id: string }) {
             {toConfirm > 0 && `${toConfirm} ${toConfirm === 1 ? "valor precisa" : "valores precisam"} da sua confirmação. `}
             {examReasons.map(reviewReason).join(". ")}
             {examReasons.length > 0 && ". "}
-            Confira com o laudo em PDF; os valores marcados ficam fora das análises até você confirmar.
+            Os valores marcados ficam fora das análises até você revisar.
           </span>
+          <Link
+            href={`/exames/${exam.id}/revisar`}
+            className="ml-auto inline-flex min-h-touch shrink-0 items-center rounded-full bg-attention-solid px-4 text-sm font-semibold text-fg-on-brand hover:opacity-90"
+          >
+            Revisar valores
+          </Link>
         </div>
       )}
       {exam && (

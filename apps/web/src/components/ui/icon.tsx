@@ -207,6 +207,13 @@ const PATHS = {
     </>
   ),
   "chevron-right": <path d="m9 18 6-6-6-6" />,
+  minus: <path d="M5 12h14" />,
+  plus: (
+    <>
+      <path d="M5 12h14" />
+      <path d="M12 5v14" />
+    </>
+  ),
   clock: (
     <>
       <circle cx="12" cy="12" r="10" />

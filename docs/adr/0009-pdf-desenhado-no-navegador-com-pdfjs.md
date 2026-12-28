@@ -1,0 +1,22 @@
+# ADR 0009 · Revisão: o laudo é desenhado no navegador com o pdf.js
+
+- **Status:** aceita em 2026-12-28 (Diego, PR 10 da [Fase 3](../plans/fase-3-extracao-dos-exames.md)). Substitui, na tela de Revisão, o `iframe` previsto no plano.
+- **Contexto:**
+  - A tela Revisão assistida do Penpot mostra a página do laudo com a linha do valor destacada, zoom e troca de página; no celular, um trecho do laudo em volta do valor.
+  - O plano previa o PDF num `iframe` com o visualizador do navegador. Esse visualizador não deixa destacar uma linha (só abrir numa página) e, no Android e no iPhone, um PDF dentro de `iframe` é baixado ou mostra só a primeira página.
+  - O worker já grava a caixa de cada valor (`observations.source_bbox`) em pontos do PDF, com a origem no topo da página.
+- **Decisão:**
+  - A tela de Revisão desenha a página com o **pdf.js** (`pdfjs-dist` 6.5.438, Apache-2.0, versão fixa) num `canvas` e desenha o destaque por cima, com a caixa gravada pelo worker.
+  - O PDF chega pelo mesmo link de uso único de "Ver" (`POST /v1/documents/{id}/link`), lido com `fetch` e passado ao pdf.js como bytes. A auditoria registra `document_viewed`.
+  - O pdf.js só é carregado nessa tela (`import()` dinâmico, cerca de 460 KB mais o worker de 1,3 MB) e interpreta o PDF no próprio Web Worker (`worker-src 'self'`, já permitido).
+  - Opções: `useWasm: false` (o WebAssembly pediria `wasm-unsafe-eval` na CSP; os laudos escaneados são JPEG, que o navegador decodifica sem ele) e `enableXfa: false`. A CSP da página não muda.
+- **Segurança:**
+  - O PDF é o da própria pessoa, já validado (`inspect_pdf.py`, sem JavaScript nem anexos) e verificado pelo ClamAV no worker. Ele é lido no navegador da própria pessoa, isolado do de qualquer outra.
+  - O pdf.js 6 removeu o caminho que executava código a partir das fontes do PDF (origem da CVE-2024-4367, corrigida na 4.2.67). A versão fica fixa e o Dependabot acompanha.
+  - A vigilância dos e2e derruba o teste em qualquer violação de CSP; o `e2e/fase-3-revisao.spec.ts` desenha um laudo sintético de verdade no build de produção.
+- **Alternativas:**
+  - `iframe` com o visualizador do navegador: sem destaque nem zoom, e quebrado no celular. Recusada.
+  - Imagem da página gerada no servidor (pypdfium2 no subprocesso isolado, como no OCR): nenhum PDF lido no navegador e funciona em qualquer cliente, mas gasta CPU no servidor a cada página aberta, cresce com o número de pessoas e, se as imagens forem guardadas, cria mais um dado de saúde derivado para cifrar e apagar. Fica como caminho se houver um aplicativo nativo ou se o pdf.js virar problema: a caixa em pontos do PDF não depende de quem desenha, então a troca é uma rota nova na API, sem mudar o destaque nem a tela.
+- **Consequências:**
+  - Dependência nova no web, a manter em dia (Dependabot).
+  - Página com JPX (JPEG 2000) ou JBIG2 pode sair sem a imagem, porque esses formatos usariam o WebAssembly. A tela avisa quando não consegue desenhar e o PDF continua abrindo em "Ver laudo em PDF".

@@ -172,7 +172,7 @@ describe("Documentos", () => {
     expect(within(list).getByText("Arquivo ilegível")).toBeInTheDocument();
     expect(within(list).getByText("Identificando…")).toBeInTheDocument();
     expect(screen.getByText("4 arquivos · 1 laboratório · 68 resultados extraídos")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Revisar os resultados de vitaminas.pdf" })).toHaveAttribute("href", "/exames/ex-1");
+    expect(screen.getByRole("link", { name: "Revisar os resultados de vitaminas.pdf" })).toHaveAttribute("href", "/exames/ex-1/revisar");
 
     routes["POST /api/v1/documents/escaneado/extract"] = () => json(202, doc("escaneado", { status: "stored" }));
     fireEvent.click(screen.getByRole("button", { name: "Tentar ler escaneado.pdf de novo" }));
