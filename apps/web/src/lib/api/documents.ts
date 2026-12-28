@@ -29,3 +29,7 @@ export const documentLink = (id: string, disposition: Disposition) =>
   call(api.POST("/v1/documents/{document_id}/link", { params: { path: { document_id: id } }, body: { disposition } }));
 
 export const getUsage = () => call(api.GET("/v1/documents/usage"));
+
+/** Fase 3: começa a leitura depois do consentimento de IA ou tenta de novo depois de uma falha. */
+export const extractDocument = (id: string) =>
+  call(api.POST("/v1/documents/{document_id}/extract", { params: { path: { document_id: id } } }));

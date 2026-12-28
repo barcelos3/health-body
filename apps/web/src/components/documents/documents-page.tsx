@@ -6,10 +6,13 @@ import { useCallback, useEffect, useRef, useState, type DragEvent, type ReactNod
 import { AppShell } from "@/components/account/account-shell";
 import { Button } from "@/components/ui/controls";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { getConsents } from "@/lib/api/account";
+import { AiConsentDialog } from "@/components/documents/ai-consent-dialog";
+import { consentVersion } from "@/components/consent/consent-text";
+import { getConsents, grantConsent } from "@/lib/api/account";
 import {
   deleteDocument,
   documentLink,
+  extractDocument,
   getDocument,
   getUsage,
   listDocuments,
@@ -18,9 +21,17 @@ import {
 } from "@/lib/api/documents";
 import { genericMessage } from "@/lib/api/problems";
 import { followEvents } from "@/lib/documents/events";
-import { documentMeta, documentStatus, formatBytes, type ChipKind } from "@/lib/documents/labels";
+import {
+  documentGroup,
+  documentLab,
+  documentMeta,
+  documentStatus,
+  formatBytes,
+  type ChipKind,
+  type DocumentGroup,
+} from "@/lib/documents/labels";
 import { useUploads, type UploadItem, type UploadState } from "@/lib/documents/use-uploads";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatIsoDay } from "@/lib/format";
 
 /* Tela Documentos (Penpot: Documentos, Documentos / Enviando, Vazio, Envio bloqueado e Excluir). O PDF vai do
    navegador direto ao armazenamento; a lista acompanha a verificação pelos eventos em tempo real. */
@@ -29,7 +40,10 @@ const CHIP: Record<ChipKind, { className: string; icon?: IconName }> = {
   progress: { className: "bg-brand-subtle text-brand", icon: "activity" },
   ok: { className: "bg-normal-bg text-normal-fg", icon: "circle-check" },
   warn: { className: "bg-attention-bg text-attention-fg", icon: "info" },
-  error: { className: "bg-critical-bg text-critical-fg", icon: "octagon-alert" },
+  error: {
+    className: "bg-critical-bg text-critical-fg",
+    icon: "octagon-alert",
+  },
   neutral: { className: "bg-subtle text-fg-secondary", icon: "clock" },
 };
 
@@ -72,17 +86,33 @@ function uploadDetail(item: UploadItem): string {
   }
 }
 
-function FileIcon({ error }: { error?: boolean }) {
+const FILE_TONE: Record<ChipKind, string> = {
+  progress: "bg-brand-subtle text-brand",
+  ok: "bg-normal-bg text-normal-fg",
+  warn: "bg-attention-bg text-attention-fg",
+  error: "bg-critical-bg text-critical-fg",
+  neutral: "bg-brand-subtle text-brand",
+};
+
+function FileIcon({ error, tone }: { error?: boolean; tone?: ChipKind }) {
   return (
-    <span
-      className={`grid size-10 shrink-0 place-items-center rounded-lg ${error ? "bg-critical-bg text-critical-fg" : "bg-brand-subtle text-brand"}`}
-    >
+    <span className={`grid size-10 shrink-0 place-items-center rounded-lg ${FILE_TONE[error ? "error" : (tone ?? "neutral")]}`}>
       <Icon name="file-text" size={20} />
     </span>
   );
 }
 
-function IconButton({ icon, label, onClick, disabled }: { icon: IconName; label: string; onClick: () => void; disabled?: boolean }) {
+function IconButton({
+  icon,
+  label,
+  onClick,
+  disabled,
+}: {
+  icon: IconName;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -142,7 +172,11 @@ function UploadRow({ item, onCancel, onRetry }: { item: UploadItem; onCancel: ()
         {item.state === "failed" ? (
           <IconButton icon="refresh-cw" label={`Tentar enviar ${item.name} de novo`} onClick={onRetry} />
         ) : item.state === "verifying" || item.state === "stored" ? null : (
-          <IconButton icon="x" label={busy ? `Cancelar o envio de ${item.name}` : `Tirar ${item.name} da lista`} onClick={onCancel} />
+          <IconButton
+            icon="x"
+            label={busy ? `Cancelar o envio de ${item.name}` : `Tirar ${item.name} da lista`}
+            onClick={onCancel}
+          />
         )}
       </div>
     </li>
@@ -163,7 +197,17 @@ function summary(items: UploadItem[]): string {
   return parts.join(" · ");
 }
 
-function DeleteDialog({ doc, busy, onCancel, onConfirm }: { doc: DocumentItem | null; busy: boolean; onCancel: () => void; onConfirm: () => void }) {
+function DeleteDialog({
+  doc,
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  doc: DocumentItem | null;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (doc && !ref.current?.open) ref.current?.showModal();
@@ -186,14 +230,16 @@ function DeleteDialog({ doc, busy, onCancel, onConfirm }: { doc: DocumentItem | 
           </h2>
           <ul className="flex flex-col gap-2 text-sm text-fg-secondary">
             <li className="flex gap-2">
-              <Icon name="trash-2" size={16} className="mt-0.5" />O arquivo original é apagado do armazenamento e não pode ser recuperado.
+              <Icon name="trash-2" size={16} className="mt-0.5" />O arquivo original é apagado do armazenamento e não pode ser
+              recuperado.
             </li>
             <li className="flex gap-2">
               <Icon name="info" size={16} className="mt-0.5" />
               Os resultados lidos deste exame saem do Resumo e das Tendências.
             </li>
             <li className="flex gap-2">
-              <Icon name="shield-check" size={16} className="mt-0.5" />A exclusão fica registrada na atividade da conta, sem o nome do arquivo.
+              <Icon name="shield-check" size={16} className="mt-0.5" />A exclusão fica registrada na atividade da conta, sem o
+              nome do arquivo.
             </li>
           </ul>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
@@ -210,40 +256,235 @@ function DeleteDialog({ doc, busy, onCancel, onConfirm }: { doc: DocumentItem | 
   );
 }
 
-function DocumentRow({ doc, onView, onDownload, onDelete }: { doc: DocumentItem; onView: () => void; onDownload: () => void; onDelete: () => void }) {
-  const status = documentStatus(doc);
-  const stored = doc.status === "stored";
+// Já guardados (cifrados): dá para ver e baixar em qualquer etapa da leitura.
+const STORED = ["stored", "extracting", "review", "ready", "failed"];
+const COLUMNS = "lg:grid-cols-[minmax(0,1fr)_150px_116px_100px_minmax(0,230px)_92px]";
+
+type RowActions = {
+  onView: () => void;
+  onDownload: () => void;
+  onDelete: () => void;
+  onRead: () => void;
+};
+
+/** "Mais ações": menu simples (botão com `aria-expanded`), fecha com Esc, clique fora ou ao escolher. */
+function MoreMenu({ label, items }: { label: string; items: { label: string; onClick?: () => void; href?: string }[] }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        button.current?.focus();
+      }
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  const itemClass = "flex min-h-touch w-full items-center px-4 text-left text-sm text-fg hover:bg-subtle";
   return (
-    <li className="flex flex-col gap-3 border-t border-line px-5 py-4 lg:grid lg:grid-cols-[minmax(0,1fr)_130px_minmax(0,330px)_140px] lg:items-center lg:gap-4 lg:px-6">
+    <div ref={box} className="relative">
+      <button
+        ref={button}
+        type="button"
+        aria-label={label}
+        title={label}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="grid size-touch shrink-0 place-items-center rounded-md border border-line bg-surface text-fg hover:bg-subtle"
+      >
+        <Icon name="ellipsis" size={16} />
+      </button>
+      {open && (
+        <ul className="absolute right-0 z-10 mt-1 w-52 overflow-hidden rounded-xl border border-line bg-surface py-1 shadow-lg">
+          {items.map((item) => (
+            <li key={item.label}>
+              {item.href ? (
+                <Link href={item.href} className={itemClass}>
+                  {item.label}
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  className={itemClass}
+                  onClick={() => {
+                    setOpen(false);
+                    item.onClick?.();
+                  }}
+                >
+                  {item.label}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function PrimaryAction({ doc, aiOn, actions }: { doc: DocumentItem; aiOn: boolean; actions: RowActions }) {
+  if (doc.status === "review" && doc.exam) {
+    return (
+      <Link
+        href={`/exames/${doc.exam.id}`}
+        aria-label={`Revisar os resultados de ${doc.filename}`}
+        title="Revisar resultados"
+        className="grid size-touch shrink-0 place-items-center rounded-md border border-line bg-surface text-fg hover:bg-subtle"
+      >
+        <Icon name="arrow-up-right" size={16} />
+      </Link>
+    );
+  }
+  if (doc.status === "failed" && aiOn) {
+    return <IconButton icon="refresh-cw" label={`Tentar ler ${doc.filename} de novo`} onClick={actions.onRead} />;
+  }
+  if (STORED.includes(doc.status)) {
+    return <IconButton icon="download" label={`Baixar ${doc.filename}`} onClick={actions.onDownload} />;
+  }
+  return null;
+}
+
+function DocumentRow({ doc, aiOn, actions }: { doc: DocumentItem; aiOn: boolean; actions: RowActions }) {
+  const status = documentStatus(doc, aiOn);
+  const stored = STORED.includes(doc.status);
+  const off = doc.status === "stored" && !aiOn;
+  const menu = [
+    ...(stored ? [{ label: "Ver PDF", onClick: actions.onView }] : []),
+    ...(stored && doc.status === "review" ? [{ label: "Baixar PDF", onClick: actions.onDownload }] : []),
+    ...(doc.exam ? [{ label: "Ver resultados", href: `/exames/${doc.exam.id}` }] : []),
+    { label: "Excluir", onClick: actions.onDelete },
+  ];
+  const detailTone =
+    status.kind === "warn" ? "text-attention-fg" : status.kind === "error" ? "text-critical-fg" : "text-fg-secondary";
+  return (
+    <li className={`flex flex-col gap-3 border-t border-line px-5 py-4 lg:grid ${COLUMNS} lg:items-center lg:gap-4 lg:px-6`}>
       <div className="flex min-w-0 items-center gap-3">
-        <FileIcon error={status.kind === "error"} />
+        <FileIcon tone={status.kind} />
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-fg">{doc.filename}</p>
+          <p className="truncate text-sm font-semibold text-fg" title={doc.filename}>
+            {doc.filename}
+          </p>
           <p className="text-xs text-fg-secondary">{documentMeta(doc)}</p>
         </div>
       </div>
-      <p className="text-sm text-fg-secondary">
-        <span className="lg:hidden">Enviado em </span>
-        {formatDate(doc.created_at)}
+      {/* No celular, laboratório e datas numa linha só. */}
+      <p className="text-xs text-fg-secondary lg:hidden">
+        {[
+          documentLab(doc),
+          doc.exam?.collected_at ? `coleta em ${formatIsoDay(doc.exam.collected_at)}` : null,
+          `enviado em ${formatDate(doc.created_at)}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       </p>
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <Chip kind={status.kind}>{status.label}</Chip>
-        <span className="text-xs text-fg-secondary">{status.detail}</span>
-      </div>
-      <div className="flex gap-1 lg:justify-end">
-        {stored && <IconButton icon="eye" label={`Ver ${doc.filename}`} onClick={onView} />}
-        {stored && <IconButton icon="download" label={`Baixar ${doc.filename}`} onClick={onDownload} />}
-        <IconButton icon="trash-2" label={`Excluir ${doc.filename}`} onClick={onDelete} />
+      <p className="hidden min-w-0 truncate text-sm text-fg-secondary lg:block" title={documentLab(doc)}>
+        {documentLab(doc)}
+      </p>
+      <p className="hidden text-sm text-fg-secondary lg:block">
+        {doc.exam?.collected_at ? formatIsoDay(doc.exam.collected_at) : "—"}
+      </p>
+      <p className="hidden text-sm text-fg-secondary lg:block">{formatDate(doc.created_at)}</p>
+      <div className="flex items-center justify-between gap-3 lg:contents">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Chip kind={status.kind}>{status.label}</Chip>
+          {off ? (
+            <button
+              type="button"
+              onClick={actions.onRead}
+              className="min-h-touch text-xs font-semibold text-brand underline underline-offset-2 hover:text-brand-hover"
+            >
+              Ligar leitura
+            </button>
+          ) : (
+            <span className={`text-xs ${detailTone}`}>{status.detail}</span>
+          )}
+        </div>
+        <div className="flex shrink-0 gap-1 lg:justify-end">
+          <PrimaryAction doc={doc} aiOn={aiOn} actions={actions} />
+          <MoreMenu label={`Mais ações para ${doc.filename}`} items={menu} />
+        </div>
       </div>
     </li>
   );
 }
 
 const STEPS: { icon: IconName; title: string; text: string }[] = [
-  { icon: "upload-cloud", title: "1. Envio", text: "O PDF é criptografado e guardado só para você." },
-  { icon: "sparkles", title: "2. Leitura", text: "A IA extrai analitos, valores e referências." },
-  { icon: "circle-check", title: "3. Revisão", text: "Você confirma valores com baixa confiança." },
+  {
+    icon: "upload-cloud",
+    title: "1. Envio",
+    text: "O PDF é criptografado e guardado só para você.",
+  },
+  {
+    icon: "sparkles",
+    title: "2. Leitura",
+    text: "A IA extrai analitos, valores e referências.",
+  },
+  {
+    icon: "circle-check",
+    title: "3. Revisão",
+    text: "Você confirma valores com baixa confiança.",
+  },
 ];
+
+const DISMISSED = "hb:ai-consent-dismissed";
+const dismissed = () => typeof sessionStorage !== "undefined" && sessionStorage.getItem(DISMISSED) === "1";
+
+function listSummary(docs: DocumentItem[]): string {
+  if (!docs.length) return "Nenhum arquivo ainda";
+  const labs = new Set(docs.map((d) => d.exam?.lab_name).filter(Boolean)).size;
+  const results = docs.reduce((n, d) => n + (d.exam?.results ?? 0), 0);
+  const parts = [`${docs.length} ${docs.length === 1 ? "arquivo" : "arquivos"}`];
+  if (labs) parts.push(`${labs} ${labs === 1 ? "laboratório" : "laboratórios"}`);
+  if (results) parts.push(`${results} ${results === 1 ? "resultado extraído" : "resultados extraídos"}`);
+  return parts.join(" · ");
+}
+
+const TABS: { id: DocumentGroup; label: string }[] = [
+  { id: "all", label: "Todos" },
+  { id: "processing", label: "Processando" },
+  { id: "review", label: "Revisar" },
+  { id: "done", label: "Concluídos" },
+];
+
+function Tabs({
+  docs,
+  aiOn,
+  tab,
+  onTab,
+}: {
+  docs: DocumentItem[];
+  aiOn: boolean;
+  tab: DocumentGroup;
+  onTab: (t: DocumentGroup) => void;
+}) {
+  const count = (id: DocumentGroup) => (id === "all" ? docs.length : docs.filter((d) => documentGroup(d, aiOn) === id).length);
+  return (
+    <div role="group" aria-label="Filtrar documentos" className="flex overflow-x-auto rounded-full bg-subtle p-1">
+      {TABS.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          aria-pressed={tab === t.id}
+          onClick={() => onTab(t.id)}
+          className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm ${
+            tab === t.id ? "bg-surface font-semibold text-fg shadow-sm" : "text-fg-secondary hover:text-fg"
+          }`}
+        >
+          {t.label}
+          <span className="text-xs text-fg-muted">{count(t.id)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** Moldura e botão do topo. O conteúdo só monta depois de a moldura recuperar a sessão: nada pede a API antes. */
 export function DocumentsPage() {
@@ -282,6 +523,16 @@ function DocumentsContent({
   const [dragging, setDragging] = useState(false);
   const [deleting, setDeleting] = useState<DocumentItem | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  // Leitura automática (Fase 3): ligada = consentimento de IA ativo na versão vigente do termo.
+  const [aiOn, setAiOn] = useState<boolean | null>(null);
+  const [asking, setAsking] = useState<DocumentItem | "upload" | null>(null);
+  const [consentBusy, setConsentBusy] = useState(false);
+  const [consentError, setConsentError] = useState<string | null>(null);
+  const [tab, setTab] = useState<DocumentGroup>("all");
+  const aiRef = useRef<boolean | null>(null);
+  useEffect(() => {
+    aiRef.current = aiOn;
+  }, [aiOn]);
 
   const upsert = useCallback((doc: DocumentItem) => {
     setDocs((all) => {
@@ -295,7 +546,10 @@ function DocumentsContent({
   }, []);
 
   const uploads = useUploads({
-    limits: { maxBytes: usage?.max_upload_bytes ?? 20 * 1024 * 1024, maxBatch: usage?.max_pending ?? 20 },
+    limits: {
+      maxBytes: usage?.max_upload_bytes ?? 20 * 1024 * 1024,
+      maxBatch: usage?.max_pending ?? 20,
+    },
     onDocument: upsert,
   });
   const { update } = uploads;
@@ -306,6 +560,8 @@ function DocumentsContent({
       if (!fresh.ok) return;
       upsert(fresh.data);
       update(fresh.data);
+      // Um PDF acabou de ser guardado e a leitura está desligada: pergunta uma vez por sessão.
+      if (fresh.data.status === "stored" && aiRef.current === false && !dismissed()) setAsking("upload");
       if (fresh.data.status === "stored" || fresh.data.status === "rejected") {
         const use = await getUsage();
         if (use.ok) setUsage(use.data);
@@ -323,6 +579,8 @@ function DocumentsContent({
       const off = !consents.data.consents.find((c) => c.type === "health_data")?.active;
       setBlocked(off);
       onBlocked(off);
+      const ai = consents.data.consents.find((c) => c.type === "ai_processing");
+      setAiOn(Boolean(ai?.active && !ai.needs_reaccept));
     }
   }, [onBlocked]);
 
@@ -333,12 +591,15 @@ function DocumentsContent({
 
   // Progresso em tempo real: cada evento traz só o id; o estado novo vem da API.
   useEffect(() => {
-    const stop = followEvents({ onEvent: (event) => void refresh(event.document_id), onResync: () => void load() });
+    const stop = followEvents({
+      onEvent: (event) => void refresh(event.document_id),
+      onResync: () => void load(),
+    });
     return stop;
   }, [load, refresh]);
 
   const checkingKey = (docs ?? [])
-    .filter((d) => d.status === "uploaded" || d.status === "scanning")
+    .filter((d) => d.status === "uploaded" || d.status === "scanning" || d.status === "extracting")
     .map((d) => d.id)
     .join(",");
   useEffect(() => {
@@ -376,6 +637,37 @@ function DocumentsContent({
     const link = await documentLink(doc.id, "attachment");
     if (link.ok) window.location.assign(link.data.url);
     else setError(genericMessage(link.problem));
+  }
+
+  /** Liga a leitura (consentimento de IA) e pede a leitura dos documentos que estavam parados. */
+  async function enableReading() {
+    setConsentBusy(true);
+    setConsentError(null);
+    const granted = await grantConsent("ai_processing", consentVersion("ai_processing"));
+    if (!granted.ok) {
+      setConsentBusy(false);
+      return setConsentError(genericMessage(granted.problem));
+    }
+    setAiOn(true);
+    for (const doc of (docs ?? []).filter((d) => d.status === "stored")) {
+      const r = await extractDocument(doc.id);
+      if (r.ok) upsert(r.data);
+    }
+    setConsentBusy(false);
+    setAsking(null);
+  }
+
+  function dismissConsent() {
+    sessionStorage.setItem(DISMISSED, "1");
+    setConsentError(null);
+    setAsking(null);
+  }
+
+  async function read(doc: DocumentItem) {
+    if (!aiOn) return setAsking(doc);
+    const r = await extractDocument(doc.id);
+    if (r.ok) upsert(r.data);
+    else setError(genericMessage(r.problem));
   }
 
   async function confirmDelete() {
@@ -426,7 +718,11 @@ function DocumentsContent({
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
           className={`flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-8 text-center lg:min-h-[260px] ${
-            blocked ? "border-line-strong bg-subtle" : dragging ? "border-brand bg-brand-subtle" : "border-brand bg-brand-subtle/60"
+            blocked
+              ? "border-line-strong bg-subtle"
+              : dragging
+                ? "border-brand bg-brand-subtle"
+                : "border-brand bg-brand-subtle/60"
           }`}
         >
           <span className="grid size-16 place-items-center rounded-full bg-surface text-brand shadow-sm">
@@ -452,8 +748,16 @@ function DocumentsContent({
                 <span className="lg:hidden">Enviar PDFs de exames</span>
               </h2>
               <p className="text-sm text-fg-secondary">
-                <span className="hidden lg:inline">ou clique para selecionar · </span>PDF até 20 MB · vários arquivos de uma vez
+                <span className="hidden lg:inline">ou clique para selecionar · </span>
+                PDF até 20 MB · vários arquivos de uma vez
               </p>
+              <ul aria-label="Aceitos" className="hidden gap-2 lg:flex">
+                {["PDF digital", "PDF escaneado", "Laudos de laboratório"].map((t) => (
+                  <li key={t} className="rounded-full border border-line bg-surface px-3 py-1 text-xs text-fg-secondary">
+                    {t}
+                  </li>
+                ))}
+              </ul>
               <Button variant="solid" onClick={() => input.current?.click()} className="h-12 px-5 text-md lg:hidden">
                 Selecionar arquivos
               </Button>
@@ -485,6 +789,20 @@ function DocumentsContent({
         </section>
       </div>
 
+      {aiOn === false && !blocked && (
+        <p className="flex items-start gap-3 rounded-xl bg-brand-subtle/60 px-4 py-3 text-sm text-fg lg:items-center">
+          <Icon name="info" size={18} className="mt-0.5 text-brand lg:mt-0" />
+          <span>
+            A leitura automática está desligada. Seus PDFs ficam guardados, mas os resultados só aparecem depois que você ligar a
+            leitura. Você escolhe em{" "}
+            <Link href="/perfil/privacidade" className="font-semibold text-brand underline underline-offset-2">
+              Privacidade
+            </Link>
+            .
+          </span>
+        </p>
+      )}
+
       {uploads.items.length > 0 && (
         <section aria-labelledby="envio-titulo" className="overflow-hidden rounded-2xl border border-line bg-surface">
           <div className="flex items-start justify-between gap-4 px-5 py-4 lg:px-6">
@@ -515,13 +833,14 @@ function DocumentsContent({
       )}
 
       <section aria-labelledby="meus-titulo" className="overflow-hidden rounded-2xl border border-line bg-surface">
-        <div className="px-5 py-4 lg:px-6">
-          <h2 id="meus-titulo" className="text-md font-semibold text-fg">
-            Meus documentos
-          </h2>
-          <p className="text-xs text-fg-secondary">
-            {docs === null ? "Carregando…" : docs.length ? `${docs.length} ${docs.length === 1 ? "arquivo" : "arquivos"}` : "Nenhum arquivo ainda"}
-          </p>
+        <div className="flex flex-col gap-3 px-5 py-4 lg:flex-row lg:items-center lg:justify-between lg:px-6">
+          <div>
+            <h2 id="meus-titulo" className="text-md font-semibold text-fg">
+              Meus documentos
+            </h2>
+            <p className="text-xs text-fg-secondary">{docs === null ? "Carregando…" : listSummary(docs)}</p>
+          </div>
+          {docs && docs.length > 0 && <Tabs docs={docs} aiOn={aiOn !== false} tab={tab} onTab={setTab} />}
         </div>
         {docs && docs.length === 0 && (
           <div className="flex flex-col items-center gap-2 border-t border-line px-6 py-12 text-center">
@@ -529,44 +848,62 @@ function DocumentsContent({
               <Icon name="upload-cloud" size={26} />
             </span>
             <h3 className="text-md font-semibold text-fg">Seus exames aparecem aqui</h3>
-            <p className="text-sm text-fg-secondary">Envie o primeiro PDF na área acima. Ele fica criptografado e visível só para você.</p>
+            <p className="text-sm text-fg-secondary">
+              Envie o primeiro PDF na área acima. Ele fica criptografado e visível só para você.
+            </p>
           </div>
         )}
         {docs && docs.length > 0 && (
           <>
             <div
               aria-hidden="true"
-              className="hidden border-t border-line bg-subtle px-6 py-3 text-xs font-semibold tracking-wider text-fg-secondary lg:grid lg:grid-cols-[minmax(0,1fr)_130px_minmax(0,330px)_140px] lg:gap-4"
+              className={`hidden border-t border-line bg-subtle px-6 py-3 text-xs font-semibold tracking-wider text-fg-secondary lg:grid ${COLUMNS} lg:gap-4`}
             >
               <span>ARQUIVO</span>
+              <span>LABORATÓRIO</span>
+              <span>DATA DA COLETA</span>
               <span>ENVIADO EM</span>
               <span>ESTADO</span>
               <span className="text-right">AÇÕES</span>
             </div>
             <ul aria-label="Meus documentos">
-              {docs.map((doc) => (
-                <DocumentRow
-                  key={doc.id}
-                  doc={doc}
-                  onView={() => void view(doc)}
-                  onDownload={() => void download(doc)}
-                  onDelete={() => setDeleting(doc)}
-                />
-              ))}
+              {docs
+                .filter((doc) => tab === "all" || documentGroup(doc, aiOn !== false) === tab)
+                .map((doc) => (
+                  <DocumentRow
+                    key={doc.id}
+                    doc={doc}
+                    aiOn={aiOn !== false}
+                    actions={{
+                      onView: () => void view(doc),
+                      onDownload: () => void download(doc),
+                      onDelete: () => setDeleting(doc),
+                      onRead: () => void read(doc),
+                    }}
+                  />
+                ))}
             </ul>
           </>
         )}
-        <Footer usage={usage} />
+        <Footer usage={usage} lead="O laboratório e a data da coleta são lidos do próprio laudo." />
       </section>
+      <AiConsentDialog
+        open={asking !== null}
+        busy={consentBusy}
+        error={consentError}
+        onCancel={dismissConsent}
+        onAccept={() => void enableReading()}
+      />
       <DeleteDialog doc={deleting} busy={deleteBusy} onCancel={() => setDeleting(null)} onConfirm={() => void confirmDelete()} />
     </>
   );
 }
 
-function Footer({ usage }: { usage: Usage | null }) {
+function Footer({ usage, lead }: { usage: Usage | null; lead?: string }) {
   return (
     <p className="flex items-center gap-2 border-t border-line px-5 py-4 text-xs text-fg-secondary lg:px-6">
-      <Icon name="shield-check" size={14} className="text-brand" />
+      <Icon name="shield-check" size={14} className="shrink-0 text-brand" />
+      {lead && `${lead} `}
       {usage
         ? `PDF de até ${formatBytes(usage.max_upload_bytes)} e ${usage.max_pages} páginas, até ${usage.max_pending} por vez. Espaço usado: ${usage.documents} de ${usage.max_documents} documentos · ${formatBytes(usage.bytes)} de ${formatBytes(usage.max_bytes)}.`
         : "Os arquivos ficam criptografados e podem ser excluídos a qualquer momento."}

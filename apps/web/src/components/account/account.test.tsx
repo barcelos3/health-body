@@ -95,7 +95,8 @@ describe("moldura da conta", () => {
     expect(screen.getAllByText("Marina Alves").length).toBeGreaterThan(0);
     const current = screen.getAllByRole("link", { current: "page" }).map((l) => l.textContent);
     expect(current).toContain("Segurança");
-    expect(screen.getByText("Exames").closest("[aria-disabled]")).toBeTruthy(); // ainda não existe
+    expect(screen.getByRole("link", { name: "Exames" })).toHaveAttribute("href", "/exames");
+    expect(screen.getByText("Tendências").closest("[aria-disabled]")).toBeTruthy(); // ainda não existe
     expect(screen.getByRole("button", { name: "Sair da conta" })).toBeInTheDocument(); // celular
   });
 });
@@ -256,7 +257,7 @@ describe("privacidade", () => {
         type: "health_data", current_version: "2026-12", active: healthActive, version: "2026-12", granted_at: ME.email_verified_at,
         revoked_at: healthActive ? null : "2026-12-27T10:00:00Z", needs_reaccept: !healthActive, revocable: true,
       },
-      { type: "ai_processing", current_version: "2026-12", active: false, version: null, granted_at: null, revoked_at: null, needs_reaccept: true, revocable: true },
+      { type: "ai_processing", current_version: "2026-12-28", active: false, version: null, granted_at: null, revoked_at: null, needs_reaccept: true, revocable: true },
     ],
     history: [],
     health_data_retained_until: healthActive ? null : "2027-01-26T10:00:00Z",
@@ -305,7 +306,7 @@ describe("privacidade", () => {
     expect(within(termsRow).queryByRole("button", { name: "Revogar" })).toBeNull();
     const aiRow = screen.getByText("Inteligência artificial").closest("li") as HTMLElement;
     fireEvent.click(within(aiRow).getByRole("button", { name: "Aceitar" }));
-    await waitFor(() => expect(sent("POST", "/api/v1/me/consents")?.body).toEqual({ type: "ai_processing", version: "2026-12" }));
+    await waitFor(() => expect(sent("POST", "/api/v1/me/consents")?.body).toEqual({ type: "ai_processing", version: "2026-12-28" }));
     expect(screen.getByRole("button", { name: /Exportar meus dados/ })).toBeDisabled();
   });
 });

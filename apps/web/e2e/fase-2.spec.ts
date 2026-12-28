@@ -18,7 +18,10 @@ import {
    pelo antivírus, ver, baixar e excluir, uma pessoa sem acesso aos documentos da outra, acessibilidade e celular.
    API, worker, SeaweedFS e ClamAV de verdade. */
 
-async function openDocuments(page: import("@playwright/test").Page, tag: string): Promise<string> {
+async function openDocuments(page: import("@playwright/test").Page, tag: string, askAi = false): Promise<string> {
+  // Fase 3: sem o consentimento de IA, a tela pede para ligar a leitura depois do envio. Nestes testes da Fase 2 o
+  // pedido é dispensado ("Agora não" na sessão); o teste da leitura desligada o vê.
+  if (!askAi) await page.addInitScript(() => sessionStorage.setItem("hb:ai-consent-dismissed", "1"));
   const email = await createVerifiedAccount(tag);
   await login(page, email);
   await skipMfaInvite(page);
@@ -46,7 +49,7 @@ test("20 PDFs ao mesmo tempo vão direto ao armazenamento e são guardados", asy
     buffer: laudo(`vinte-${i}`),
   }));
   await page.locator('input[type="file"]').setInputFiles(files);
-  await expect(list(page).getByText("Guardado")).toHaveCount(20, { timeout: 150_000 });
+  await expect(list(page).getByText("Leitura desligada")).toHaveCount(20, { timeout: 150_000 });
   expect(toStorage).toHaveLength(20);
   expect(toStorage.every((url) => !url.includes("laudo-"))).toBe(true); // a chave do objeto só tem ids
   expect(Math.max(...toApi)).toBeLessThan(1024);
@@ -62,14 +65,14 @@ test("PDF com vírus (EICAR) é recusado pelo antivírus e um arquivo que não �
   const rows = list(page);
   await expect(rows.getByText("Vírus encontrado. O arquivo foi apagado")).toBeVisible({ timeout: 60_000 });
   await expect(rows.getByText("Não é um PDF válido")).toBeVisible();
-  await expect(rows.getByRole("button", { name: "Ver exame-infectado.pdf" })).toHaveCount(0);
+  await expect(rows.getByRole("button", { name: "Baixar exame-infectado.pdf" })).toHaveCount(0);
 });
 
 test("ver, baixar e excluir um documento guardado", async ({ page, context }) => {
   await openDocuments(page, "ver");
   const data = laudo("ver");
   await page.locator('input[type="file"]').setInputFiles({ name: "hemograma março.pdf", mimeType: "application/pdf", buffer: data });
-  await expect(list(page).getByText("Guardado")).toBeVisible({ timeout: 60_000 });
+  await expect(list(page).getByText("Leitura desligada")).toBeVisible({ timeout: 60_000 });
 
   // Ver: abre uma aba com o link de uso único; o mesmo link não serve duas vezes.
   // A resposta é lida pelo evento de rede: o Chromium sem interface do CI não tem
@@ -78,7 +81,10 @@ test("ver, baixar e excluir um documento guardado", async ({ page, context }) =>
   const [tab, first] = await Promise.all([
     context.waitForEvent("page"),
     context.waitForEvent("response", (r) => content.test(r.url())),
-    page.getByRole("button", { name: "Ver hemograma março.pdf" }).click(),
+    (async () => {
+      await page.getByRole("button", { name: "Mais ações para hemograma março.pdf" }).click();
+      await page.getByRole("button", { name: "Ver PDF" }).click();
+    })(),
   ]);
   expect(first.status()).toBe(200);
   expect(first.headers()["content-type"]).toContain("application/pdf");
@@ -95,7 +101,8 @@ test("ver, baixar e excluir um documento guardado", async ({ page, context }) =>
   expect(Buffer.concat(chunks).equals(data)).toBe(true);
 
   // Excluir: some da lista e continua fora depois de recarregar.
-  await page.getByRole("button", { name: "Excluir hemograma março.pdf" }).click();
+  await page.getByRole("button", { name: "Mais ações para hemograma março.pdf" }).click();
+  await page.getByRole("button", { name: "Excluir", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Excluir documento" }).click();
   await expect(list(page)).toHaveCount(0);
   await page.reload();
@@ -132,7 +139,7 @@ test("acessibilidade (axe, WCAG 2.2 A e AA) em Documentos, vazia e com envio", a
   };
   await check("vazia");
   await page.locator('input[type="file"]').setInputFiles({ name: "laudo.pdf", mimeType: "application/pdf", buffer: laudo("axe") });
-  await expect(list(page).getByText("Guardado")).toBeVisible({ timeout: 60_000 });
+  await expect(list(page).getByText("Leitura desligada")).toBeVisible({ timeout: 60_000 });
   await check("com documento");
 });
 
@@ -141,6 +148,22 @@ test("@celular Documentos sem rolagem lateral, com envio e lista", async ({ page
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(await overflow()).toBeLessThanOrEqual(0);
   await page.locator('input[type="file"]').setInputFiles({ name: "laudo-celular.pdf", mimeType: "application/pdf", buffer: laudo("celular") });
-  await expect(list(page).getByText("Guardado")).toBeVisible({ timeout: 60_000 });
+  await expect(list(page).getByText("Leitura desligada")).toBeVisible({ timeout: 60_000 });
   expect(await overflow()).toBeLessThanOrEqual(0);
+});
+
+test("leitura desligada: o envio pede para ligar a leitura automática e Agora não guarda sem ler", async ({ page }) => {
+  await openDocuments(page, "leitura-desligada", true);
+  await expect(page.getByText(/A leitura automática está desligada/)).toBeVisible();
+  await page.locator('input[type="file"]').setInputFiles({ name: "laudo.pdf", mimeType: "application/pdf", buffer: laudo("ia") });
+  const dialog = page.getByRole("dialog", { name: "Ligar a leitura automática dos exames?" });
+  await expect(dialog).toBeVisible({ timeout: 60_000 });
+  await expect(dialog.getByText(/Estados Unidos/)).toBeVisible();
+  const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  const serious = result.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(serious.map((v) => `${v.id} (${v.nodes.length}) ${v.help}`)).toEqual([]);
+  await dialog.getByRole("button", { name: "Agora não" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(list(page).getByText("Leitura desligada")).toBeVisible();
+  await expect(list(page).getByRole("button", { name: "Ligar leitura" })).toBeVisible();
 });

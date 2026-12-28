@@ -11,6 +11,7 @@ from health_body_api.consent import CURRENT_VERSIONS
 pytestmark = pytest.mark.db
 
 V = CURRENT_VERSIONS["health_data"]
+VAI = CURRENT_VERSIONS["ai_processing"]
 PROFILE = {
     "birth_date": "1985-03-14",
     "sex_at_birth": "female",
@@ -71,7 +72,7 @@ async def test_cadastro_deixa_termos_e_saude_ativos_e_ia_pendente(api: Api) -> N
 async def test_aceitar_ia_e_idempotente(api: Api) -> None:
     _, h = await user(api)
     for _ in range(2):
-        r = await api.http.post("/v1/me/consents", json={"type": "ai_processing", "version": V}, headers=h)
+        r = await api.http.post("/v1/me/consents", json={"type": "ai_processing", "version": VAI}, headers=h)
         assert r.status_code == 200 and state(r.json(), "ai_processing")["active"]
     assert len(r.json()["history"]) == 3  # o segundo aceite não duplicou
 
@@ -94,7 +95,7 @@ async def test_termos_nao_se_revogam_por_aqui(api: Api) -> None:
 
 async def test_revogar_saude_revoga_ia_bloqueia_o_perfil_e_mostra_a_retencao(api: Api) -> None:
     email, h = await user(api)
-    await api.http.post("/v1/me/consents", json={"type": "ai_processing", "version": V}, headers=h)
+    await api.http.post("/v1/me/consents", json={"type": "ai_processing", "version": VAI}, headers=h)
     assert (await api.http.put("/v1/me/profile", json=PROFILE, headers=h)).status_code == 200
     r = await api.http.delete("/v1/me/consents/health_data", headers=h)
     assert r.status_code == 200
@@ -109,12 +110,12 @@ async def test_revogar_saude_revoga_ia_bloqueia_o_perfil_e_mostra_a_retencao(api
     blocked = await api.http.put("/v1/me/profile", json=PROFILE, headers=h)
     assert (blocked.status_code, blocked.json()["code"]) == (403, "consent_required")
     # IA exige o de saúde.
-    ai = await api.http.post("/v1/me/consents", json={"type": "ai_processing", "version": V}, headers=h)
+    ai = await api.http.post("/v1/me/consents", json={"type": "ai_processing", "version": VAI}, headers=h)
     assert (ai.status_code, ai.json()["code"], ai.json()["requires"]) == (409, "consent_required", "health_data")
     # A revogação fica registrada e visível na auditoria.
     audit = (await api.http.get("/v1/me/audit", headers=h)).json()["items"]
     revokes = [e["detail"] for e in audit if e["action"] == "consent_revoked"]
-    assert sorted(revokes) == sorted([f"health_data@{V}", f"ai_processing@{V}"])
+    assert sorted(revokes) == sorted([f"health_data@{V}", f"ai_processing@{VAI}"])
     # Revogar de novo não muda nada nem duplica a auditoria.
     await api.http.delete("/v1/me/consents/health_data", headers=h)
     again = (await api.http.get("/v1/me/audit", headers=h)).json()["items"]
@@ -155,7 +156,7 @@ async def test_aceites_simultaneos_nao_duplicam(api: Api) -> None:
 
     _, h = await user(api)
     rs = await asyncio.gather(
-        *[api.http.post("/v1/me/consents", json={"type": "ai_processing", "version": V}, headers=h) for _ in range(5)]
+        *[api.http.post("/v1/me/consents", json={"type": "ai_processing", "version": VAI}, headers=h) for _ in range(5)]
     )
     assert {r.status_code for r in rs} == {200}
     body = (await api.http.get("/v1/me/consents", headers=h)).json()

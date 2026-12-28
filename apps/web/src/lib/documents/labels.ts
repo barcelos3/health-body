@@ -16,7 +16,21 @@ export const REJECT_REASONS: Record<string, string> = {
   hash_mismatch: "O arquivo mudou durante o envio. Envie de novo",
 };
 
-export function documentStatus(doc: Pick<DocumentItem, "status" | "reject_reason">): StatusView {
+export const FAIL_REASONS: Record<string, string> = {
+  unreadable: "Arquivo ilegível",
+  too_complex: "PDF complexo demais para ler",
+  too_large: "Páginas grandes demais para ler",
+  too_many_pages: "Mais páginas do que dá para ler",
+  no_results: "Nenhum resultado encontrado",
+  needs_review: "Não foi possível ler os resultados",
+};
+
+type StatusInput = Pick<DocumentItem, "status" | "reject_reason"> & Partial<Pick<DocumentItem, "fail_reason" | "exam">>;
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Estado de um documento como a lista mostra. `aiOn`: a leitura automática está ligada (consentimento de IA). */
+export function documentStatus(doc: StatusInput, aiOn = true): StatusView {
   switch (doc.status) {
     case "pending":
       return { kind: "neutral", label: "Aguardando envio", detail: "O envio não terminou" };
@@ -24,11 +38,65 @@ export function documentStatus(doc: Pick<DocumentItem, "status" | "reject_reason
     case "scanning":
       return { kind: "progress", label: "Verificando", detail: "Conferindo o arquivo e procurando vírus" };
     case "stored":
-      return { kind: "ok", label: "Guardado", detail: "Criptografado e visível só para você" };
+      return aiOn
+        ? { kind: "ok", label: "Guardado", detail: "Aguardando a leitura" }
+        : { kind: "neutral", label: "Leitura desligada", detail: "" };
+    case "extracting":
+      return { kind: "progress", label: "Processando", detail: "Lendo o laudo" };
+    case "review": {
+      const n = doc.exam?.to_review ?? 0;
+      return {
+        kind: "warn",
+        label: "Revisar",
+        detail: n ? plural(n, "valor a confirmar", "valores a confirmar") : "Confirme a data da coleta",
+      };
+    }
+    case "ready":
+      return { kind: "ok", label: "Concluído", detail: plural(doc.exam?.results ?? 0, "resultado", "resultados") };
+    case "failed":
+      return { kind: "error", label: "Falhou", detail: FAIL_REASONS[doc.fail_reason ?? ""] ?? "Não foi possível ler" };
     case "rejected":
       return { kind: "error", label: "Recusado", detail: REJECT_REASONS[doc.reject_reason ?? ""] ?? "Arquivo recusado" };
     default:
       return { kind: "neutral", label: "Expirado", detail: "O envio não terminou. Envie de novo" };
+  }
+}
+
+export type DocumentGroup = "all" | "processing" | "review" | "done";
+
+/** Abas da lista (Penpot: Todos, Processando, Revisar, Concluídos). */
+export function documentGroup(doc: Pick<DocumentItem, "status">, aiOn = true): Exclude<DocumentGroup, "all"> | null {
+  switch (doc.status) {
+    case "pending":
+    case "uploaded":
+    case "scanning":
+    case "extracting":
+      return "processing";
+    case "stored":
+      return aiOn ? "processing" : null;
+    case "review":
+      return "review";
+    case "ready":
+      return "done";
+    default:
+      return null;
+  }
+}
+
+/** Coluna Laboratório: o nome lido do laudo ou o que está acontecendo com a leitura. */
+export function documentLab(doc: Pick<DocumentItem, "status"> & Partial<Pick<DocumentItem, "exam">>): string {
+  if (doc.exam?.lab_name) return doc.exam.lab_name;
+  switch (doc.status) {
+    case "stored":
+      return "Ainda não lido";
+    case "extracting":
+      return "Identificando…";
+    case "review":
+    case "ready":
+    case "failed":
+      return "Não identificado";
+    default:
+      return "—";
   }
 }
 

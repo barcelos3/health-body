@@ -115,6 +115,15 @@ async def test_lista_e_detalhe_do_exame_com_a_evidencia(doc_api: Callable[..., A
     # Documento lido continua visível e o PDF continua abrindo.
     doc_out = (await api.http.get(f"/v1/documents/{doc}", headers=h)).json()
     assert doc_out["status"] == "review" and doc_out["fail_reason"] is None
+    assert doc_out["exam"] == {
+        "id": str(exam),
+        "lab_name": "Laboratório Fictício",
+        "collected_at": "2026-03-15",
+        "results": 3,
+        "to_review": 2,
+    }
+    listed = (await api.http.get("/v1/documents", headers=h)).json()["documents"]
+    assert listed[0]["exam"]["id"] == str(exam)
     assert (await api.http.post(f"/v1/documents/{doc}/link", json={}, headers=h)).status_code == 200
     assert (await api.http.get("/v1/documents", headers=h)).status_code == 200
     assert ids

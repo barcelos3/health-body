@@ -319,6 +319,56 @@
         "title": "DocumentCreated",
         "type": "object"
       },
+      "DocumentExam": {
+        "description": "Resumo do exame lido de um documento (Fase 3), para a lista de documentos.",
+        "properties": {
+          "collected_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collected At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lab_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lab Name"
+          },
+          "results": {
+            "title": "Results",
+            "type": "integer"
+          },
+          "to_review": {
+            "title": "To Review",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "lab_name",
+          "collected_at",
+          "results",
+          "to_review"
+        ],
+        "title": "DocumentExam",
+        "type": "object"
+      },
       "DocumentLink": {
         "properties": {
           "expires_in": {
@@ -359,6 +409,16 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "exam": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentExam"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "fail_reason": {
             "anyOf": [
