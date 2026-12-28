@@ -46,6 +46,7 @@ from health_body_api.queue import TaskQueue
 from health_body_api.schemas import (
     DocumentCreated,
     DocumentCreateIn,
+    DocumentExam,
     DocumentLink,
     DocumentLinkIn,
     DocumentOut,
@@ -91,7 +92,7 @@ _LIVE = "status NOT IN ('rejected', 'expired')"
 _STORED = ("stored", "extracting", "review", "ready", "failed")
 
 
-def _out(row: object, cipher: ColumnCipher, user_id: uuid.UUID) -> DocumentOut:
+def _out(row: object, cipher: ColumnCipher, user_id: uuid.UUID, exam: DocumentExam | None = None) -> DocumentOut:
     r = row  # linha do SQLAlchemy com as colunas de _COLUMNS
     return DocumentOut(
         id=r.id,  # type: ignore[attr-defined]
@@ -104,7 +105,26 @@ def _out(row: object, cipher: ColumnCipher, user_id: uuid.UUID) -> DocumentOut:
         created_at=r.created_at,  # type: ignore[attr-defined]
         uploaded_at=r.uploaded_at,  # type: ignore[attr-defined]
         stored_at=r.stored_at,  # type: ignore[attr-defined]
+        exam=exam,
     )
+
+
+async def _exams(s: AsyncSession, ids: list[uuid.UUID]) -> dict[uuid.UUID, DocumentExam]:
+    """Resumo dos exames lidos dos documentos da página (Fase 3)."""
+    if not ids:
+        return {}
+    rows = (
+        await s.execute(
+            text(
+                "SELECT e.document_id, e.id, e.lab_name, e.collected_at, count(o.id) AS results, "
+                "count(o.id) FILTER (WHERE cardinality(o.review_reasons) > 0) AS to_review "
+                "FROM exams e LEFT JOIN observations o ON o.exam_id = e.id "
+                "WHERE e.document_id = ANY(:ids) GROUP BY e.id"
+            ),
+            {"ids": ids},
+        )
+    ).all()
+    return {r.document_id: DocumentExam.model_validate(r, from_attributes=True) for r in rows}
 
 
 async def _get(s: AsyncSession, document_id: uuid.UUID, *, lock: bool = False) -> object:
@@ -342,8 +362,9 @@ async def list_documents(
         )
     ).all()
     page = rows[:limit]
+    exams = await _exams(auth.db, [r.id for r in page])
     return DocumentsOut(
-        documents=[_out(r, cipher, auth.user_id) for r in page],
+        documents=[_out(r, cipher, auth.user_id, exams.get(r.id)) for r in page],
         next_before=page[-1].created_at if len(rows) > limit else None,
     )
 
@@ -447,7 +468,8 @@ async def document_events(
 
 @router.get("/{document_id}", response_model=DocumentOut)
 async def get_document(document_id: uuid.UUID, auth: AuthedDep, cipher: CipherDep) -> DocumentOut:
-    return _out(await _get(auth.db, document_id), cipher, auth.user_id)
+    exams = await _exams(auth.db, [document_id])
+    return _out(await _get(auth.db, document_id), cipher, auth.user_id, exams.get(document_id))
 
 
 @router.delete("/{document_id}", status_code=204)

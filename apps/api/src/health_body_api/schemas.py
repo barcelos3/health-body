@@ -295,6 +295,16 @@ class UploadTarget(BaseModel):
     expires_in: int
 
 
+class DocumentExam(BaseModel):
+    """Resumo do exame lido de um documento (Fase 3), para a lista de documentos."""
+
+    id: uuid.UUID
+    lab_name: str | None
+    collected_at: date | None
+    results: int
+    to_review: int
+
+
 class DocumentOut(BaseModel):
     id: uuid.UUID
     filename: str
@@ -306,6 +316,7 @@ class DocumentOut(BaseModel):
     created_at: datetime
     uploaded_at: datetime | None
     stored_at: datetime | None
+    exam: DocumentExam | None = None  # só depois da leitura
 
 
 class DocumentCreated(BaseModel):

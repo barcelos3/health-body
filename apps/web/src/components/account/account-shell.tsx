@@ -24,7 +24,7 @@ export function useAccount(): AccountContext {
 
 const MENU: { icon: IconName; label: string; href?: string }[] = [
   { icon: "layout-grid", label: "Resumo", href: "/" },
-  { icon: "flask-conical", label: "Exames" },
+  { icon: "flask-conical", label: "Exames", href: "/exames" },
   { icon: "file-text", label: "Documentos", href: "/documentos" },
   { icon: "trending-up", label: "Tendências" },
   { icon: "sparkles", label: "Insights" },
@@ -43,6 +43,11 @@ export function initials(name: string | null | undefined, email: string): string
   return email.slice(0, 2).toUpperCase();
 }
 
+/** Item do menu ativo também nas páginas de dentro (`/exames/123` ativa Exames). */
+function active(pathname: string, href: string): boolean {
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}
+
 function Sidebar({ onExit }: { onExit: () => void }) {
   const pathname = usePathname();
   const inProfile = pathname.startsWith("/perfil");
@@ -58,9 +63,9 @@ function Sidebar({ onExit }: { onExit: () => void }) {
             <Link
               key={item.label}
               href={item.href}
-              aria-current={pathname === item.href ? "page" : undefined}
+              aria-current={active(pathname, item.href) ? "page" : undefined}
               className={`flex min-h-12 items-center gap-3 rounded-md px-3 text-sm ${
-                pathname === item.href
+                active(pathname, item.href)
                   ? "bg-brand-subtle font-semibold text-brand"
                   : "text-fg-secondary hover:bg-subtle hover:text-fg"
               }`}

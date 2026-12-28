@@ -66,16 +66,19 @@ const doc = (id: string, over: Record<string, unknown> = {}) => ({
   stored_at: "2026-12-14T10:00:03Z",
   ...over,
 });
-const consents = (active: boolean) => ({
-  consents: [{ type: "health_data", active, current_version: "2026-12", needs_reaccept: false, revocable: true }],
+const consents = (active: boolean, ai = true) => ({
+  consents: [
+    { type: "health_data", active, current_version: "2026-12", needs_reaccept: false, revocable: true },
+    { type: "ai_processing", active: ai, current_version: "2026-12-28", needs_reaccept: !ai, revocable: true },
+  ],
   history: [],
   health_data_retained_until: null,
 });
 
-function setup(documents: unknown[] = [], consentActive = true) {
+function setup(documents: unknown[] = [], consentActive = true, ai = true) {
   routes["GET /api/v1/documents"] = () => json(200, { documents, next_before: null });
   routes["GET /api/v1/documents/usage"] = () => json(200, USAGE);
-  routes["GET /api/v1/me/consents"] = () => json(200, consents(consentActive));
+  routes["GET /api/v1/me/consents"] = () => json(200, consents(consentActive, ai));
   render(<DocumentsPage />);
 }
 
@@ -120,6 +123,13 @@ describe("textos", () => {
     expect(documentStatus({ status: "rejected", reject_reason: "inventado" }).detail).toBe("Arquivo recusado");
     expect(documentStatus({ status: "scanning", reject_reason: null }).label).toBe("Verificando");
     expect(documentStatus({ status: "expired", reject_reason: null }).label).toBe("Expirado");
+    expect(documentStatus({ status: "stored", reject_reason: null }, false).label).toBe("Leitura desligada");
+    expect(documentStatus({ status: "extracting", reject_reason: null }).label).toBe("Processando");
+    const exam = { id: "e", lab_name: null, collected_at: null, results: 34, to_review: 1 };
+    expect(documentStatus({ status: "review", reject_reason: null, exam }).detail).toBe("1 valor a confirmar");
+    expect(documentStatus({ status: "review", reject_reason: null, exam: { ...exam, to_review: 0 } }).detail).toBe("Confirme a data da coleta");
+    expect(documentStatus({ status: "ready", reject_reason: null, exam }).detail).toBe("34 resultados");
+    expect(documentStatus({ status: "failed", reject_reason: null, fail_reason: "unreadable" }).detail).toBe("Arquivo ilegível");
   });
 });
 
@@ -137,9 +147,87 @@ describe("Documentos", () => {
     expect(within(list).getByText("PDF · 1,2 MB · 4 pág.")).toBeInTheDocument();
     expect(within(list).getByText("Guardado")).toBeInTheDocument();
     expect(within(list).getByText("Não é um PDF válido")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Ver hemograma.pdf" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Ver foto.pdf" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Excluir foto.pdf" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Baixar hemograma.pdf" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Baixar foto.pdf" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações para foto.pdf" }));
+    expect(screen.queryByRole("button", { name: "Ver PDF" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Excluir" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Mais ações para foto.pdf" })).toHaveAttribute("aria-expanded", "true");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("button", { name: "Excluir" })).toBeNull();
+  });
+
+  it("estados da leitura: laboratório, coleta, revisar, falhou e abas", async () => {
+    const exam = { id: "ex-1", lab_name: "Laboratório Vida Clara", collected_at: "2026-12-12", results: 34, to_review: 3 };
+    setup([
+      doc("hemograma", { status: "ready", exam: { ...exam, id: "ex-2", to_review: 0 } }),
+      doc("vitaminas", { status: "review", exam }),
+      doc("escaneado", { status: "failed", fail_reason: "unreadable" }),
+      doc("perfil", { status: "extracting" }),
+    ]);
+    const list = await screen.findByRole("list", { name: "Meus documentos" });
+    expect(within(list).getAllByText("Laboratório Vida Clara")).toHaveLength(2);
+    expect(within(list).getAllByText("12 dez 2026")).toHaveLength(2);
+    expect(within(list).getByText("3 valores a confirmar")).toBeInTheDocument();
+    expect(within(list).getByText("Arquivo ilegível")).toBeInTheDocument();
+    expect(within(list).getByText("Identificando…")).toBeInTheDocument();
+    expect(screen.getByText("4 arquivos · 1 laboratório · 68 resultados extraídos")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Revisar os resultados de vitaminas.pdf" })).toHaveAttribute("href", "/exames/ex-1");
+
+    routes["POST /api/v1/documents/escaneado/extract"] = () => json(202, doc("escaneado", { status: "stored" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tentar ler escaneado.pdf de novo" }));
+    await waitFor(() => expect(calls.some((c) => c.path === "/api/v1/documents/escaneado/extract")).toBe(true));
+
+    fireEvent.click(screen.getByRole("button", { name: /Revisar/ }));
+    expect(screen.getByRole("button", { name: /Revisar/ })).toHaveAttribute("aria-pressed", "true");
+    expect(within(list).queryByText("hemograma.pdf")).toBeNull();
+    expect(within(list).getByText("vitaminas.pdf")).toBeInTheDocument();
+  });
+
+  it("leitura desligada: aviso, Ligar leitura pede o consentimento e lê os parados", async () => {
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    });
+    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+      this.removeAttribute("open");
+    });
+    setup([doc("hemograma")], true, false);
+    expect(await screen.findByText(/A leitura automática está desligada/)).toBeInTheDocument();
+    expect(await screen.findByText("Leitura desligada")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Ligar leitura" }));
+    expect(await screen.findByRole("heading", { name: "Ligar a leitura automática dos exames?" })).toBeInTheDocument();
+    expect(screen.getAllByText(/servidores da Microsoft nos Estados Unidos/)).not.toHaveLength(0);
+    expect(screen.getByRole("button", { name: /termo completo da leitura automática \(versão 2026-12-28\)/ })).toBeInTheDocument();
+
+    routes["POST /api/v1/me/consents"] = () => json(200, consents(true, true));
+    routes["POST /api/v1/documents/hemograma/extract"] = () => json(202, doc("hemograma"));
+    fireEvent.click(screen.getByRole("button", { name: "Ligar leitura automática" }));
+    await waitFor(() => expect(calls.some((c) => c.path === "/api/v1/documents/hemograma/extract")).toBe(true));
+    expect(calls.find((c) => c.path === "/api/v1/me/consents" && c.method === "POST")?.body).toEqual({
+      type: "ai_processing",
+      version: "2026-12-28",
+    });
+    await waitFor(() => expect(screen.queryByText(/A leitura automática está desligada/)).toBeNull());
+    expect(screen.getByText("Aguardando a leitura")).toBeInTheDocument();
+  });
+
+  it("Agora não fecha e não pergunta de novo nesta sessão", async () => {
+    sessionStorage.clear();
+    HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    });
+    HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
+      this.removeAttribute("open");
+    });
+    setup([doc("novo", { status: "scanning" })], true, false);
+    await screen.findByText("Verificando");
+    routes["GET /api/v1/documents/novo"] = () => json(200, doc("novo"));
+    pushEvent?.({ document_id: "novo" });
+    expect(await screen.findByRole("heading", { name: "Ligar a leitura automática dos exames?" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Agora não" }));
+    await waitFor(() => expect(screen.queryByRole("heading", { name: "Ligar a leitura automática dos exames?" })).toBeNull());
+    expect(sessionStorage.getItem("hb:ai-consent-dismissed")).toBe("1");
+    expect(calls.some((c) => c.method === "POST" && c.path === "/api/v1/me/consents")).toBe(false);
   });
 
   it("envia direto ao armazenamento, confirma e acompanha a verificação", async () => {
@@ -224,10 +312,11 @@ describe("Documentos", () => {
     });
     setup([doc("hemograma")]);
     routes["DELETE /api/v1/documents/hemograma"] = () => new Response(null, { status: 204 });
-    fireEvent.click(await screen.findByRole("button", { name: "Excluir hemograma.pdf" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Mais ações para hemograma.pdf" }));
+    fireEvent.click(screen.getByRole("button", { name: "Excluir" }));
     expect(await screen.findByRole("heading", { name: "Excluir hemograma.pdf?" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Excluir documento" }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Excluir hemograma.pdf" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Mais ações para hemograma.pdf" })).toBeNull());
     expect(calls.some((c) => c.method === "DELETE" && c.path === "/api/v1/documents/hemograma")).toBe(true);
   });
 
@@ -237,7 +326,8 @@ describe("Documentos", () => {
       json(200, { url: `/api/v1/documents/hemograma/content?t=${(body as { disposition: string }).disposition}`, expires_in: 60 });
     const tab = { opener: {} as unknown, location: { href: "" }, close: vi.fn() };
     vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window);
-    fireEvent.click(await screen.findByRole("button", { name: "Ver hemograma.pdf" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Mais ações para hemograma.pdf" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ver PDF" }));
     await waitFor(() => expect(tab.location.href).toBe("/api/v1/documents/hemograma/content?t=inline"));
     expect(tab.opener).toBeNull();
     expect(window.open).toHaveBeenCalledWith("", "_blank");

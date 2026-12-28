@@ -5,6 +5,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 3, PR 9: web da leitura. Em Documentos, igual ao Penpot (Documentos, Leitura desligada e Consentimento de IA): colunas Laboratório e Data da coleta, abas Todos, Processando, Revisar e Concluídos, estados novos com a ação certa para cada um (revisar, tentar ler de novo, baixar) e "Mais ações"; aviso de leitura desligada, "Ligar leitura" e o pedido de consentimento depois do envio, que registra o termo mostrado e pede a leitura dos documentos parados. Telas `/exames` (laudos lidos) e `/exames/{id}` (resultados por categoria, com a página, a faixa e o que confirmar, "Ver laudo em PDF" e o aviso de informação educativa). Exames no menu. A API devolve o resumo do exame (`exam`) em cada documento. e2e novo: leitura desligada com axe no diálogo.
+
+### Alterado
+- Termo de consentimento de IA na versão `2026-12-28` (`catalog/consent/ai_processing/2026-12-28.md`), ainda rascunho para revisão jurídica: a leitura acontece na Microsoft nos EUA (ADR 0008) e a Microsoft pode guardar o pedido por até 30 dias para detectar abuso. A versão anterior dizia que o provedor não guardava o conteúdo, o que não vale sem o *Modified Abuse Monitoring*. Quem aceitou a versão antiga vê o pedido de novo.
+
+### Adicionado
 - Fase 3, PR 8: API dos exames. `GET /v1/exams` e `GET /v1/exams/{id}` (resultados na ordem do laudo, com página e caixa), `PATCH /v1/exams/{id}` (data da coleta), `PATCH /v1/observations/{id}` (valor, qualificador, unidade ou analito, com a conversão recalculada e recusa de unidade desconhecida e de valor impossível), `POST /v1/exams/{id}/confirm` (exame e documento prontos; resultados sem analito ou sem número ficam fora das análises) e `POST /v1/documents/{id}/extract` (começa a leitura depois do consentimento de IA ou tenta de novo depois de uma falha, com limite por hora). Correções e confirmações vão para a auditoria sem o valor. Migração `0010`: a API corrige e confirma, sem criar nem apagar, e `observations.corrected_at`. Contrato OpenAPI e tipos do web atualizados.
 
 ### Corrigido

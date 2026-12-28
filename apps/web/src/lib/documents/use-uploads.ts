@@ -189,7 +189,10 @@ export function useUploads({ limits, onDocument, put = putFile, hash = sha256Hex
     setItems((all) =>
       all.map((it) => {
         if (it.documentId !== doc.id || it.state === "duplicate") return it;
-        if (doc.status === "stored") return { ...it, state: "stored", pages: doc.page_count, detail: undefined };
+        // Guardado, ou já na leitura (Fase 3): para a fila de envio, o envio terminou.
+        if (["stored", "extracting", "review", "ready", "failed"].includes(doc.status)) {
+          return { ...it, state: "stored", pages: doc.page_count, detail: undefined };
+        }
         if (doc.status === "rejected") {
           return { ...it, state: "rejected", detail: REJECT_REASONS[doc.reject_reason ?? ""] ?? "Arquivo recusado" };
         }

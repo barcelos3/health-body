@@ -844,6 +844,25 @@ export interface components {
             document: components["schemas"]["DocumentOut"];
             upload: components["schemas"]["UploadTarget"];
         };
+        /**
+         * DocumentExam
+         * @description Resumo do exame lido de um documento (Fase 3), para a lista de documentos.
+         */
+        DocumentExam: {
+            /** Collected At */
+            collected_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lab Name */
+            lab_name: string | null;
+            /** Results */
+            results: number;
+            /** To Review */
+            to_review: number;
+        };
         /** DocumentLink */
         DocumentLink: {
             /** Expires In */
@@ -867,6 +886,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            exam?: components["schemas"]["DocumentExam"] | null;
             /** Fail Reason */
             fail_reason?: ("unreadable" | "too_complex" | "too_large" | "too_many_pages" | "no_results" | "needs_review") | null;
             /** Filename */
