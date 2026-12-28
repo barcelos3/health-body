@@ -306,6 +306,9 @@ jobs:
           uv sync --frozen
           uv run alembic upgrade head
           uv run python scripts/init_storage.py
+      - name: Tesseract (OCR em português)
+        working-directory: .
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr tesseract-ocr-por
       - name: Laudos escaneados (só imagem, fora do git)
         run: uv run -q ../../scripts/synthetic/scan_lab_pdfs.py
       - name: Testes com cobertura (piso de 90%, com ramos)

@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 3, PR 4: OCR das páginas só de imagem (`ocr.py`): pypdfium2 desenha a página a 300 dpi (teto de 40 megapixels, recusa abaixo de 150 dpi) e o Tesseract 5 `por` lê pela entrada e saída padrão, sem arquivo temporário, uma página por subprocesso isolado, até 20 páginas. Palavras com posição em pontos e confiança, e confiança da página. Na amostra de laudos escaneados, 92% dos valores lidos certos. O CI do worker instala o Tesseract. Sem pytesseract (grava arquivos temporários).
+
+### Adicionado
 - Fase 3, PR 3: leitura da camada de texto do laudo no worker (`extract_text.py`, pdfplumber 0.11.11) num subprocesso isolado, com as palavras e a posição na página agrupadas em segmentos que não misturam colunas. Páginas só de imagem (ou cobertas por imagem com pouco texto) ficam marcadas para o OCR. Limites de 512 MiB, 60 s e 6.000 palavras por página; um PDF que descompacta demais vira `too_complex` sem derrubar o worker (pendência A1 do ASVS V5). O isolamento da validação e da leitura agora é um módulo só (`isolation.py`). Ainda não ligado ao processamento (PR 7). O CI do worker gera os laudos escaneados antes dos testes.
 
 ### Adicionado

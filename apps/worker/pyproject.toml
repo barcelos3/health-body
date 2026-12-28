@@ -56,7 +56,7 @@ packages = ["health_body_worker"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["celery", "celery.*", "zxcvbn"]
+module = ["celery", "celery.*", "zxcvbn", "pypdfium2", "pypdfium2.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
