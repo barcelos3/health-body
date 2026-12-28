@@ -1,0 +1,27 @@
+# ADR 0008 · Provedor de IA: Azure OpenAI em Data Zone EUA, e o que pode ir para ele
+
+- **Status:** aceita em 2026-12-28 (decisões D2 e D5 do [plano da Fase 3](../plans/fase-3-extracao-dos-exames.md), com a região escolhida pelo Diego em 28/12/2026). Detalha a [ADR 0002](0002-ia-hibrida-regras-decidem.md) no "qual provedor" e no "o que é enviado".
+- **Contexto:**
+  - A extração dos resultados (Fase 3) e os insights (Fase 4) usam um modelo de linguagem. O texto do laudo é dado de saúde (dado sensível, art. 11 da LGPD) e continua sendo dado pessoal depois de tirar nome e documentos, se houver como reidentificar a pessoa.
+  - A ideia inicial era inferência no Brasil, para não haver transferência internacional. Pela [tabela de regiões da Microsoft](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure-region-availability) (atualizada em 19/10/2026), Brazil South não tem modelo de chat em implantação regional paga por token; só em capacidade reservada (*provisioned*), cara para o volume do app.
+  - A LGPD permite a transferência internacional com mecanismo válido (art. 33), em geral as cláusulas-padrão da [Resolução CD/ANPD nº 19/2024](https://www.gov.br/anpd/pt-br/acesso-a-informacao/institucional/atos-normativos/regulamentacoes_anpd/resolucao-cd-anpd-no-19-de-23-de-agosto-de-2024).
+- **Decisão:**
+  - **Provedor:** Azure OpenAI, pelo SDK `openai`, atrás da interface `LLMProvider` (`apps/worker/src/health_body_worker/llm.py`). Trocar de provedor é escrever outro adaptador.
+  - **Região em produção:** deployment do tipo **Data Zone EUA** (a inferência acontece só dentro dos EUA). Não usar o tipo Global (qualquer região do mundo).
+  - **O que vai:** só o texto da região de resultados do laudo, já sem identificação (`deidentify.py`, decisão D5), com cada linha numerada, o prompt versionado e o formato esperado. Nunca: o PDF, imagens, nome, documentos, contatos, endereço, médico, protocolo, nem o nome do arquivo.
+  - **Como:** temperatura 0, sem ferramentas, resposta em JSON conferida no código contra `packages/contracts/extraction.schema.json`, tempo limite e até 3 tentativas (2 no modelo principal, 1 no de reserva). Todo valor precisa estar no texto da linha indicada; senão, vai para a revisão da pessoa (D7). O texto do laudo é tratado como dado: o prompt manda ignorar instruções dentro dele (há um laudo de teste com tentativa de injeção).
+  - **Retenção:** por padrão o Azure OpenAI guarda pedidos e respostas para monitorar abuso, com possível revisão humana. Antes de qualquer dado real (beta, Fase 8), pedir à Microsoft o *Modified Abuse Monitoring*. Até lá, só laudos sintéticos passam pelo provedor.
+  - **Testes:** localmente, o recurso Azure OpenAI indicado pelo Diego (deployment `gpt-4.1`), lido de um `.env` fora deste repositório e só com laudos sintéticos (`apps/worker/scripts/record_llm.py`). No CI, o `FakeProvider` reproduz as respostas gravadas em `tests/fixtures/llm/`, sem chave e sem rede.
+  - **Modelo de produção:** escolhido pela medição da decisão D8 (qualidade e custo por documento nos laudos sintéticos). Candidatos: `gpt-5.4-mini` como principal e `gpt-5.4` como reserva; a família GPT-6 entra na comparação.
+- **Achados que viraram regra:**
+  - No `gpt-4.1` de testes, o modo estrito de JSON Schema (`strict: true`) trocou letras acentuadas por escapes quebrados ("Leuc\\u0000f3citos", "/\\u0000B5L") em 6 de 8 respostas; o modo JSON, com um exemplo de resposta no prompt, em nenhuma de 12. O padrão é o modo JSON, com o schema conferido no código (`HB_LLM_RESPONSE_FORMAT`). Resposta com caractere de controle nunca é usada.
+  - Enviar uma linha de texto por segmento fazia um laudo em duas colunas chegar intercalado, e o modelo trocou o nome de um exame pelo do vizinho. O texto enviado é montado por linha visual da página, com as colunas separadas por " | ".
+- **Alternativas:**
+  - Inferência no Brasil em capacidade reservada: possível, mas com custo fixo alto para o volume do beta. Reavaliar se o volume crescer.
+  - Global Standard: mais modelos e menor custo, mas a transferência pode ir para qualquer país. Recusada.
+  - Data Zone UE: viável; EUA escolhida pelo Diego.
+  - Modelo local (Ollama): previsto no início para desenvolvimento; substituído pelo recurso de testes indicado pelo Diego.
+- **Consequências e pendências:**
+  - Há transferência internacional (para os EUA): a política de privacidade lista a Microsoft como operadora e o destino. **Pendente, para revisão jurídica antes do beta:** confirmar que o contrato de dados da Microsoft cobre as cláusulas-padrão da ANPD.
+  - O recurso de testes é de outra conta: o uso fica restrito a laudos sintéticos e a chave nunca entra neste repositório nem no CI.
+  - O worker precisa sair para a internet só até o endpoint do provedor (regra de saída na Fase 7).

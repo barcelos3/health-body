@@ -4,6 +4,8 @@ Armazenamento, chaves e limites de envio vêm da configuração da API (`health_
 lados nunca discordarem. Aqui ficam só os itens do worker.
 """
 
+from typing import Literal
+
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -31,3 +33,17 @@ class Settings(BaseSettings):
     sweep_every_seconds: int = 300
     stuck_uploaded_minutes: int = 5
     stuck_scanning_minutes: int = 30
+
+    # Provedor de IA (Fase 3, ADR 0008). "none": a extração não roda; "fake": respostas gravadas (testes e CI);
+    # "azure": Azure OpenAI. Em produção, deployment Data Zone EUA; a chave vem do cofre (Fase 7), nunca do repositório.
+    llm_provider: Literal["none", "fake", "azure"] = "none"
+    llm_endpoint: str | None = None
+    llm_api_key: SecretStr | None = None
+    llm_api_version: str = "2024-10-21"
+    llm_deployment: str | None = None  # modelo principal
+    llm_fallback_deployment: str | None = None  # modelo maior, só na última tentativa
+    llm_timeout_seconds: float = 60.0
+    llm_max_input_chars: int = 60_000  # por documento (decisão D9); acima disso, revisão
+    llm_max_output_tokens: int = 8_000
+    llm_recordings_dir: str | None = None  # para o provedor "fake"
+    llm_response_format: Literal["json_object", "json_schema"] = "json_object"  # ver LLMRequest.response_format

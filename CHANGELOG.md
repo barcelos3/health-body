@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 3, PR 6: extração por IA no worker. Interface `LLMProvider` com o adaptador do Azure OpenAI (SDK `openai` 3.76.1, temperatura 0, sem ferramentas, resposta em JSON) e o `FakeProvider` com respostas gravadas; schema `packages/contracts/extraction.schema.json`; prompt versionado `prompts/extraction/2026-12-v1.md`; até 3 tentativas com modelo de reserva; anti-invenção (todo valor precisa estar no texto da linha indicada); `scripts/record_llm.py` grava as respostas reais dos 36 laudos sintéticos (494 de 494 valores certos com o `gpt-4.1`). ADR 0008: Azure OpenAI em Data Zone EUA em produção (Brazil South não tem implantação regional paga por token), recurso de testes só com laudos sintéticos, *Modified Abuse Monitoring* e revisão jurídica da transferência antes do beta. Variáveis `HB_LLM_*` no `.env.example`. Achados que viraram regra: o texto vai por linha visual da página, com as colunas separadas por " | " (com um segmento por linha, o modelo trocou o nome de um exame pelo do vizinho num laudo em duas colunas), e o modo JSON substitui o JSON Schema estrito (que trocava letras acentuadas por escapes quebrados em 6 de 8 respostas).
+
+### Adicionado
 - Fase 3, PR 5: remoção de identificação antes da IA (`deidentify.py`, decisão D5), só com regras: região de resultados (do cabeçalho passam só o laboratório e as datas), segmentos com rótulo de identificação descartados, marcadores para CPF, CNS, RG, telefone, e-mail, CEP, endereço, registro profissional, nome de médico e números longos, e os dados da própria conta mascarados em qualquer lugar. Testado nos 36 laudos com texto e nos 36 escaneados lidos por OCR: nenhum vazamento, todos os resultados preservados nos laudos com texto e 5 de 449 perdidos nos escaneados.
 
 ### Adicionado

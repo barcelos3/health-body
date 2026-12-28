@@ -217,7 +217,7 @@ Plano detalhado: [`plans/fase-3-extracao-dos-exames.md`](plans/fase-3-extracao-d
 |---|---|---|
 | Licença do repositório | **Apache-2.0** (decidida em 24/12/2026) | Resolvida |
 | Nuvem de produção | Azure (AKS ou Container Apps) ou outra | Fase 7 |
-| Provedor de IA e região | **Azure OpenAI, implantação regional em Brazil South** (decidida em 27/12/2026; o modelo é confirmado no PR 6 da Fase 3). Para dados reais falta o *Modified Abuse Monitoring* | Fase 3 e Fase 8 |
+| Provedor de IA e região | **Azure OpenAI em Data Zone EUA** (decidida em 28/12/2026, [ADR 0008](adr/0008-provedor-de-ia-e-o-que-vai-para-ele.md); Brazil South não tem implantação regional paga por token). Para dados reais faltam o *Modified Abuse Monitoring* e a revisão jurídica da transferência para os EUA | Fase 3 e Fase 8 |
 | IdP próprio ou gerenciado | **Própria**, atrás de interface; Keycloak como alternativa gratuita futura (decidida em 24/12/2026) | Resolvida |
 | Revisor clínico | Profissional de saúde parceiro | Fase 4 |
 | Nome de domínio e marca | — | Fase 7 |
