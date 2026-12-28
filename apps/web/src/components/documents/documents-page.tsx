@@ -554,10 +554,15 @@ function DocumentsContent({
   });
   const { update } = uploads;
 
+  // Várias buscas do mesmo documento podem estar no ar (evento, consulta periódica, pedido de leitura): vale a
+  // resposta da mais recente, senão um estado antigo ("Guardado") pode sobrescrever um novo ("Concluído").
+  const latest = useRef(new Map<string, number>());
   const refresh = useCallback(
     async (id: string) => {
+      const ticket = (latest.current.get(id) ?? 0) + 1;
+      latest.current.set(id, ticket);
       const fresh = await getDocument(id);
-      if (!fresh.ok) return;
+      if (!fresh.ok || latest.current.get(id) !== ticket) return;
       upsert(fresh.data);
       update(fresh.data);
       // Um PDF acabou de ser guardado e a leitura está desligada: pergunta uma vez por sessão.
@@ -650,8 +655,8 @@ function DocumentsContent({
     }
     setAiOn(true);
     for (const doc of (docs ?? []).filter((d) => d.status === "stored")) {
-      const r = await extractDocument(doc.id);
-      if (r.ok) upsert(r.data);
+      // A leitura pode terminar antes desta resposta chegar: o estado vem de uma busca nova, não da resposta.
+      if ((await extractDocument(doc.id)).ok) void refresh(doc.id);
     }
     setConsentBusy(false);
     setAsking(null);
@@ -666,7 +671,7 @@ function DocumentsContent({
   async function read(doc: DocumentItem) {
     if (!aiOn) return setAsking(doc);
     const r = await extractDocument(doc.id);
-    if (r.ok) upsert(r.data);
+    if (r.ok) void refresh(doc.id);
     else setError(genericMessage(r.problem));
   }
 

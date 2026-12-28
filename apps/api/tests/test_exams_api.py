@@ -323,3 +323,20 @@ async def test_catalogo_de_analitos_para_a_revisao(doc_api: Callable[..., Api]) 
     glic = items["glicose-jejum"]
     assert glic["name"] == "Glicose em jejum" and glic["units"][0] == "mg/dL" and "mmol/L" in glic["units"]
     assert items["neutrofilos"]["percent_of"] == "leucocitos"
+
+
+async def test_nao_consigo_ler_vale_para_resultado_sem_analito(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    h = await _user(api)
+    user = await _me(api, h)
+    _, _, ids = await _exam(api, h)
+    # Como no laudo escaneado: o OCR leu um número, mas o nome não casou com o catálogo.
+    await api.admin_exec(
+        "UPDATE observations SET value_text = '11,54', value_num = 11.54, review_reasons = ARRAY['unmatched', 'ocr'] "
+        "WHERE id = :id",
+        user,
+        id=ids["solto"],
+    )
+    r = await api.http.patch(f"/v1/observations/{ids['solto']}", json={"value_num": None}, headers=h)
+    assert r.status_code == 200, r.text
+    assert r.json()["value_num"] is None and r.json()["analyte_slug"] is None

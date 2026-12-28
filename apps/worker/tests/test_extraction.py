@@ -298,6 +298,7 @@ def test_provedor_pela_configuracao() -> None:
             "llm_api_version": "2024-10-21",
             "llm_timeout_seconds": 5.0,
             "llm_reasoning_effort": "low",
+            "llm_fake_fallback": False,
         }
         return SimpleNamespace(**{**base, **kw})
 
@@ -312,3 +313,27 @@ def test_provedor_pela_configuracao() -> None:
         settings(llm_provider="azure", llm_endpoint="https://e.openai.azure.com", llm_api_key=key, llm_deployment="d")
     )
     assert isinstance(azure, AzureOpenAIProvider)
+
+
+def test_provedor_falso_dos_e2e_responde_pelas_colunas_do_texto() -> None:
+    user = "\n".join(
+        [
+            "## Página 1",
+            "[0] LABORATÓRIO VIDA CLARA",
+            "[9] Data da coleta: 12/12/2026",
+            "[11] Exame | [12] Resultado | [13] Unidade",
+            "[16] RDW | [17] 13,4 | [18] % | [19] 11,5 a 14,5",
+            "## Página 2",
+            "[30] T4 livre | [31] 0,59 L | [32] ng/dL",
+        ]
+    )
+    answer = json.loads(FakeProvider(fallback=True).complete_json(LLMRequest("m", "s", user, "n", {}, 10)).content)
+    assert answer["laboratory"] == "LABORATÓRIO VIDA CLARA" and answer["collected_at"] == "2026-12-12"
+    assert [
+        (r["name"], r["value_text"], r["unit"], r["reference_text"], r["page"], r["segment"]) for r in answer["results"]
+    ] == [
+        ("RDW", "13,4", "%", "11,5 a 14,5", 1, 17),
+        ("T4 livre", "0,59", "ng/dL", None, 2, 31),
+    ]
+    with pytest.raises(LLMError, match="sem resposta gravada"):
+        FakeProvider().complete_json(LLMRequest("m", "s", user, "n", {}, 10))

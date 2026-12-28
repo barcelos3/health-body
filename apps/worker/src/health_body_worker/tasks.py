@@ -6,6 +6,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
+from redis.asyncio import Redis
+
+from health_body_api import events
 from health_body_api.catalog import load_catalog
 from health_body_api.config import Settings as ApiSettings
 from health_body_api.db import Database
@@ -60,6 +63,13 @@ async def _deps() -> AsyncIterator[Deps]:
             timeout=settings.clamav_timeout_seconds,
         )
 
+    # Progresso em tempo real (Fase 2, PR 6): cada evento gravado vai para o canal Redis da pessoa depois do commit, e
+    # a tela atualiza na hora. Sem Redis configurado, o evento fica só no banco (a tela recupera pelo Last-Event-ID).
+    redis = Redis.from_url(api.redis_url.get_secret_value()) if api.redis_url else None
+
+    async def publish(user_id: uuid.UUID, messages: list[dict[str, Any]]) -> None:
+        await events.publish(redis, api.events_prefix, user_id, messages)
+
     try:
         yield Deps(
             db=db,
@@ -68,9 +78,12 @@ async def _deps() -> AsyncIterator[Deps]:
             inspect=inspector,
             scan=scanner,
             api=api,
+            publish=publish,
         )
     finally:
         await db.dispose()
+        if redis is not None:
+            await redis.aclose()
 
 
 async def _run_process(user_id: uuid.UUID, document_id: uuid.UUID) -> str:

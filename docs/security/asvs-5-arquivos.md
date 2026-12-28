@@ -20,10 +20,10 @@ Fecho da Fase 2. Confere o envio, a guarda e a entrega dos PDFs contra o [OWASP 
 |---|---|---|---|---|
 | 5.2.1 | 1 | Só aceitar tamanhos que a aplicação processa sem perda de desempenho ou negação de serviço | Atende | Teto declarado na API (`422 too_large`), amarrado na assinatura do PUT (`Content-Length`; diferente dá `403`) e conferido de novo pelo worker ao ler (`read(max_bytes)`). O binário não passa pela API no envio. Leitura em subprocesso com teto de memória, CPU e tempo (`test_documents_api.py`, `test_storage.py`, `test_pipeline.py::test_objeto_ausente_ou_grande_demais_e_recusado`) |
 | 5.2.2 | 1 | Extensão esperada e conteúdo do tipo certo (bytes mágicos, biblioteca especializada) para todo arquivo (L2) | Atende | O navegador recusa o que não é PDF antes de enviar; o worker exige `%PDF-` no início do arquivo (sem lixo antes, contra arquivos poliglotas) e lê com o `pypdf`; ilegível, com senha, com JavaScript, `Launch`, anexos, XFA ou formulário de envio é recusado (`test_inspect_pdf.py`, e2e "arquivo que não é PDF") |
-| 5.2.3 | 2 | Arquivos compactados conferidos contra tamanho descompactado e número de arquivos antes de descompactar | N/A | Não aceitamos arquivos compactados. Os fluxos comprimidos dentro do PDF não são descompactados na Fase 2; a extração da Fase 3 vai precisar de teto de tamanho descompactado (pendência A1, abaixo). Anexos dentro do PDF são recusados |
+| 5.2.3 | 2 | Arquivos compactados conferidos contra tamanho descompactado e número de arquivos antes de descompactar | N/A | Não aceitamos arquivos compactados. Os fluxos comprimidos dentro do PDF não são descompactados na Fase 2; na Fase 3, a leitura descompacta só no subprocesso isolado, com teto de 512 MiB de memória, 60 s e 6.000 palavras por página; um PDF que descompacta demais vira `too_complex` (pendência A1, resolvida no PR 3 da Fase 3, `extract_text.py` e `isolation.py`, com teste de um PDF de 1 MB que descompacta para 700 MB). Anexos dentro do PDF são recusados |
 | 5.2.4 | 3 | Cota de espaço e de número de arquivos por pessoa | Atende | 500 documentos e 2 GB por pessoa, 20 envios abertos, 60 por hora (`test_limite_de_envios_abertos_de_documentos_e_de_espaco`, `test_limite_de_envios_por_hora`) |
 | 5.2.5 | 3 | Sem links simbólicos em compactados | N/A | Não aceitamos arquivos compactados |
-| 5.2.6 | 3 | Recusar imagens grandes demais em pixels | N/A | Não aceitamos imagens. O OCR de laudos escaneados (Fase 3) vai precisar de teto de pixels por página |
+| 5.2.6 | 3 | Recusar imagens grandes demais em pixels | Atende (por analogia) | Não aceitamos imagens. No OCR dos escaneados (Fase 3, PR 4), cada página é desenhada com teto de 40 megapixels (abaixo de 150 dpi, `too_large`), até 20 páginas, uma por subprocesso com 1 GiB e 60 s de CPU (`ocr.py`) |
 
 ## V5.3 Guarda
 
@@ -52,6 +52,6 @@ Fecho da Fase 2. Confere o envio, a guarda e a entrega dos PDFs contra o [OWASP 
 
 | | O quê | Quando |
 |---|---|---|
-| A1 | Teto de tamanho descompactado dos fluxos do PDF e de pixels por página quando a extração e o OCR começarem (5.2.3 e 5.2.6, por analogia) | Fase 3 |
+| A1 | Teto de tamanho descompactado dos fluxos do PDF e de pixels por página quando a extração e o OCR começarem (5.2.3 e 5.2.6, por analogia) | **Resolvida** na Fase 3 (PRs 3 e 4) |
 | A2 | Leitura do PDF num contêiner sem rede e sem privilégios (`NetworkPolicy`), no lugar do subprocesso | Fase 7 |
 | A3 | Armazenamento da nuvem escolhida (adaptador e mesmos testes do SeaweedFS) e KEK no Key Vault | Fase 7 |

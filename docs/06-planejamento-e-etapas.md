@@ -87,7 +87,7 @@ Plano detalhado: [`plans/fase-2-armazenamento-e-envio-de-pdfs.md`](plans/fase-2-
 
 ## Fase 3 · Extração dos exames (3 semanas)
 
-Plano detalhado: [`plans/fase-3-extracao-dos-exames.md`](plans/fase-3-extracao-dos-exames.md) (aprovado em 27/12/2026).
+Plano detalhado: [`plans/fase-3-extracao-dos-exames.md`](plans/fase-3-extracao-dos-exames.md) (aprovado em 27/12/2026, **concluída em 28/12/2026**; segurança da IA no [checklist OWASP Top 10 para LLM](security/owasp-llm-top10.md)).
 
 **Objetivo:** transformar o PDF em resultados estruturados confiáveis.
 

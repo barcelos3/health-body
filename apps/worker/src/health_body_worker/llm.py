@@ -13,6 +13,7 @@ A chave nunca é registrada em log; os erros guardam só o tipo e o código.
 
 import hashlib
 import json
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -161,6 +162,9 @@ class FakeProvider:
     responses: dict[str, LLMResponse] = field(default_factory=dict)
     received: list[LLMRequest] = field(default_factory=list)
     name: str = "fake"
+    # Só para os e2e (HB_LLM_FAKE_FALLBACK): sem gravação, responde lendo as colunas do próprio texto. O texto de OCR
+    # muda com a versão do Tesseract, então um laudo escaneado nunca tem gravação. Não é leitura de verdade.
+    fallback: bool = False
 
     def complete_json(self, request: LLMRequest) -> LLMResponse:
         self.received.append(request)
@@ -172,7 +176,44 @@ class FakeProvider:
             if path.exists():
                 saved = json.loads(path.read_text(encoding="utf-8"))
                 return LLMResponse(saved["content"], saved["model"], saved["tokens_in"], saved["tokens_out"])
+        if self.fallback:
+            return LLMResponse(_columns_answer(request.user), "fake-columns", 0, 0)
         raise LLMError(f"sem resposta gravada para {key[:12]}: rode scripts/record_llm.py", transient=False)
+
+
+_CELL = re.compile(r"\[(\d+)\] ([^|]*)")
+_VALUE = re.compile(r"^[<>]?=?\s*\d[\d.,]*")
+_DATE = re.compile(r"coleta[^0-9]*(\d{2})/(\d{2})/(\d{4})", re.IGNORECASE)
+
+
+def _columns_answer(user: str) -> str:
+    """Resposta montada das linhas "nome | valor | unidade | faixa" do texto enviado (provedor falso dos e2e)."""
+    page, results, laboratory, collected = 1, [], None, None
+    for line in user.splitlines():
+        if line.startswith("## Página "):
+            page = int(line.split()[-1])
+            continue
+        cells = [(int(i), text.strip()) for i, text in _CELL.findall(line)]
+        if not cells:
+            continue
+        if laboratory is None and "LAB" in cells[0][1].upper():
+            laboratory = cells[0][1]
+        if collected is None and (d := _DATE.search(line)):
+            collected = f"{d.group(3)}-{d.group(2)}-{d.group(1)}"
+        if len(cells) < 2 or not (m := _VALUE.match(cells[1][1])):
+            continue
+        results.append(
+            {
+                "name": cells[0][1],
+                "value_text": m.group(0).strip(),
+                "unit": cells[2][1] if len(cells) > 2 else None,
+                "reference_text": cells[3][1] if len(cells) > 3 else None,
+                "flag": None,
+                "page": page,
+                "segment": cells[1][0],
+            }
+        )
+    return json.dumps({"laboratory": laboratory, "collected_at": collected, "results": results}, ensure_ascii=False)
 
 
 def save_recording(directory: Path, request: LLMRequest, response: LLMResponse) -> Path:
@@ -198,7 +239,7 @@ def provider_from_settings(settings: Any) -> LLMProvider | None:
         return None
     if settings.llm_provider == "fake":
         directory = Path(settings.llm_recordings_dir) if settings.llm_recordings_dir else None
-        return FakeProvider(directory)
+        return FakeProvider(directory, fallback=settings.llm_fake_fallback)
     if not (settings.llm_endpoint and settings.llm_api_key and settings.llm_deployment):
         raise ValueError(
             "HB_LLM_ENDPOINT, HB_LLM_API_KEY e HB_LLM_DEPLOYMENT são obrigatórias com HB_LLM_PROVIDER=azure"

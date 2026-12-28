@@ -1,0 +1,28 @@
+# Checklist OWASP Top 10 para aplicações com LLM (2026)
+
+Fecho da Fase 3. Confere a leitura dos laudos pela IA contra o [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/), edição de 2026. Mesmo formato dos checklists ASVS ([arquivos](asvs-5-arquivos.md), [autenticação e sessão](asvs-5-autenticacao-e-sessao.md)).
+
+- **Escopo:** o que existe na Fase 3. A IA só transcreve o laudo em JSON (extração); status, tendência e pontuação são regras (ADR 0002). Os insights escritos pela IA entram na Fase 4 e este checklist será revisto nela.
+- **Data:** 2026-12-28, sobre a `main` depois dos PRs #40 a #56 e do PR 12 da Fase 3.
+- **Riscos resumidos com palavras próprias**; o texto oficial está no link acima (licença CC BY-SA 4.0).
+- **Estados:** Atende · Parcial (atende com ressalva registrada) · Não atende · N/A (não se aplica).
+- **Evidência:** testes do worker em `apps/worker/tests/`, da API em `apps/api/tests/`, do web em `apps/web/src/**/*.test.tsx` e e2e em `apps/web/e2e/fase-3.spec.ts` e `fase-3-revisao.spec.ts`.
+
+| # | Risco | Estado | Como atendemos / evidência |
+|---|---|---|---|
+| LLM01 | **Injeção de prompt:** texto do laudo tenta mudar o comportamento do modelo | Atende | O laudo entra só na mensagem do usuário, com linhas numeradas, e o prompt de sistema manda tratá-lo como dado. O modelo não tem ferramentas nem acesso a nada além do texto. A resposta passa pelo schema e cada valor precisa estar na página de origem; se não estiver, vira `value_not_in_source` e vai para revisão (`extraction.py`, `normalize.py`). Testes: `test_extraction.py::test_laudo_com_injecao_nao_muda_o_resultado` e o e2e "injeção" em `fase-3.spec.ts` |
+| LLM02 | **Vazamento de informação sensível** | Parcial | Antes de sair, o texto é desidentificado: nome, CPF, datas de nascimento, contatos, médico e cabeçalho viram marcadores; resultados e faixas ficam (`deidentify.py`; `test_deidentify.py`, inclusive o OCR, e `test_extraction.py::test_nada_que_identifica_chega_ao_provedor`). O PDF nunca vai ao provedor (ADR 0008). Só com consentimento de IA ativo (`reading.py`; `test_sem_consentimento_de_ia_o_documento_fica_guardado`, e2e "sem consentimento"). Dados isolados por pessoa (RLS; e2e "isolamento"). **Ressalva:** o Azure OpenAI guarda os pedidos por até 30 dias para monitorar abuso; pedir o Modified Abuse Monitoring e a revisão jurídica do texto do consentimento antes do beta |
+| LLM03 | **Agência excessiva:** o modelo age por conta própria | N/A | Sem ferramentas, funções, agentes nem acesso a sistemas. A saída é só JSON, gravado depois de conferido pelo código |
+| LLM04 | **Cadeia de suprimentos** | Parcial | Modelos do Azure OpenAI fixados por nome de implantação (`HB_LLM_DEPLOYMENT`, `HB_LLM_FALLBACK_DEPLOYMENT`, ADR 0008); dependências com versão travada (`uv.lock`, `package-lock.json`, `pdfjs-dist` 6.5.438), Dependabot e gitleaks no CI. Troca de modelo exige nova avaliação (`docs/evaluations/`). **Ressalva:** alerta do Dependabot no Pillow ainda sem versão corrigida publicada |
+| LLM05 | **Envenenamento de dados e do modelo** | N/A | Não treinamos nem ajustamos modelo, e as respostas não realimentam o prompt. As gravações de teste (`tests/fixtures/llm/`) usam só laudos sintéticos e ficam versionadas no repositório |
+| LLM06 | **Consumo sem limite** (custo e negação de serviço) | Atende | Até 60.000 caracteres por documento (acima disso, revisão sem chamar a IA; `test_laudo_vazio_ou_grande_demais_nem_chama_o_provedor`), 8.000 tokens de saída, 60 s de tempo limite, um modelo de reserva só em falha. Nova leitura não chama o provedor de novo (cache por pessoa, decisão D9; `test_nova_leitura_nao_chama_o_provedor_de_novo`). Pedidos de nova leitura limitados a 30 por hora por pessoa (`HB_EXTRACT_PER_HOUR`). Tokens e custo estimado ficam registrados por leitura (`reading.py`, `pricing.py`). Somam-se os limites de envio da Fase 2 |
+| LLM07 | **Desinformação:** resposta errada tratada como verdade | Atende | A IA só transcreve; nenhuma decisão clínica sai dela (ADR 0002). Valor fora do texto, faixa estranha, unidade desconhecida ou valor implausível mandam o exame para revisão, e a tela de revisão mostra o trecho destacado no PDF para a pessoa conferir e corrigir (ADR 0009; e2e `fase-3-revisao.spec.ts`). Qualidade medida com laudos sintéticos: F1 de valores 100% nos laudos de texto e 74,2% nos escaneados com o gpt-4.1-mini (`docs/evaluations/`). O app é informativo, não diagnóstico |
+| LLM08 | **Exposição do contexto oculto** (antes "vazamento do prompt de sistema") | Atende | O prompt de sistema é público (`apps/worker/prompts/extraction/`, repositório aberto) e não contém segredo, regra de acesso nem dado de outra pessoa. A chave do provedor fica no ambiente do worker e nunca entra no contexto |
+| LLM09 | **Fraquezas de vetores e embeddings** | N/A | Sem RAG, base vetorial ou embeddings |
+| LLM10 | **Tratamento inadequado da saída** | Atende | A resposta é validada por schema (`_Answer.model_validate_json`; inválida, o documento falha: `test_sem_resposta_valida_ou_sem_resultados_o_documento_falha`), os valores são normalizados por regras e gravados com consultas parametrizadas. Nada da saída vira HTML, SQL, comando ou URL: o web mostra texto pelo React (sem `dangerouslySetInnerHTML`), com a CSP de nonce (ADR 0006); o PDF é desenhado pelo pdf.js sem `eval` e sem XFA |
+
+## Pendências
+
+- **LLM02:** Modified Abuse Monitoring no Azure OpenAI e revisão jurídica do consentimento de IA, antes do beta.
+- **LLM04:** atualizar o Pillow quando sair a versão corrigida.
+- **Fase 4:** rever LLM01, LLM02, LLM07 e LLM10 para os insights escritos pela IA (citação de evidências, termos de diagnóstico bloqueados, números conferidos no código).
