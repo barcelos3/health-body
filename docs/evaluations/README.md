@@ -22,6 +22,10 @@ da Fase 4). Custo com os preços Data Zone de `pricing.py`.
 |---|---|---|---|---|---|
 | 28/12/2026 | `gpt-4.1` (respostas gravadas) | 100% (494 de 494) | não medido | 0,0113 | `tests/fixtures/llm/2026-12-v1/` |
 | 28/12/2026 | `gpt-4.1-mini` (real) | 100% | 74,2% | 0,0021 (texto), 0,0024 (escaneado) | [2026-12-28-gpt-4.1-mini.md](2026-12-28-gpt-4.1-mini.md) |
+| 28/12/2026 | `gpt-4.1` (real) | 100% | 70,6% | 0,0115 / 0,0127 | [2026-12-28-comparacao.md](2026-12-28-comparacao.md) |
+| 28/12/2026 | `gpt-4.1-mini` (real, 2ª rodada) | 100% | 73,3% | 0,0021 / 0,0024 | [2026-12-28-comparacao.md](2026-12-28-comparacao.md) |
+| 28/12/2026 | `gpt-4o` (real) | 100% | 79,4% | 0,0132 / 0,0130 | [2026-12-28-comparacao.md](2026-12-28-comparacao.md) |
+| 28/12/2026 | `gpt-5.6-sol` (real, `reasoning_effort=low`) | 100% | 72,9% | 0,0212 / 0,0313 | [2026-12-28-comparacao.md](2026-12-28-comparacao.md) |
 
 ## O que a medição mostrou (28/12/2026)
 
@@ -35,10 +39,26 @@ da Fase 4). Custo com os preços Data Zone de `pricing.py`.
 - **Modelos de raciocínio** (`gpt-5.6-sol`): funcionam com o adaptador (sem temperatura, `reasoning_effort=low`) e
   acertaram o laudo de teste, a US$ 0,0175 por laudo, oito vezes o `gpt-4.1-mini`.
 
+## Comparação dos modelos implantados (28/12/2026)
+
+Rodada pelo workflow **avaliacao-ia** (72 laudos por modelo, cerca de US$ 3,90 no total). Custo por laudo em
+texto / escaneado.
+
+- **Laudos com texto:** os quatro acertam 100% dos valores, analitos e faixas. A diferença está no custo e no
+  laboratório: o `gpt-4.1-mini` sai por US$ 0,0021 (cinco vezes menos que `gpt-4.1` e `gpt-4o`, dez vezes menos que
+  `gpt-5.6-sol`), mas não leu o laboratório em 11% dos laudos (sempre o mesmo layout); os outros, em nenhum.
+- **Escaneados:** o `gpt-4o` é o melhor (79,4% no valor, contra 70,6% a 73,3% dos outros), pela diferença no layout
+  com pontilhado (58,2% contra 33% a 38%). Nos outros layouts os quatro ficam entre 81% e 100%. O raciocínio do
+  `gpt-5.6-sol` não ajudou: o limite é o texto que o OCR entrega.
+- **Recomendação (a decidir, ADR 0008):** `gpt-4.1-mini` como modelo principal e `gpt-4o` como reserva. O reserva só
+  entra quando a resposta do principal é inválida (D2), então o custo médio fica perto do `gpt-4.1-mini`. Para os
+  escaneados, o ganho maior está no OCR, não no modelo.
+
 ## Pendências
 
-- Comparação completa entre os modelos implantados no recurso de testes (`gpt-4.1`, `gpt-4.1-mini`, `gpt-4o`,
-  `gpt-5.6-sol`) nos 72 laudos: cerca de US$ 3, aguardando autorização. Os candidatos da ADR 0008 (`gpt-5.4-mini`,
-  `gpt-5.4`) não estão implantados nesse recurso.
+- Decidir o modelo de produção com base na comparação acima e atualizar a ADR 0008.
+
+- Os candidatos citados na ADR 0008 (`gpt-5.4-mini`, `gpt-5.4`) não estão implantados no recurso de testes; o Diego
+  decidiu usar os implantados.
 - Melhorar o OCR dos escaneados (pré-processamento da imagem e troca das confusões conhecidas de "µ" na unidade) antes
   do beta; o resultado aparece aqui.
