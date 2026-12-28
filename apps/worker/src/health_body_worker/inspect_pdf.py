@@ -1,24 +1,19 @@
 """Validação do PDF (decisão D7 da Fase 2), feita fora do processo do worker.
 
-`inspect()` é pura e roda dentro do subprocesso; `inspect_isolated()` abre esse subprocesso com:
-- ambiente vazio (nenhuma variável HB_*, então nada de chaves, senhas nem endereços);
-- teto de memória, de CPU e de tempo, e nenhuma gravação em disco (RLIMIT_FSIZE = 0), aplicados pelo próprio
-  subprocesso antes de ler o arquivo (sem `preexec_fn`, que não é seguro com threads);
-- o arquivo pela entrada padrão e a resposta em uma linha JSON pela saída.
-Se o subprocesso morrer (limite estourado, PDF que trava a biblioteca), o arquivo é recusado como ilegível.
-Na Fase 7 o mesmo subprocesso vira um contêiner sem rede e sem privilégios.
+`inspect()` é pura e roda dentro do subprocesso; `inspect_isolated()` a chama pelo subprocesso isolado de
+`isolation.py` (ambiente vazio, teto de memória, CPU e tempo, sem gravação em disco). Se o subprocesso morrer (limite
+estourado, PDF que trava a biblioteca), o arquivo é recusado como ilegível.
 """
 
 import io
 import json
-import os
-import resource
-import subprocess
 import sys
 from dataclasses import dataclass
 
 from pypdf import PdfReader
 from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, NameObject, PdfObject
+
+from health_body_worker.isolation import apply_limits, run_isolated
 
 # Nomes que indicam conteúdo que executa ou embute algo: laudos de laboratório não precisam de nada disso.
 _ACTIVE = frozenset(
@@ -81,14 +76,6 @@ def inspect(data: bytes, *, max_pages: int, max_objects: int = 200_000) -> Verdi
     return Verdict(True, None, pages)
 
 
-def _limits(memory_mb: int, cpu_seconds: int) -> None:
-    resource.setrlimit(resource.RLIMIT_AS, (memory_mb * 1024 * 1024,) * 2)
-    resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
-    resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
-    resource.setrlimit(resource.RLIMIT_NOFILE, (16, 16))
-    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-
-
 def inspect_isolated(
     data: bytes,
     *,
@@ -98,41 +85,17 @@ def inspect_isolated(
     cpu_seconds: int = 20,
     timeout: float = 30.0,
 ) -> Verdict:
-    command = [
-        sys.executable,
-        "-I",  # modo isolado: ignora PYTHON* do ambiente e o site do usuário
-        "-m",
-        "health_body_worker.inspect_pdf",
-        str(max_pages),
-        str(max_objects),
-        str(memory_mb),
-        str(cpu_seconds),
-    ]
-    try:
-        done = subprocess.run(  # noqa: S603 - comando fixo, sem shell; o PDF vai pela entrada padrão
-            command,
-            input=data,
-            capture_output=True,
-            timeout=timeout,
-            env={"PATH": os.defpath, "LANG": "C.UTF-8"},
-            cwd="/",
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
+    args = [str(max_pages), str(max_objects), str(memory_mb), str(cpu_seconds)]
+    answer = run_isolated("health_body_worker.inspect_pdf", args, data, timeout=timeout)
+    if not isinstance(answer, dict) or "ok" not in answer:
         return Verdict(False, "corrupted")
-    if done.returncode != 0:
-        return Verdict(False, "corrupted")
-    try:
-        answer = json.loads(done.stdout.decode().strip().splitlines()[-1])
-        return Verdict(bool(answer["ok"]), answer.get("reason"), answer.get("pages"))
-    except (ValueError, KeyError, IndexError):
-        return Verdict(False, "corrupted")
+    return Verdict(bool(answer["ok"]), answer.get("reason"), answer.get("pages"))
 
 
 def _main() -> None:
     max_pages, max_objects, memory_mb, cpu_seconds = (int(v) for v in sys.argv[1:5])
     # Os limites valem antes de ler o primeiro byte do PDF (e o processo só pode baixá-los, nunca subir).
-    _limits(memory_mb, cpu_seconds)
+    apply_limits(memory_mb, cpu_seconds)
     verdict = inspect(sys.stdin.buffer.read(), max_pages=max_pages, max_objects=max_objects)
     sys.stdout.write(json.dumps({"ok": verdict.ok, "reason": verdict.reason, "pages": verdict.pages}) + "\n")
 

@@ -46,13 +46,13 @@ def test_no_subprocesso_o_resultado_e_o_mesmo() -> None:
 
 
 def test_limites_do_subprocesso_valem_de_verdade() -> None:
-    """Num processo filho: depois de `_limits`, alocar além do teto falha e gravar arquivo é proibido."""
+    """Num processo filho: depois de `apply_limits`, alocar além do teto falha e gravar arquivo é proibido."""
     import sys
 
     probe = (
         "import resource, sys\n"
-        "from health_body_worker.inspect_pdf import _limits\n"
-        "_limits(256, 5)\n"
+        "from health_body_worker.isolation import apply_limits\n"
+        "apply_limits(256, 5)\n"
         "assert resource.getrlimit(resource.RLIMIT_FSIZE) == (0, 0)\n"
         "try:\n"
         "    bytearray(512 * 1024 * 1024)\n"
@@ -117,7 +117,7 @@ def test_main_le_a_entrada_e_responde_uma_linha_json(monkeypatch: pytest.MonkeyP
     from health_body_worker import inspect_pdf
 
     applied: list[tuple[int, int]] = []
-    monkeypatch.setattr(inspect_pdf, "_limits", lambda m, c: applied.append((m, c)))
+    monkeypatch.setattr(inspect_pdf, "apply_limits", lambda m, c: applied.append((m, c)))
     monkeypatch.setattr(sys, "argv", ["inspect_pdf", "10", "1000", "256", "5"])
     monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(pdfs.laudo())))
     out = io.StringIO()
