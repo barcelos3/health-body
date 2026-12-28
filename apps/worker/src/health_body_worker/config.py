@@ -46,5 +46,6 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 60.0
     llm_max_input_chars: int = 60_000  # por documento (decisão D9); acima disso, revisão
     llm_max_output_tokens: int = 8_000
+    llm_reasoning_effort: Literal["minimal", "low", "medium", "high"] = "low"  # só modelos de raciocínio (GPT-5)
     llm_recordings_dir: str | None = None  # para o provedor "fake"
     llm_response_format: Literal["json_object", "json_schema"] = "json_object"  # ver LLMRequest.response_format

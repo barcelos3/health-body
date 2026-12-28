@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 3, PR 11: avaliação da leitura (decisão D8). `evaluation.py` calcula precisão, cobertura e F1 por campo (analito, valor, unidade, faixa, marcação), data, laboratório e a parte que vai para revisão; `tests/test_evaluation.py` mede as respostas gravadas no CI e falha abaixo de 98%. `scripts/evaluate_llm.py` e o workflow manual `avaliacao-ia` rodam o modelo real nos laudos sintéticos com texto e escaneados e geram o relatório em `docs/evaluations/`. Custo estimado de cada leitura em `extraction_runs.cost_estimate` (`pricing.py`, preços Data Zone da API de preços do Azure). O adaptador do Azure passa a chamar modelos de raciocínio (GPT-5) sem temperatura e com `HB_LLM_REASONING_EFFORT`. Primeira medição real: com texto, `gpt-4.1-mini` com 100% no valor a US$ 0,0021 por laudo; escaneados com 74,2%, limitados pelo OCR, todos em revisão.
+
+### Adicionado
 - Fase 3, PR 10: tela Revisão assistida (`/exames/{id}/revisar`), igual ao Penpot. O laudo é desenhado no navegador com o pdf.js (`pdfjs-dist` 6.5.438, só nessa tela, sem WebAssembly nem XFA, CSP sem mudança; ADR 0009) e a linha do valor fica destacada, com zoom e troca de página. Na fila só o que precisa de conferência (e a data da coleta, se faltar); corrigir valor, unidade ou analito grava só o que mudou; "Não consigo ler" deixa o valor fora das análises; "Salvar revisão" confirma o exame. No celular, um valor por vez com o trecho do laudo ampliado. Números em pt-BR ("13,8", "4.500", "< 0,5"). Rota `GET /v1/analytes` com o catálogo para a revisão. Links para a revisão em Documentos, Exames e no exame. e2e `fase-3-revisao.spec.ts`: o pdf.js de verdade desenha um laudo sintético no build de produção, sem violar a CSP, com axe e teclado.
 
 ### Alterado
