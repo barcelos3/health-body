@@ -274,7 +274,10 @@ def normalize_filename(raw: str) -> str:
 
 FileName = Annotated[str, Field(max_length=1024), AfterValidator(normalize_filename)]
 Sha256Hex = Annotated[str, Field(pattern=r"^[0-9a-fA-F]{64}$")]
-DocumentStatus = Literal["pending", "uploaded", "scanning", "stored", "rejected", "expired"]
+DocumentStatus = Literal[
+    "pending", "uploaded", "scanning", "stored", "rejected", "expired", "extracting", "review", "ready", "failed"
+]
+FailReason = Literal["unreadable", "too_complex", "too_large", "too_many_pages", "no_results", "needs_review"]
 
 
 class DocumentCreateIn(Strict):
@@ -298,6 +301,7 @@ class DocumentOut(BaseModel):
     size_bytes: int
     status: DocumentStatus
     reject_reason: str | None
+    fail_reason: FailReason | None = None  # só em `failed` (Fase 3)
     page_count: int | None
     created_at: datetime
     uploaded_at: datetime | None
@@ -332,3 +336,83 @@ class StorageUsage(BaseModel):
     max_pending: int
     max_upload_bytes: int
     max_pages: int
+
+
+# --- exames e resultados (Fase 3, PR 8) ---
+
+ExamStatus = Literal["review", "ready"]
+Qualifier = Literal["<", "<=", ">", ">="]
+
+
+class ExamSummary(BaseModel):
+    id: uuid.UUID
+    document_id: uuid.UUID
+    lab_name: str | None
+    collected_at: date | None
+    status: ExamStatus
+    review_reasons: list[str]  # do exame: data ausente, inválida ou futura; falha de OCR numa página
+    results: int
+    to_review: int  # resultados com algum motivo de revisão ainda aberto
+    created_at: datetime
+    confirmed_at: datetime | None
+
+
+class ExamsOut(BaseModel):
+    exams: list[ExamSummary]
+    next_before: datetime | None
+
+
+class ObservationOut(BaseModel):
+    """Um resultado. `name_text`, `value_text` e `reference_text` são como estão no laudo e nunca mudam."""
+
+    id: uuid.UUID
+    analyte_slug: str | None
+    analyte_name: str | None
+    category: str | None
+    canonical_unit: str | None
+    name_text: str
+    value_text: str
+    value_num: Decimal | None
+    value_qualifier: Qualifier | None
+    unit: str | None
+    unit_canonical_value: Decimal | None
+    reference_text: str | None
+    ref_low: Decimal | None  # na unidade canônica
+    ref_high: Decimal | None
+    ref_source: Literal["lab", "catalog"] | None
+    flag: Literal["high", "low", "abnormal"] | None
+    confidence: Decimal
+    source_page: int
+    source_bbox: dict[str, float] | None  # em pontos do PDF: x0, top, x1, bottom
+    review_reasons: list[str]
+    corrected_at: datetime | None
+    confirmed_at: datetime | None
+
+
+class ExamOut(ExamSummary):
+    observations: list[ObservationOut]
+
+
+class ExamUpdateIn(Strict):
+    collected_at: date
+
+
+class ObservationUpdateIn(Strict):
+    """Correção de um resultado. O número vem já lido pelo web (o formato brasileiro é tratado lá)."""
+
+    value_num: Annotated[Decimal, Field(max_digits=14, decimal_places=6)] | None = None
+    value_qualifier: Qualifier | None = None
+    unit: Annotated[str, Field(min_length=1, max_length=40)] | None = None
+    analyte_slug: Annotated[str, Field(min_length=1, max_length=80, pattern=r"^[a-z0-9-]+$")] | None = None
+
+    @model_validator(mode="after")
+    def _something(self) -> "ObservationUpdateIn":
+        if not self.model_fields_set:
+            raise ValueError("informe ao menos um campo para corrigir")
+        return self
+
+
+class ExamConfirmed(BaseModel):
+    exam: ExamOut
+    confirmed: int  # resultados confirmados
+    skipped: int  # sem analito ou sem número: ficam fora das análises até serem corrigidos

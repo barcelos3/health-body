@@ -433,6 +433,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/documents/{document_id}/extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Extract Document
+         * @description Fase 3: começa a leitura depois do consentimento de IA, ou tenta de novo depois de uma falha.
+         *
+         *     Só para documentos guardados e ainda não lidos (`stored`) ou que falharam (`failed`). Um exame já lido não é lido
+         *     de novo por aqui: a nova leitura apagaria as correções da pessoa. Em `extracting`, devolve o documento sem
+         *     enfileirar outra vez.
+         */
+        post: operations["extract_document_v1_documents__document_id__extract_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/documents/{document_id}/link": {
         parameters: {
             query?: never;
@@ -447,6 +471,70 @@ export interface paths {
          * @description Link de uso único (60 s) para abrir o PDF numa aba ou baixar. Só para documentos já guardados.
          */
         post: operations["document_link_v1_documents__document_id__link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Exams
+         * @description Do mais novo ao mais antigo (pela leitura). `before` (o `next_before` da página anterior) pega a seguinte.
+         */
+        get: operations["list_exams_v1_exams_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/exams/{exam_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Exam
+         * @description O exame com os resultados na ordem do laudo, cada um com a página e a caixa de onde veio.
+         */
+        get: operations["get_exam_v1_exams__exam_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Exam
+         * @description Corrige a data da coleta. Limpa os motivos de revisão da data (ausente, inválida ou futura).
+         */
+        patch: operations["update_exam_v1_exams__exam_id__patch"];
+        trace?: never;
+    };
+    "/v1/exams/{exam_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Exam
+         * @description A pessoa terminou a revisão: o exame e o documento ficam prontos. Repetir não muda nada.
+         */
+        post: operations["confirm_exam_v1_exams__exam_id__confirm_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -623,6 +711,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/observations/{observation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Observation
+         * @description Corrige o valor, o qualificador, a unidade ou o analito de um resultado.
+         *
+         *     O valor convertido é recalculado. Unidade que o analito não aceita, ou valor fora do intervalo plausível, é
+         *     recusado (422). Trocar o analito apaga a faixa de referência, que era do analito anterior; a Fase 4 usa a do
+         *     catálogo. Num exame já pronto, o resultado corrigido e utilizável fica confirmado na hora.
+         */
+        patch: operations["update_observation_v1_observations__observation_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -755,6 +867,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Fail Reason */
+            fail_reason?: ("unreadable" | "too_complex" | "too_large" | "too_many_pages" | "no_results" | "needs_review") | null;
             /** Filename */
             filename: string;
             /**
@@ -772,7 +886,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "pending" | "uploaded" | "scanning" | "stored" | "rejected" | "expired";
+            status: "pending" | "uploaded" | "scanning" | "stored" | "rejected" | "expired" | "extracting" | "review" | "ready" | "failed";
             /** Stored At */
             stored_at: string | null;
             /** Uploaded At */
@@ -782,6 +896,101 @@ export interface components {
         DocumentsOut: {
             /** Documents */
             documents: components["schemas"]["DocumentOut"][];
+            /** Next Before */
+            next_before: string | null;
+        };
+        /** ExamConfirmed */
+        ExamConfirmed: {
+            /** Confirmed */
+            confirmed: number;
+            exam: components["schemas"]["ExamOut"];
+            /** Skipped */
+            skipped: number;
+        };
+        /** ExamOut */
+        ExamOut: {
+            /** Collected At */
+            collected_at: string | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lab Name */
+            lab_name: string | null;
+            /** Observations */
+            observations: components["schemas"]["ObservationOut"][];
+            /** Results */
+            results: number;
+            /** Review Reasons */
+            review_reasons: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "review" | "ready";
+            /** To Review */
+            to_review: number;
+        };
+        /** ExamSummary */
+        ExamSummary: {
+            /** Collected At */
+            collected_at: string | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lab Name */
+            lab_name: string | null;
+            /** Results */
+            results: number;
+            /** Review Reasons */
+            review_reasons: string[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "review" | "ready";
+            /** To Review */
+            to_review: number;
+        };
+        /** ExamUpdateIn */
+        ExamUpdateIn: {
+            /**
+             * Collected At
+             * Format: date
+             */
+            collected_at: string;
+        };
+        /** ExamsOut */
+        ExamsOut: {
+            /** Exams */
+            exams: components["schemas"]["ExamSummary"][];
             /** Next Before */
             next_before: string | null;
         };
@@ -903,6 +1112,75 @@ export interface components {
             mfa_token: string;
             /** Recovery Code */
             recovery_code?: string | null;
+        };
+        /**
+         * ObservationOut
+         * @description Um resultado. `name_text`, `value_text` e `reference_text` são como estão no laudo e nunca mudam.
+         */
+        ObservationOut: {
+            /** Analyte Name */
+            analyte_name: string | null;
+            /** Analyte Slug */
+            analyte_slug: string | null;
+            /** Canonical Unit */
+            canonical_unit: string | null;
+            /** Category */
+            category: string | null;
+            /** Confidence */
+            confidence: string;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Corrected At */
+            corrected_at: string | null;
+            /** Flag */
+            flag: ("high" | "low" | "abnormal") | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Text */
+            name_text: string;
+            /** Ref High */
+            ref_high: string | null;
+            /** Ref Low */
+            ref_low: string | null;
+            /** Ref Source */
+            ref_source: ("lab" | "catalog") | null;
+            /** Reference Text */
+            reference_text: string | null;
+            /** Review Reasons */
+            review_reasons: string[];
+            /** Source Bbox */
+            source_bbox: {
+                [key: string]: number;
+            } | null;
+            /** Source Page */
+            source_page: number;
+            /** Unit */
+            unit: string | null;
+            /** Unit Canonical Value */
+            unit_canonical_value: string | null;
+            /** Value Num */
+            value_num: string | null;
+            /** Value Qualifier */
+            value_qualifier: ("<" | "<=" | ">" | ">=") | null;
+            /** Value Text */
+            value_text: string;
+        };
+        /**
+         * ObservationUpdateIn
+         * @description Correção de um resultado. O número vem já lido pelo web (o formato brasileiro é tratado lá).
+         */
+        ObservationUpdateIn: {
+            /** Analyte Slug */
+            analyte_slug?: string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Value Num */
+            value_num?: number | string | null;
+            /** Value Qualifier */
+            value_qualifier?: ("<" | "<=" | ">" | ">=") | null;
         };
         /** PasswordChangeIn */
         PasswordChangeIn: {
@@ -1885,6 +2163,39 @@ export interface operations {
             };
         };
     };
+    extract_document_v1_documents__document_id__extract_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     document_link_v1_documents__document_id__link_post: {
         parameters: {
             query?: never;
@@ -1909,6 +2220,143 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentLink"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_exams_v1_exams_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                before?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_exam_v1_exams__exam_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                exam_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_exam_v1_exams__exam_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                exam_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_exam_v1_exams__exam_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                exam_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamConfirmed"];
                 };
             };
             /** @description Validation Error */
@@ -2303,6 +2751,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_observation_v1_observations__observation_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                observation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObservationUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationOut"];
+                };
             };
             /** @description Validation Error */
             422: {

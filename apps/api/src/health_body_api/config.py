@@ -127,6 +127,8 @@ class Settings(BaseSettings):
     # Fila do worker (Celery no Redis). Vazio = HB_REDIS_URL.
     broker_url: SecretStr | None = None
     document_task: str = "health_body.process_document"
+    read_task: str = "health_body.read_document"  # Fase 3: leitura dos resultados
+    extract_per_hour: int = 30  # pedidos de nova leitura (`POST /v1/documents/{id}/extract`) por pessoa
 
     @model_validator(mode="after")
     def _validate_secrets(self) -> "Settings":

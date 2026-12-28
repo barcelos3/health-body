@@ -82,11 +82,13 @@ DatabaseDep = Annotated[Database, Depends(get_database)]
 RedisDep = Annotated[Redis, Depends(get_redis)]
 
 _COLUMNS = (
-    "id, filename_enc, size_bytes, status, reject_reason, page_count, created_at, uploaded_at, stored_at, "
+    "id, filename_enc, size_bytes, status, reject_reason, fail_reason, page_count, created_at, uploaded_at, stored_at, "
     "quarantine_key, storage_key"
 )
 # Documentos que ocupam espaço e contam no limite: recusados e expirados não contam.
 _LIVE = "status NOT IN ('rejected', 'expired')"
+# Já guardados (cifrados no armazenamento): dá para ver e baixar, em qualquer etapa da leitura (Fase 3).
+_STORED = ("stored", "extracting", "review", "ready", "failed")
 
 
 def _out(row: object, cipher: ColumnCipher, user_id: uuid.UUID) -> DocumentOut:
@@ -97,6 +99,7 @@ def _out(row: object, cipher: ColumnCipher, user_id: uuid.UUID) -> DocumentOut:
         size_bytes=r.size_bytes,  # type: ignore[attr-defined]
         status=r.status,  # type: ignore[attr-defined]
         reject_reason=r.reject_reason,  # type: ignore[attr-defined]
+        fail_reason=r.fail_reason,  # type: ignore[attr-defined]
         page_count=r.page_count,  # type: ignore[attr-defined]
         created_at=r.created_at,  # type: ignore[attr-defined]
         uploaded_at=r.uploaded_at,  # type: ignore[attr-defined]
@@ -237,7 +240,7 @@ async def complete_upload(
     """O navegador terminou o PUT. Confere o objeto e põe na fila. Repetir não enfileira de novo."""
     row = await _get(auth.db, document_id, lock=True)
     status: str = row.status  # type: ignore[attr-defined]
-    if status in ("uploaded", "scanning", "stored"):
+    if status in ("uploaded", "scanning", *_STORED):
         return _out(row, cipher, auth.user_id)
     if status != "pending":
         return problem(409, "Este envio não pode mais ser concluído. Envie o arquivo de novo.", code="invalid_state")
@@ -254,6 +257,62 @@ async def complete_upload(
     _publish_later(background, request, settings, auth.user_id, [done])
     background.add_task(_enqueue, queue, auth.user_id, document_id)
     return _out(await _get(auth.db, document_id), cipher, auth.user_id)
+
+
+@router.post("/{document_id}/extract", status_code=202, response_model=DocumentOut)
+async def extract_document(
+    document_id: uuid.UUID,
+    auth: AuthedDep,
+    cipher: CipherDep,
+    queue: QueueDep,
+    limiter: LimiterDep,
+    settings: SettingsDep,
+    background: BackgroundTasks,
+    request: Request,
+) -> DocumentOut | Response:
+    """Fase 3: começa a leitura depois do consentimento de IA, ou tenta de novo depois de uma falha.
+
+    Só para documentos guardados e ainda não lidos (`stored`) ou que falharam (`failed`). Um exame já lido não é lido
+    de novo por aqui: a nova leitura apagaria as correções da pessoa. Em `extracting`, devolve o documento sem
+    enfileirar outra vez.
+    """
+    row = await _get(auth.db, document_id, lock=True)
+    status: str = row.status  # type: ignore[attr-defined]
+    if not await consent.has_active(auth.db, "ai_processing"):
+        return problem(
+            403, "Autorize a leitura por IA para extrair os resultados deste exame.", code="ai_consent_required"
+        )
+    if status == "extracting":
+        return _out(row, cipher, auth.user_id)
+    if status not in ("stored", "failed"):
+        return problem(409, "Este documento não pode ser lido agora.", code="invalid_state", document_status=status)
+    quota = await limiter.hit("extract_user", str(auth.user_id), limit=settings.extract_per_hour, window=3600)
+    if not quota.allowed:
+        return rate_limited(quota.retry_after, code="extract_rate_limited")
+    if status == "failed":
+        await auth.db.execute(
+            text("UPDATE documents SET status = 'stored', fail_reason = NULL, updated_at = now() WHERE id = :d"),
+            {"d": document_id},
+        )
+    queued = await events.record(auth.db, document_id, auth.user_id, "read", "queued")
+    await audit.record(
+        auth.db,
+        action="document_read_requested",
+        user_id=auth.user_id,
+        resource=str(document_id),
+        ip_hash=ip_hash(request, settings),
+    )
+    _publish_later(background, request, settings, auth.user_id, [queued])
+    background.add_task(_enqueue_read, queue, auth.user_id, document_id)
+    return _out(await _get(auth.db, document_id), cipher, auth.user_id)
+
+
+async def _enqueue_read(queue: TaskQueue, user_id: uuid.UUID, document_id: uuid.UUID) -> None:
+    try:
+        await queue.enqueue_read(user_id, document_id)
+    except Exception:
+        # Fica `stored`; a pessoa pode pedir de novo. O pedido em si foi registrado.
+        _log.exception("enqueue_read_failed", document_id=str(document_id))
 
 
 async def _enqueue(queue: TaskQueue, user_id: uuid.UUID, document_id: uuid.UUID) -> None:
@@ -424,7 +483,7 @@ async def document_link(
 ) -> DocumentLink | Response:
     """Link de uso único (60 s) para abrir o PDF numa aba ou baixar. Só para documentos já guardados."""
     row = await _get(auth.db, document_id)
-    if row.status != "stored":  # type: ignore[attr-defined]
+    if row.status not in _STORED:  # type: ignore[attr-defined]
         return problem(409, "Este documento ainda não está disponível.", code="not_stored")
     secret = await tickets.issue(Ticket(auth.user_id, document_id, body.disposition))
     return DocumentLink(url=f"/api/v1/documents/{document_id}/content?t={secret}", expires_in=tickets.ttl)
@@ -469,7 +528,7 @@ async def document_content(
                 text("SELECT filename_enc, status, storage_key FROM documents WHERE id = :d"), {"d": document_id}
             )
         ).first()
-        if row is None or row.status != "stored" or not row.storage_key:
+        if row is None or row.status not in _STORED or not row.storage_key:
             return problem(404, "Documento não encontrado", code="not_found")
         dek = await user_dek(s, ring, ticket.user_id, create=False)
         filename = cipher.decrypt(row.filename_enc, ticket.user_id).decode()

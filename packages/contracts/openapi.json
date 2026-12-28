@@ -360,6 +360,25 @@
             "title": "Created At",
             "type": "string"
           },
+          "fail_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "unreadable",
+                  "too_complex",
+                  "too_large",
+                  "too_many_pages",
+                  "no_results",
+                  "needs_review"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fail Reason"
+          },
           "filename": {
             "title": "Filename",
             "type": "string"
@@ -402,7 +421,11 @@
               "scanning",
               "stored",
               "rejected",
-              "expired"
+              "expired",
+              "extracting",
+              "review",
+              "ready",
+              "failed"
             ],
             "title": "Status",
             "type": "string"
@@ -473,6 +496,262 @@
           "next_before"
         ],
         "title": "DocumentsOut",
+        "type": "object"
+      },
+      "ExamConfirmed": {
+        "properties": {
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "integer"
+          },
+          "exam": {
+            "$ref": "#/components/schemas/ExamOut"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "exam",
+          "confirmed",
+          "skipped"
+        ],
+        "title": "ExamConfirmed",
+        "type": "object"
+      },
+      "ExamOut": {
+        "properties": {
+          "collected_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collected At"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lab_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lab Name"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationOut"
+            },
+            "title": "Observations",
+            "type": "array"
+          },
+          "results": {
+            "title": "Results",
+            "type": "integer"
+          },
+          "review_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Review Reasons",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "review",
+              "ready"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "to_review": {
+            "title": "To Review",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "document_id",
+          "lab_name",
+          "collected_at",
+          "status",
+          "review_reasons",
+          "results",
+          "to_review",
+          "created_at",
+          "confirmed_at",
+          "observations"
+        ],
+        "title": "ExamOut",
+        "type": "object"
+      },
+      "ExamSummary": {
+        "properties": {
+          "collected_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collected At"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lab_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lab Name"
+          },
+          "results": {
+            "title": "Results",
+            "type": "integer"
+          },
+          "review_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Review Reasons",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "review",
+              "ready"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "to_review": {
+            "title": "To Review",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "document_id",
+          "lab_name",
+          "collected_at",
+          "status",
+          "review_reasons",
+          "results",
+          "to_review",
+          "created_at",
+          "confirmed_at"
+        ],
+        "title": "ExamSummary",
+        "type": "object"
+      },
+      "ExamUpdateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "collected_at": {
+            "format": "date",
+            "title": "Collected At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "collected_at"
+        ],
+        "title": "ExamUpdateIn",
+        "type": "object"
+      },
+      "ExamsOut": {
+        "properties": {
+          "exams": {
+            "items": {
+              "$ref": "#/components/schemas/ExamSummary"
+            },
+            "title": "Exams",
+            "type": "array"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          }
+        },
+        "required": [
+          "exams",
+          "next_before"
+        ],
+        "title": "ExamsOut",
         "type": "object"
       },
       "ForgotIn": {
@@ -855,6 +1134,327 @@
           "mfa_token"
         ],
         "title": "MfaVerifyIn",
+        "type": "object"
+      },
+      "ObservationOut": {
+        "description": "Um resultado. `name_text`, `value_text` e `reference_text` são como estão no laudo e nunca mudam.",
+        "properties": {
+          "analyte_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analyte Name"
+          },
+          "analyte_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analyte Slug"
+          },
+          "canonical_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Canonical Unit"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "string"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "corrected_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrected At"
+          },
+          "flag": {
+            "anyOf": [
+              {
+                "enum": [
+                  "high",
+                  "low",
+                  "abnormal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flag"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name_text": {
+            "title": "Name Text",
+            "type": "string"
+          },
+          "ref_high": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref High"
+          },
+          "ref_low": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Low"
+          },
+          "ref_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "lab",
+                  "catalog"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Source"
+          },
+          "reference_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Text"
+          },
+          "review_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Review Reasons",
+            "type": "array"
+          },
+          "source_bbox": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Bbox"
+          },
+          "source_page": {
+            "title": "Source Page",
+            "type": "integer"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "unit_canonical_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Canonical Value"
+          },
+          "value_num": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Num"
+          },
+          "value_qualifier": {
+            "anyOf": [
+              {
+                "enum": [
+                  "<",
+                  "<=",
+                  ">",
+                  ">="
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Qualifier"
+          },
+          "value_text": {
+            "title": "Value Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "analyte_slug",
+          "analyte_name",
+          "category",
+          "canonical_unit",
+          "name_text",
+          "value_text",
+          "value_num",
+          "value_qualifier",
+          "unit",
+          "unit_canonical_value",
+          "reference_text",
+          "ref_low",
+          "ref_high",
+          "ref_source",
+          "flag",
+          "confidence",
+          "source_page",
+          "source_bbox",
+          "review_reasons",
+          "corrected_at",
+          "confirmed_at"
+        ],
+        "title": "ObservationOut",
+        "type": "object"
+      },
+      "ObservationUpdateIn": {
+        "additionalProperties": false,
+        "description": "Correção de um resultado. O número vem já lido pelo web (o formato brasileiro é tratado lá).",
+        "properties": {
+          "analyte_slug": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "pattern": "^[a-z0-9-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analyte Slug"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "value_num": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Num"
+          },
+          "value_qualifier": {
+            "anyOf": [
+              {
+                "enum": [
+                  "<",
+                  "<=",
+                  ">",
+                  ">="
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Qualifier"
+          }
+        },
+        "title": "ObservationUpdateIn",
         "type": "object"
       },
       "PasswordChangeIn": {
@@ -2558,6 +3158,66 @@
         ]
       }
     },
+    "/v1/documents/{document_id}/extract": {
+      "post": {
+        "description": "Fase 3: começa a leitura depois do consentimento de IA, ou tenta de novo depois de uma falha.\n\nSó para documentos guardados e ainda não lidos (`stored`) ou que falharam (`failed`). Um exame já lido não é lido\nde novo por aqui: a nova leitura apagaria as correções da pessoa. Em `extracting`, devolve o documento sem\nenfileirar outra vez.",
+        "operationId": "extract_document_v1_documents__document_id__extract_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "document_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Document Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Extract Document",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
     "/v1/documents/{document_id}/link": {
       "post": {
         "description": "Link de uso único (60 s) para abrir o PDF numa aba ou baixar. Só para documentos já guardados.",
@@ -2625,6 +3285,273 @@
         "summary": "Document Link",
         "tags": [
           "documents"
+        ]
+      }
+    },
+    "/v1/exams": {
+      "get": {
+        "description": "Do mais novo ao mais antigo (pela leitura). `before` (o `next_before` da página anterior) pega a seguinte.",
+        "operationId": "list_exams_v1_exams_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Exams",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/{exam_id}": {
+      "get": {
+        "description": "O exame com os resultados na ordem do laudo, cada um com a página e a caixa de onde veio.",
+        "operationId": "get_exam_v1_exams__exam_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Exam",
+        "tags": [
+          "exams"
+        ]
+      },
+      "patch": {
+        "description": "Corrige a data da coleta. Limpa os motivos de revisão da data (ausente, inválida ou futura).",
+        "operationId": "update_exam_v1_exams__exam_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Exam",
+        "tags": [
+          "exams"
+        ]
+      }
+    },
+    "/v1/exams/{exam_id}/confirm": {
+      "post": {
+        "description": "A pessoa terminou a revisão: o exame e o documento ficam prontos. Repetir não muda nada.",
+        "operationId": "confirm_exam_v1_exams__exam_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exam_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exam Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamConfirmed"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Exam",
+        "tags": [
+          "exams"
         ]
       }
     },
@@ -3295,6 +4222,76 @@
         "summary": "End Session",
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/v1/observations/{observation_id}": {
+      "patch": {
+        "description": "Corrige o valor, o qualificador, a unidade ou o analito de um resultado.\n\nO valor convertido é recalculado. Unidade que o analito não aceita, ou valor fora do intervalo plausível, é\nrecusado (422). Trocar o analito apaga a faixa de referência, que era do analito anterior; a Fase 4 usa a do\ncatálogo. Num exame já pronto, o resultado corrigido e utilizável fica confirmado na hora.",
+        "operationId": "update_observation_v1_observations__observation_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "observation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Observation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObservationUpdateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Observation",
+        "tags": [
+          "exams"
         ]
       }
     }
