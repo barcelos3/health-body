@@ -61,7 +61,7 @@ Ele cria uma conta nova pelo web, confirma o e-mail pelo Mailpit, entra, envia u
 
 ## Ler laudos com a IA (opcional)
 
-Por padrão (`HB_LLM_PROVIDER=none`) o documento para em "Guardado". Para o worker ler os resultados, ponha no `.env` `HB_LLM_PROVIDER=azure`, `HB_LLM_ENDPOINT`, `HB_LLM_API_KEY`, `HB_LLM_API_VERSION=2024-10-21` e `HB_LLM_DEPLOYMENT` do recurso de testes (no caso do Diego, os valores `AZURE_OPENAI_*` do `.env` do engenheiro-ia), reinicie o `make dev` e dê o consentimento de IA em Perfil. Envie só laudos sintéticos. O resultado aparece por enquanto só no banco (`exams`, `observations`, `extraction_runs`) e no estado do documento (`ready`, `review` ou `failed`); a tela vem nos PRs 9 e 10.
+Por padrão (`HB_LLM_PROVIDER=none`) o documento para em "Guardado". Para o worker ler os resultados, ponha no `.env` `HB_LLM_PROVIDER=azure`, `HB_LLM_ENDPOINT`, `HB_LLM_API_KEY`, `HB_LLM_API_VERSION=2024-10-21` e `HB_LLM_DEPLOYMENT=gpt-4.1-mini` e `HB_LLM_FALLBACK_DEPLOYMENT=gpt-4o` (os modelos de produção, ADR 0008) do recurso de testes (no caso do Diego, os valores `AZURE_OPENAI_*` do `.env` do engenheiro-ia), reinicie o `make dev` e dê o consentimento de IA em Perfil. Envie só laudos sintéticos. O resultado aparece por enquanto só no banco (`exams`, `observations`, `extraction_runs`) e no estado do documento (`ready`, `review` ou `failed`); a tela vem nos PRs 9 e 10.
 
 ## Problemas comuns
 

@@ -50,13 +50,12 @@ texto / escaneado.
 - **Escaneados:** o `gpt-4o` é o melhor (79,4% no valor, contra 70,6% a 73,3% dos outros), pela diferença no layout
   com pontilhado (58,2% contra 33% a 38%). Nos outros layouts os quatro ficam entre 81% e 100%. O raciocínio do
   `gpt-5.6-sol` não ajudou: o limite é o texto que o OCR entrega.
-- **Recomendação (a decidir, ADR 0008):** `gpt-4.1-mini` como modelo principal e `gpt-4o` como reserva. O reserva só
+- **Decisão (Diego, 28/12/2026, ADR 0008):** `gpt-4.1-mini` como modelo principal e `gpt-4o` como reserva. O reserva só
   entra quando a resposta do principal é inválida (D2), então o custo médio fica perto do `gpt-4.1-mini`. Para os
   escaneados, o ganho maior está no OCR, não no modelo.
 
 ## Pendências
 
-- Decidir o modelo de produção com base na comparação acima e atualizar a ADR 0008.
 
 - Os candidatos citados na ADR 0008 (`gpt-5.4-mini`, `gpt-5.4`) não estão implantados no recurso de testes; o Diego
   decidiu usar os implantados.
