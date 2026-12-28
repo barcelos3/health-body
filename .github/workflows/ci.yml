@@ -306,6 +306,8 @@ jobs:
           uv sync --frozen
           uv run alembic upgrade head
           uv run python scripts/init_storage.py
+      - name: Laudos escaneados (só imagem, fora do git)
+        run: uv run -q ../../scripts/synthetic/scan_lab_pdfs.py
       - name: Testes com cobertura (piso de 90%, com ramos)
         run: uv run pytest --cov --cov-fail-under=90
 

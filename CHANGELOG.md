@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 3, PR 3: leitura da camada de texto do laudo no worker (`extract_text.py`, pdfplumber 0.11.11) num subprocesso isolado, com as palavras e a posição na página agrupadas em segmentos que não misturam colunas. Páginas só de imagem (ou cobertas por imagem com pouco texto) ficam marcadas para o OCR. Limites de 512 MiB, 60 s e 6.000 palavras por página; um PDF que descompacta demais vira `too_complex` sem derrubar o worker (pendência A1 do ASVS V5). O isolamento da validação e da leitura agora é um módulo só (`isolation.py`). Ainda não ligado ao processamento (PR 7). O CI do worker gera os laudos escaneados antes dos testes.
+
+### Adicionado
 - Fase 3, PR 2: gerador de laudos sintéticos com 5 layouts (2 novos: uma página por grupo com cabeçalho grande, e texto corrido sem linhas com a unidade colada no valor), 38 exames com nomes e unidades que mudam de um laboratório para outro e 36 laudos com texto (eram 5). O cabeçalho traz dados de identificação falsos de propósito (CPF com dígito errado, DDD 00, CEP 00, e-mail `.test`), listados no gabarito em `identifiers`. Um laudo traz uma tentativa de injeção de instruções. `scripts/synthetic/scan_lab_pdfs.py` (`make fixtures-scanned`) gera as 36 versões escaneadas, só imagem, fora do git (decisão D10); o CI confere que a geração é determinística. Teste `tests/test_fixtures.py` na API.
 
 ### Adicionado

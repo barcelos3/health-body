@@ -28,5 +28,14 @@ Cada passo grava em `processing_events`. Falhas passageiras (banco, armazenament
 
 **Varredura** (`health_body.sweep_documents`, a cada `HB_SWEEP_EVERY_SECONDS`): expira envios abertos há mais de `HB_PENDING_UPLOAD_MINUTES` (apaga a quarentena) e reenfileira documentos parados em `uploaded` (`HB_STUCK_UPLOADED_MINUTES`) ou `scanning` (`HB_STUCK_SCANNING_MINUTES`), pelas funções `expire_stale_uploads` e `stuck_documents` do banco.
 
+## Leitura do laudo (Fase 3, em construção)
+
+Os módulos abaixo já existem e são testados, mas ainda não estão ligados ao processamento: a ligação entra no PR 7 da Fase 3, junto com as tabelas de exames e resultados.
+
+- **Isolamento comum** (`isolation.py`): toda biblioteca que interpreta o conteúdo do PDF roda num subprocesso `python -I`, com ambiente vazio, teto de memória, CPU e arquivos abertos, sem gravação em disco e com tamanho máximo de resposta. A validação (`inspect_pdf.py`) e a leitura do texto usam o mesmo mecanismo.
+- **Texto** (`extract_text.py`, `pdfplumber` 0.11.11): palavras com a posição na página, agrupadas em segmentos (mesma altura forma uma linha; um espaço horizontal de mais de 12 pontos divide a linha, para colunas não se misturarem). Página com menos de 30 letras e números, ou coberta pela metade ou mais por imagem e com pouco texto, é marcada como imagem e vai para o OCR. Limites: 512 MiB e 60 s por documento, 6.000 palavras por página; estourou, `too_complex` (inclusive um PDF de 1 MB que descompacta para 700 MB, testado). O texto nunca é gravado.
+
+Os testes leem todos os laudos sintéticos e conferem que cada valor do gabarito aparece na página certa. Os laudos escaneados vêm de `make fixtures-scanned`; no CI são gerados antes dos testes.
+
 O worker usa a configuração da API (`health_body_api.config`) para armazenamento, chaves e limites, pela dependência local `health-body-api`, para os dois nunca discordarem.
 

@@ -11,6 +11,7 @@ dependencies = [
     "pypdf==7.4.2",
     # Armazenamento, chaves e configuração compartilhados com a API (mesmo repositório).
     "health-body-api",
+    "pdfplumber==0.11.11",
 ]
 
 [tool.uv.sources]
@@ -24,6 +25,7 @@ dev = [
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
     "pytest-cov==7.0.0",
+    "reportlab==5.2.0",
     "ruff==0.17.8",
 ]
 
