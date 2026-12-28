@@ -9,4 +9,5 @@ async function handle(request: Request, ctx: RouteContext<"/api/[...path]">): Pr
 export const GET = handle;
 export const POST = handle;
 export const PUT = handle;
+export const PATCH = handle; // correções da revisão (PATCH /v1/observations, /v1/exams)
 export const DELETE = handle;
