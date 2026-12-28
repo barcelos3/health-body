@@ -14,15 +14,17 @@ Dados pessoais e segredos nunca ficam em claro:
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Identity,
     Index,
+    Integer,
     LargeBinary,
     Numeric,
     SmallInteger,
@@ -31,7 +33,7 @@ from sqlalchemy import (
     Uuid,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from health_body_api.db import Base
@@ -167,7 +169,20 @@ class MfaRecoveryCode(Base):
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-DOCUMENT_STATUSES = ("pending", "uploaded", "scanning", "stored", "rejected", "expired")
+DOCUMENT_STATUSES = (
+    "pending",
+    "uploaded",
+    "scanning",
+    "stored",
+    "rejected",
+    "expired",
+    # Fase 3: leitura dos resultados
+    "extracting",
+    "review",
+    "ready",
+    "failed",
+)
+FAIL_REASONS = ("unreadable", "too_complex", "too_large", "too_many_pages", "no_results", "needs_review")
 REJECT_REASONS = (
     "not_pdf",
     "too_large",
@@ -203,6 +218,7 @@ class Document(Base):
         CheckConstraint(f"status IN {DOCUMENT_STATUSES}", name="status_valid"),
         CheckConstraint(f"reject_reason IS NULL OR reject_reason IN {REJECT_REASONS}", name="reject_reason_valid"),
         CheckConstraint("(status = 'rejected') = (reject_reason IS NOT NULL)", name="reject_reason_only_if_rejected"),
+        CheckConstraint(f"fail_reason IS NULL OR fail_reason IN {FAIL_REASONS}", name="fail_reason_valid"),
         CheckConstraint("size_bytes > 0", name="size_positive"),
         CheckConstraint("octet_length(sha256) = 32", name="sha256_length"),
         # Mesmo arquivo da mesma pessoa só uma vez; recusados e expirados não contam (dá para tentar de novo).
@@ -223,6 +239,7 @@ class Document(Base):
     sha256: Mapped[bytes] = mapped_column(LargeBinary)
     status: Mapped[str] = mapped_column(Text, server_default="pending")
     reject_reason: Mapped[str | None] = mapped_column(Text)
+    fail_reason: Mapped[str | None] = mapped_column(Text)
     page_count: Mapped[int | None] = mapped_column(SmallInteger)
     quarantine_key: Mapped[str] = mapped_column(Text)
     storage_key: Mapped[str | None] = mapped_column(Text)
@@ -289,6 +306,96 @@ class AnalyteSynonym(Base):
     text: Mapped[str] = mapped_column(Text)
 
 
+class Exam(Base):
+    """Um laudo lido (Fase 3): laboratório e data da coleta. Um por documento; some com ele."""
+
+    __tablename__ = "exams"
+    __table_args__ = (
+        CheckConstraint("status IN ('review', 'ready')", name="exam_status_valid"),
+        UniqueConstraint("document_id", name="uq_exams_document"),
+        Index("ix_exams_user_collected", "user_id", "collected_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, server_default=_UUID_DEFAULT)
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"))
+    document_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("documents.id", ondelete="CASCADE"))
+    lab_name: Mapped[str | None] = mapped_column(Text)
+    collected_at: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(Text)
+    review_reasons: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Observation(Base):
+    """Um resultado: como está no laudo e convertido para a unidade canônica do analito. O status é da Fase 4."""
+
+    __tablename__ = "observations"
+    __table_args__ = (
+        CheckConstraint("value_qualifier IS NULL OR value_qualifier IN ('<', '<=', '>', '>=')", name="qualifier_valid"),
+        CheckConstraint("ref_source IS NULL OR ref_source IN ('lab', 'catalog')", name="ref_source_valid"),
+        CheckConstraint("flag IS NULL OR flag IN ('high', 'low', 'abnormal')", name="flag_valid"),
+        CheckConstraint(
+            "status IS NULL OR status IN ('normal', 'attention', 'abnormal', 'critical')", name="obs_status_valid"
+        ),
+        CheckConstraint("confidence BETWEEN 0 AND 1", name="confidence_range"),
+        Index("ix_observations_exam", "exam_id"),
+        Index("ix_observations_user_analyte", "user_id", "analyte_slug"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, server_default=_UUID_DEFAULT)
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"))
+    exam_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("exams.id", ondelete="CASCADE"))
+    analyte_slug: Mapped[str | None] = mapped_column(Text, ForeignKey("analytes.slug"))
+    name_text: Mapped[str] = mapped_column(Text)
+    value_text: Mapped[str] = mapped_column(Text)
+    value_num: Mapped[float | None] = mapped_column(Numeric)
+    value_qualifier: Mapped[str | None] = mapped_column(Text)
+    unit: Mapped[str | None] = mapped_column(Text)
+    unit_canonical_value: Mapped[float | None] = mapped_column(Numeric)
+    reference_text: Mapped[str | None] = mapped_column(Text)
+    ref_low: Mapped[float | None] = mapped_column(Numeric)
+    ref_high: Mapped[float | None] = mapped_column(Numeric)
+    ref_source: Mapped[str | None] = mapped_column(Text)
+    flag: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str | None] = mapped_column(Text)
+    confidence: Mapped[float] = mapped_column(Numeric(4, 3))
+    source_page: Mapped[int] = mapped_column(SmallInteger)
+    source_segment: Mapped[int] = mapped_column(Integer)
+    source_bbox: Mapped[dict[str, float] | None] = mapped_column(JSONB)
+    review_reasons: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+
+
+class ExtractionRun(Base):
+    """Cada leitura de um documento pela IA: modelo, prompt, tokens. Também é a chave do cache por pessoa (D9)."""
+
+    __tablename__ = "extraction_runs"
+    __table_args__ = (
+        CheckConstraint(
+            "outcome IN ('ok', 'needs_review', 'empty', 'too_long', 'cached')", name="extraction_outcome_valid"
+        ),
+        Index("ix_extraction_runs_user_hash", "user_id", "input_hash"),
+        Index("ix_extraction_runs_document", "document_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"))
+    document_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("documents.id", ondelete="CASCADE"))
+    provider: Mapped[str] = mapped_column(Text)
+    model: Mapped[str | None] = mapped_column(Text)
+    prompt_version: Mapped[str] = mapped_column(Text)
+    input_hash: Mapped[str] = mapped_column(Text)
+    outcome: Mapped[str] = mapped_column(Text)
+    attempts: Mapped[int] = mapped_column(SmallInteger)
+    tokens_in: Mapped[int] = mapped_column(Integer)
+    tokens_out: Mapped[int] = mapped_column(Integer)
+    ocr_pages: Mapped[int] = mapped_column(SmallInteger)
+    cost_estimate: Mapped[float | None] = mapped_column(Numeric(10, 6))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+
+
 __all__ = [
     "AnalyteSynonym",
     "AuditLog",
@@ -297,7 +404,10 @@ __all__ = [
     "Consent",
     "Document",
     "EmailToken",
+    "Exam",
+    "ExtractionRun",
     "MfaRecoveryCode",
+    "Observation",
     "ProcessingEvent",
     "Profile",
     "RefreshToken",

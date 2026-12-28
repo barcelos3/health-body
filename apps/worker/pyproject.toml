@@ -13,6 +13,7 @@ dependencies = [
     "health-body-api",
     "pdfplumber==0.11.11",
     "openai==3.76.1",
+    "rapidfuzz==4.0.1",
 ]
 
 [tool.uv.sources]
