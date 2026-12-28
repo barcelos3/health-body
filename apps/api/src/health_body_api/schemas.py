@@ -427,3 +427,18 @@ class ExamConfirmed(BaseModel):
     exam: ExamOut
     confirmed: int  # resultados confirmados
     skipped: int  # sem analito ou sem número: ficam fora das análises até serem corrigidos
+
+
+class AnalyteOut(BaseModel):
+    """Um analito do catálogo, para a revisão escolher o exame e a unidade (sem faixas: são da Fase 4)."""
+
+    slug: str
+    name: str
+    category: str
+    canonical_unit: str
+    units: list[str]  # unidades aceitas, como estão no catálogo
+    percent_of: str | None  # "%" vale pelo total deste analito no mesmo exame
+
+
+class AnalytesOut(BaseModel):
+    analytes: list[AnalyteOut]

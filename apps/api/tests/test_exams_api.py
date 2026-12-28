@@ -310,3 +310,16 @@ async def test_rotas_pedem_login(doc_api: Callable[..., Api]) -> None:
     api = doc_api()
     assert (await api.http.get("/v1/exams")).status_code == 401
     assert (await api.http.patch(f"/v1/observations/{uuid.uuid4()}", json={"unit": "x"})).status_code == 401
+
+
+async def test_catalogo_de_analitos_para_a_revisao(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    assert (await api.http.get("/v1/analytes")).status_code == 401
+    h = await _user(api)
+    r = await api.http.get("/v1/analytes", headers=h)
+    assert r.status_code == 200 and "max-age" in r.headers["cache-control"]
+    items = {a["slug"]: a for a in r.json()["analytes"]}
+    assert len(items) == len(load_catalog())
+    glic = items["glicose-jejum"]
+    assert glic["name"] == "Glicose em jejum" and glic["units"][0] == "mg/dL" and "mmol/L" in glic["units"]
+    assert items["neutrofilos"]["percent_of"] == "leucocitos"

@@ -334,7 +334,7 @@ function PrimaryAction({ doc, aiOn, actions }: { doc: DocumentItem; aiOn: boolea
   if (doc.status === "review" && doc.exam) {
     return (
       <Link
-        href={`/exames/${doc.exam.id}`}
+        href={`/exames/${doc.exam.id}/revisar`}
         aria-label={`Revisar os resultados de ${doc.filename}`}
         title="Revisar resultados"
         className="grid size-touch shrink-0 place-items-center rounded-md border border-line bg-surface text-fg hover:bg-subtle"

@@ -4,6 +4,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Adicionado
+- Fase 3, PR 10: tela Revisão assistida (`/exames/{id}/revisar`), igual ao Penpot. O laudo é desenhado no navegador com o pdf.js (`pdfjs-dist` 6.5.438, só nessa tela, sem WebAssembly nem XFA, CSP sem mudança; ADR 0009) e a linha do valor fica destacada, com zoom e troca de página. Na fila só o que precisa de conferência (e a data da coleta, se faltar); corrigir valor, unidade ou analito grava só o que mudou; "Não consigo ler" deixa o valor fora das análises; "Salvar revisão" confirma o exame. No celular, um valor por vez com o trecho do laudo ampliado. Números em pt-BR ("13,8", "4.500", "< 0,5"). Rota `GET /v1/analytes` com o catálogo para a revisão. Links para a revisão em Documentos, Exames e no exame. e2e `fase-3-revisao.spec.ts`: o pdf.js de verdade desenha um laudo sintético no build de produção, sem violar a CSP, com axe e teclado.
+
 ### Alterado
 - Penpot: boards Exame lido / Desktop e Mobile (um laudo lido, por categoria, com página, faixa e conferência) e a linha sobre o processamento nos EUA no diálogo de consentimento de IA (desktop e celular). README do web sem as diferenças que deixaram de existir.
 

@@ -64,7 +64,7 @@ O texto completo do laudo **nunca é gravado**: existe só na memória durante a
 ### 2.7 Web
 - Pedido do consentimento de IA no primeiro envio (D6) e no aviso do documento parado.
 - Estados novos na lista de documentos: "Lendo o laudo", "Precisa da sua revisão", "Pronto", "Não foi possível ler".
-- Tela **Revisão** (tarefa 3.8): resultados à esquerda, PDF à direita com o valor destacado. O PDF entra num `iframe` pelo link de uso único; a resposta do PDF ganha `frame-ancestors 'self'` e a CSP da página ganha `frame-src 'self'`. No celular, o PDF abre por baixo, com "Ver no laudo" em cada resultado.
+- Tela **Revisão** (tarefa 3.8): PDF à esquerda com o valor destacado, valores à direita. **Atualização de 28/12/2026 ([ADR 0009](../adr/0009-pdf-desenhado-no-navegador-com-pdfjs.md)):** em vez do `iframe`, a página é desenhada no navegador com o pdf.js e o destaque usa a caixa gravada pelo worker; a CSP não muda. No celular, um valor por vez com o trecho do laudo em volta e "Ver página".
 - Tela do exame com a lista de resultados (sem status, que é da Fase 4).
 
 ### 2.8 Infra
@@ -90,7 +90,7 @@ O texto completo do laudo **nunca é gravado**: existe só na memória durante a
 | 7 | Normalização, plausibilidade e "valor presente no texto"; tabelas `exams`, `observations`, `extraction_runs` com RLS; estados novos do documento; cache por pessoa (D9); consentimento `ai_processing` no fluxo (D6) | 3.6, 3.7, 3.10 | resultados duvidosos vão para revisão (D7); B não vê nada de A |
 | 8 | API: exames, resultados, correção, confirmação, nova tentativa; eventos novos | 3.8 | correção auditada; isolamento testado |
 | 9 | Web: consentimento de IA, estados novos, tela do exame | 3.8 | telas iguais ao Penpot |
-| 10 | Web: tela Revisão com o PDF ao lado e o valor destacado; CSP `frame-src` | 3.8 | revisão completa por teclado e no celular |
+| 10 | Web: tela Revisão com o PDF ao lado e o valor destacado (pdf.js, ADR 0009) | 3.8 | revisão completa por teclado e no celular |
 | 11 | Avaliação: F1 por campo no CI com respostas gravadas; workflow manual com o modelo real; custo por documento | 3.9, 3.10 | F1 ≥ 98% nos numéricos na execução real |
 | 12 | e2e (envio até "Pronto", escaneado até revisão, sem consentimento, injeção, isolamento), checklist (ASVS V5 A1 e itens de IA do OWASP Top 10 para aplicações com LLM), documentação e fecho | fecho | definição de pronto |
 
@@ -133,4 +133,5 @@ Ordem: 0, 1 e 2 em paralelo; 3 depende de 2; 4 depende de 3; 5 depende de 3; 6 d
 | 7a · Banco (`exams`, `observations`, `extraction_runs`, estados novos do documento, função `worker_person`) e normalização (catálogo, números, unidades, faixas, motivos de revisão D7). O PR 7 foi dividido em 7a e 7b | Feito (#48) |
 | 7b · Tarefa de leitura no worker: consentimento de IA (D6), OCR, remoção de identificação, extração, normalização, gravação, cache por pessoa (D9) e varredura | Feito (#49) |
 | 8 · API: `GET /v1/exams`, `GET /v1/exams/{id}`, `PATCH /v1/exams/{id}` (data da coleta), `PATCH /v1/observations/{id}`, `POST /v1/exams/{id}/confirm`, `POST /v1/documents/{id}/extract`; migração 0010 (a API corrige e confirma, sem criar nem apagar); estados novos e `fail_reason` no documento; ver e baixar o PDF em qualquer etapa da leitura | Feito (#50) |
-| 9 · Web: diálogo de consentimento de IA, aviso de leitura desligada, estados novos e abas em Documentos, `/exames` e `/exames/{id}`; resumo do exame no documento (API); termo de IA `2026-12-28` (processamento nos EUA e guarda de 30 dias) | Em revisão |
+| 9 · Web: diálogo de consentimento de IA, aviso de leitura desligada, estados novos e abas em Documentos, `/exames` e `/exames/{id}`; resumo do exame no documento (API); termo de IA `2026-12-28` (processamento nos EUA e guarda de 30 dias) | Feito (#51) |
+| 10 · Web: Revisão assistida (`/exames/{id}/revisar`) com o laudo desenhado pelo pdf.js e a linha destacada, zoom e páginas, fila só com o que conferir, correção de valor, unidade, analito e data, "Não consigo ler" e "Salvar revisão"; no celular, um valor por vez com o trecho do laudo; `GET /v1/analytes`; ADR 0009; e2e com o pdf.js de verdade | Em revisão |

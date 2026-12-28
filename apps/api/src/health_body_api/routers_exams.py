@@ -26,6 +26,8 @@ from health_body_api.config import Settings, get_settings
 from health_body_api.deps import Authed, get_authed
 from health_body_api.errors import problem
 from health_body_api.schemas import (
+    AnalyteOut,
+    AnalytesOut,
     ExamConfirmed,
     ExamOut,
     ExamsOut,
@@ -99,6 +101,28 @@ async def _lock_exam(s: AsyncSession, exam_id: uuid.UUID) -> object:
     if row is None:
         raise HTTPException(404, "Exame não encontrado")
     return row
+
+
+@router.get("/analytes", response_model=AnalytesOut)
+async def list_analytes(auth: AuthedDep, catalog: CatalogDep, response: Response) -> AnalytesOut:
+    """O catálogo de analitos (nome, categoria e unidades aceitas), igual para todos; a tela de revisão usa."""
+    del auth  # só precisa estar logado
+    response.headers["Cache-Control"] = "private, max-age=3600"
+    items = sorted(
+        (
+            AnalyteOut(
+                slug=a.slug,
+                name=a.name_pt,
+                category=a.category,
+                canonical_unit=a.canonical_unit,
+                units=sorted(a.units, key=lambda u: (u != a.canonical_unit, u)),
+                percent_of=a.percent_of,
+            )
+            for a in catalog.analytes
+        ),
+        key=lambda x: (x.category, x.name),
+    )
+    return AnalytesOut(analytes=items)
 
 
 @router.get("/exams", response_model=ExamsOut)
