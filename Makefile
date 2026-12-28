@@ -1,7 +1,7 @@
 -include .env
 export
 
-.PHONY: help up up-av storage-init down logs ps config tokens tokens-check install lint typecheck test fixtures fixtures-check fixtures-scanned db-init migrate catalog
+.PHONY: help up up-av storage-init down logs ps config tokens tokens-check install lint typecheck test fixtures fixtures-check fixtures-scanned db-init migrate catalog dev smoke
 
 help: ## Lista os comandos
 	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -88,6 +88,12 @@ db-init: ## Cria/atualiza os papéis hb_app e hb_migrator num banco já existent
 migrate: ## Aplica as migrações do banco (papel hb_migrator) e carrega o catálogo de analitos
 	cd apps/api && uv run alembic upgrade head
 	$(MAKE) catalog
+
+dev: ## Sobe API, worker e web juntos para testar no computador (antes: make up-av migrate)
+	./scripts/dev.sh
+
+smoke: ## Confere o ambiente local de ponta a ponta (com o make dev rodando): cadastro, login e envio de laudo
+	python3 scripts/smoke_local.py
 
 catalog: ## Valida e carrega o catálogo de analitos (catalog/analytes) no banco; pode repetir
 	cd apps/api && uv run python scripts/load_catalog.py

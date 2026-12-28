@@ -66,6 +66,8 @@ docs/        documentação, ADRs e diagramas
 
 ## Como rodar (ambiente local)
 
+**Para usar o app no computador** (criar conta, entrar, enviar laudos sintéticos): [docs/como-testar-localmente.md](docs/como-testar-localmente.md). Resumo: `cp .env.example .env`, `make install`, `make up-av migrate`, `make dev` e abrir http://localhost:3000; `make smoke` confere o caminho inteiro.
+
 Pré-requisitos: Docker com Compose.
 
 ```bash
@@ -102,7 +104,8 @@ make test        # vitest, pytest, tokens e laudos sintéticos
 |---|---|---|
 | Web | `cd apps/web && npm run dev` | `http://localhost:3000` |
 | API | `make -C apps/api run` (usa o `.env` da raiz) | `http://localhost:8000/health`, `/ready` e `/docs` |
-| Worker | `cd apps/worker && uv run celery -A health_body_worker.celery_app worker -l info` | precisa do Redis do `make up` |
+| Worker | `cd apps/worker && uv run celery -A health_body_worker.celery_app worker -B -l info` | precisa do Redis do `make up` |
+| Os três juntos | `make dev` (logs no mesmo terminal, Ctrl+C para os três) | web na 3000, API na 8000 |
 
 Laudos sintéticos para testes: `make fixtures` gera 36 PDFs fictícios de cinco layouts, com gabarito em JSON, em `tests/fixtures/pdfs/`; `make fixtures-scanned` gera as versões escaneadas (fora do git).
 
