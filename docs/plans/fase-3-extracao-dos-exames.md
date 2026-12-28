@@ -126,4 +126,5 @@ Ordem: 0, 1 e 2 em paralelo; 3 depende de 2; 4 depende de 3; 5 depende de 3; 6 d
 | 1 · Catálogo: 60 analitos em 9 categorias, LOINC conferido, unidades e conversões, tabelas `analytes` e `analyte_synonyms` (migração 0007), `make catalog` | Feito (PR #41) |
 | 2 · Gerador: 5 layouts, 36 laudos com texto e 36 escaneados gerados na hora, identificação falsa de propósito no gabarito, laudo com tentativa de injeção | Feito (PR #42) |
 | 3 · Leitura do texto com pdfplumber no subprocesso isolado (módulo comum `isolation.py`), segmentos com posição, páginas só de imagem, limites A1 | Feito (PR #43) |
-| 4 · OCR com pypdfium2 e Tesseract `por` pela entrada e saída padrão, confiança por palavra, teto de pixels; Tesseract no CI | Em revisão |
+| 4 · OCR com pypdfium2 e Tesseract `por` pela entrada e saída padrão, confiança por palavra, teto de pixels; Tesseract no CI | Feito (PR #44) |
+| 5 · Remoção de identificação em três camadas de regras e o teste com identidades sintéticas em todos os laudos, com e sem OCR | Em revisão |
