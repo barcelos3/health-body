@@ -1,0 +1,6 @@
+{
+  "model": "gpt-4.1-2025-04-14",
+  "tokens_in": 1110,
+  "tokens_out": 387,
+  "content": "{\n  \"laboratory\": \"DIAGNÓSTICOS HORIZONTE\",\n  \"collected_at\": \"2026-04-28\",\n  \"results\": [\n    {\n      \"name\": \"HEMATÓCRITO\",\n      \"value_text\": \"45,0\",\n      \"unit\": \"%\",\n      \"reference_text\": \"36,0 a 46,0 %\",\n      \"flag\": null,\n      \"page\": 1,\n      \"segment\": 14\n    },\n    {\n      \"name\": \"ERITRÓCITOS\",\n      \"value_text\": \"2,84\",\n      \"unit\": \"milhões/µL\",\n      \"reference_text\": \"4,00 a 5,20 milhões/µL\",\n      \"flag\": \"low\",\n      \"page\": 1,\n      \"segment\": 18\n    },\n    {\n      \"name\": \"URÉIA\",\n      \"value_text\": \"25\",\n      \"unit\": \"mg/dL\",\n      \"reference_text\": \"15 a 45 mg/dL\",\n      \"flag\": null,\n      \"page\": 1,\n      \"segment\": 22\n    },\n    {\n      \"name\": \"ASPARTATO AMINOTRANSFERASE\",\n      \"value_text\": \"23\",\n      \"unit\": \"U/L\",\n      \"reference_text\": \"Até 32 U/L\",\n      \"flag\": null,\n      \"page\": 1,\n      \"segment\": 26\n    },\n    {\n      \"name\": \"BILIRRUBINA TOTAL\",\n      \"value_text\": \"0,76\",\n      \"unit\": \"mg/dL\",\n      \"reference_text\": \"0,20 a 1,20 mg/dL\",\n      \"flag\": null,\n      \"page\": 1,\n      \"segment\": 30\n    }\n  ]\n}"
+}

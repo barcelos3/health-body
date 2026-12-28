@@ -103,6 +103,9 @@ class Profile:
 class CleanSegment:
     index: int  # posição do segmento de origem em `Page.segments`
     text: str
+    top: float = 0.0  # posição na página, para montar as linhas visuais ao enviar ao modelo
+    x0: float = 0.0
+    bottom: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -230,7 +233,7 @@ def deidentify(pages: Iterable[Page], profile: Profile, catalog: Catalog) -> tup
             if LABEL.match(folded):
                 report.dropped_labels += 1
                 continue
-            kept.append(CleanSegment(index, mask(segment.text, extra, report)))
+            kept.append(CleanSegment(index, mask(segment.text, extra, report), segment.top, segment.x0, segment.bottom))
         out.append(CleanPage(page.number, tuple(kept)))
     return out, report
 

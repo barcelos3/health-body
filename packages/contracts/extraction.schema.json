@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/barcelos3/health-body/packages/contracts/extraction.schema.json",
+  "title": "Extração de um laudo (Fase 3)",
+  "description": "O que o modelo de linguagem devolve para um laudo. Os valores são copiados como estão no laudo; a conversão, o casamento com o catálogo e o status são feitos depois, por regras. Formato compatível com o modo estrito (structured outputs): todos os campos obrigatórios, nulos explícitos e nenhuma propriedade extra.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["laboratory", "collected_at", "results"],
+  "properties": {
+    "laboratory": {
+      "type": ["string", "null"],
+      "description": "Nome do laboratório como aparece no laudo, ou null."
+    },
+    "collected_at": {
+      "type": ["string", "null"],
+      "description": "Data da coleta no formato AAAA-MM-DD, ou null se o laudo não traz."
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "value_text", "unit", "reference_text", "flag", "page", "segment"],
+        "properties": {
+          "name": {"type": "string", "description": "Nome do exame como está no laudo."},
+          "value_text": {"type": "string", "description": "Valor copiado exatamente como está no laudo, sem a unidade."},
+          "unit": {"type": ["string", "null"], "description": "Unidade como está no laudo, ou null."},
+          "reference_text": {"type": ["string", "null"], "description": "Faixa de referência como está no laudo, ou null."},
+          "flag": {
+            "type": ["string", "null"],
+            "enum": ["high", "low", "abnormal", null],
+            "description": "Marcação do próprio laudo: acima (high), abaixo (low), fora sem dizer o lado (abnormal), ou null."
+          },
+          "page": {"type": "integer", "description": "Número da página (a partir de 1)."},
+          "segment": {"type": "integer", "description": "Número entre colchetes da linha onde está o valor."}
+        }
+      }
+    }
+  }
+}

@@ -9,7 +9,7 @@ Você se cadastra, envia vários PDFs de resultados e recebe um painel com os va
 
 ## Status do projeto
 
-**Fase atual: 3 · Extração dos exames, em andamento** ([plano](docs/plans/fase-3-extracao-dos-exames.md) aprovado em 27/12/2026). Fase 2 concluída em 27/12/2026. Fase 1 concluída em 27/12/2026. ADRs 0001 a 0007 aceitas; a `main` só recebe mudanças por PR com o CI verde.
+**Fase atual: 3 · Extração dos exames, em andamento** ([plano](docs/plans/fase-3-extracao-dos-exames.md) aprovado em 27/12/2026). Fase 2 concluída em 27/12/2026. Fase 1 concluída em 27/12/2026. ADRs 0001 a 0008 aceitas; a `main` só recebe mudanças por PR com o CI verde.
 
 | Fase | Entrega | Situação |
 |---|---|---|
@@ -44,7 +44,7 @@ Sequência completa: [docs/diagrams/health-body-envio-ao-insight.svg](docs/diagr
 | API | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic |
 | Jobs | Celery + Redis |
 | Dados | PostgreSQL 16 (Row-Level Security), armazenamento S3-compatível com chave por usuário |
-| IA | Provedor de LLM por interface (Azure OpenAI em Brazil South como padrão), pypdf, pdfplumber, pypdfium2 e Tesseract |
+| IA | Provedor de LLM por interface (Azure OpenAI em Data Zone EUA, ADR 0008), pypdf, pdfplumber, pypdfium2 e Tesseract |
 | Segurança | argon2id, MFA TOTP, JWT curto com refresh rotativo, CSP estrita, ClamAV, gitleaks, CodeQL, Trivy |
 | Design | Penpot (self-hosted) + MCP, tokens exportados para CSS/Tailwind |
 | Infra | Docker, Terraform, Kubernetes, Argo CD, OpenTelemetry e Datadog |
