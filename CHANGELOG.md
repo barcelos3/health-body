@@ -4,6 +4,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Alterado
+- Modelo de produção decidido (ADR 0008): `gpt-4.1-mini` principal e `gpt-4o` reserva, pela comparação de 28/12/2026. `.env.example` e o guia local com esses deployments.
+
 ### Adicionado
 - Comparação dos modelos implantados no recurso de testes (`gpt-4.1`, `gpt-4.1-mini`, `gpt-4o`, `gpt-5.6-sol`) pelo workflow `avaliacao-ia`, em `docs/evaluations/2026-12-28-comparacao.md`: com texto, os quatro com 100% no valor; nos escaneados, `gpt-4o` com 79,4% e os outros entre 70,6% e 73,3%. Ambiente `avaliacao-ia` criado no GitHub (só a `main`), com os segredos do recurso de testes.
 
