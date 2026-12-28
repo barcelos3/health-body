@@ -48,7 +48,7 @@ Com o `make dev` rodando, noutro terminal:
 make smoke
 ```
 
-Ele cria uma conta nova pelo web, confirma o e-mail pelo Mailpit, entra, envia um laudo sintético e espera o worker guardar. No fim, mostra o e-mail e a senha da conta criada, que você pode usar para entrar.
+Ele cria uma conta nova pelo web, confirma o e-mail pelo Mailpit, entra, envia um laudo sintético e espera o worker guardar. No fim, mostra o e-mail da conta criada; a senha de teste está na constante `PASSWORD` de `scripts/smoke_local.py` (o script não imprime senhas).
 
 ## Testar como uma pessoa
 

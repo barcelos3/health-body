@@ -125,7 +125,9 @@ def main() -> int:
     if body.get("status") != "stored":
         return fail(f"o documento ficou em {body.get('status')} ({body.get('reject_reason')}); o worker e o ClamAV estão no ar?")
 
-    print(f"\nok: o ambiente local funciona. Entre em {WEB}/entrar com {email} e a senha:\n  {PASSWORD}")
+    # A senha não é impressa (nem a de teste): ela está na constante PASSWORD deste arquivo.
+    print(f"\nok: o ambiente local funciona. Para entrar com a conta criada: {WEB}/entrar, e-mail {email}")
+    print("e a senha de teste da constante PASSWORD em scripts/smoke_local.py.")
     return 0
 
 
