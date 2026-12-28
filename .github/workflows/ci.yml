@@ -204,6 +204,7 @@ jobs:
           uv sync --frozen
           bash ../../infra/postgres/init/01-roles.sh
           uv run alembic upgrade head
+          uv run python scripts/load_catalog.py
           HB_WEB_BASE_URL=http://localhost:3310 uv run python scripts/init_storage.py
         env:
           PGHOST: localhost
@@ -300,11 +301,12 @@ jobs:
           PGUSER: ci_superuser
           PGPASSWORD: ci-only-postgres
           POSTGRES_DB: healthbody
-      - name: Migrações e buckets (pela API)
+      - name: Migrações, catálogo e buckets (pela API)
         working-directory: apps/api
         run: |
           uv sync --frozen
           uv run alembic upgrade head
+          uv run python scripts/load_catalog.py
           uv run python scripts/init_storage.py
       - name: Tesseract (OCR em português)
         working-directory: .
