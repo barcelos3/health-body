@@ -297,6 +297,7 @@ def test_provedor_pela_configuracao() -> None:
             "llm_deployment": None,
             "llm_api_version": "2024-10-21",
             "llm_timeout_seconds": 5.0,
+            "llm_reasoning_effort": "low",
         }
         return SimpleNamespace(**{**base, **kw})
 

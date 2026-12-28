@@ -1,0 +1,71 @@
+name: avaliacao-ia
+
+# Avaliação da leitura com o modelo REAL nos laudos SINTÉTICOS (Fase 3, PR 11; decisão D8). Só manual: rode a cada
+# mudança de prompt ou de modelo e cole o relatório no PR. Precisa dos segredos do ambiente `avaliacao-ia`
+# (HB_EVAL_LLM_ENDPOINT e HB_EVAL_LLM_API_KEY, de um recurso de testes, nunca o de produção). Nenhum dado real passa por
+# aqui: os laudos são os de tests/fixtures/pdfs e os escaneados gerados deles.
+
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: Deployments, separados por vírgula
+        required: true
+        default: gpt-4.1-mini
+      scanned:
+        description: Incluir os laudos escaneados (OCR)
+        type: boolean
+        default: true
+      reasoning_effort:
+        description: Raciocínio dos modelos GPT-5
+        type: choice
+        options: [low, minimal, medium, high]
+        default: low
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avaliacao-ia
+  cancel-in-progress: false
+
+jobs:
+  avaliar:
+    name: Avaliação com o modelo real
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: avaliacao-ia
+    defaults:
+      run:
+        working-directory: apps/worker
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Tesseract (OCR em português)
+        if: inputs.scanned
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr tesseract-ocr-por
+      - name: Laudos escaneados
+        if: inputs.scanned
+        working-directory: .
+        run: uv run -q scripts/synthetic/scan_lab_pdfs.py
+      - run: uv sync --frozen
+      - name: Avaliar
+        env:
+          HB_LLM_ENDPOINT: ${{ secrets.HB_EVAL_LLM_ENDPOINT }}
+          HB_LLM_API_KEY: ${{ secrets.HB_EVAL_LLM_API_KEY }}
+          MODELS: ${{ inputs.models }}
+          EFFORT: ${{ inputs.reasoning_effort }}
+          SCANNED: ${{ inputs.scanned }}
+        run: |
+          args=(--models "$MODELS" --reasoning-effort "$EFFORT" --out "$RUNNER_TEMP/avaliacao.md")
+          if [ "$SCANNED" = "true" ]; then args+=(--scanned); fi
+          uv run python scripts/evaluate_llm.py "${args[@]}" 2> "$RUNNER_TEMP/erros.txt"
+          cat "$RUNNER_TEMP/avaliacao.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: avaliacao-ia
+          path: |
+            ${{ runner.temp }}/avaliacao.md
+            ${{ runner.temp }}/erros.txt
+          retention-days: 30

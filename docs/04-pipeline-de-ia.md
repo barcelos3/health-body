@@ -81,7 +81,7 @@ Contrato de saída do modelo:
 
 | O que | Como |
 |---|---|
-| Extração | Conjunto de PDFs **sintéticos** de vários laboratórios e formatos (com e sem camada de texto), com gabarito; métrica F1 por campo, meta ≥ 98% nos numéricos |
+| Extração | Conjunto de PDFs **sintéticos** de vários laboratórios e formatos (com e sem camada de texto), com gabarito; métrica F1 por campo, meta ≥ 98% nos numéricos. Medido em [`docs/evaluations/`](evaluations/README.md): 100% nos laudos com texto; 74,2% nos escaneados (OCR), que vão todos para a revisão |
 | Normalização | Teste unitário do catálogo (sinônimos, unidades, conversões) |
 | Status e score | Testes baseados em propriedades e casos de borda; revisão clínica por amostra |
 | Insights | Conjunto dourado com verificação automática dos guardrails e revisão humana por amostra a cada mudança de prompt ou modelo |

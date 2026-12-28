@@ -71,6 +71,9 @@ def strict_schema(schema: Mapping[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in schema.items() if k not in {"$schema", "$id", "title"}}
 
 
+ReasoningEffort = Literal["minimal", "low", "medium", "high"]
+
+
 def _response_format(request: LLMRequest) -> dict[str, Any]:
     if request.response_format == "json_schema":
         return {
@@ -92,6 +95,7 @@ class AzureOpenAIProvider:
         timeout: float = 60.0,
         max_retries: int = 2,
         http_client: Any = None,
+        reasoning_effort: ReasoningEffort = "low",
     ) -> None:
         from openai import AzureOpenAI  # importado só quando o provedor real é usado
 
@@ -103,6 +107,10 @@ class AzureOpenAIProvider:
             max_retries=max_retries,
             http_client=http_client,
         )
+        # Modelos de raciocínio (família GPT-5) recusam `temperature=0`: descobertos no primeiro erro 400 e
+        # chamados sem temperatura e com pouco raciocínio, para o custo não subir.
+        self._reasoning_effort = reasoning_effort
+        self._reasoning: set[str] = set()
 
     def complete_json(self, request: LLMRequest) -> LLMResponse:
         import openai
@@ -116,9 +124,8 @@ class AzureOpenAIProvider:
                 ],
                 "response_format": _response_format(request),
                 "max_completion_tokens": request.max_output_tokens,
-                "temperature": 0,
             }
-            completion = self._client.chat.completions.create(**params)
+            completion = self._create(request.model, params)
         except (openai.APIConnectionError, openai.RateLimitError, openai.InternalServerError) as exc:
             raise LLMError(type(exc).__name__, transient=True) from exc
         except openai.APIStatusError as exc:
@@ -131,6 +138,19 @@ class AzureOpenAIProvider:
             tokens_in=usage.prompt_tokens if usage else 0,
             tokens_out=usage.completion_tokens if usage else 0,
         )
+
+    def _create(self, model: str, params: dict[str, Any]) -> Any:
+        import openai
+
+        if model in self._reasoning:
+            return self._client.chat.completions.create(**params, reasoning_effort=self._reasoning_effort)
+        try:
+            return self._client.chat.completions.create(**params, temperature=0)
+        except openai.BadRequestError as exc:
+            if not _is_temperature_error(exc):
+                raise
+            self._reasoning.add(model)
+            return self._client.chat.completions.create(**params, reasoning_effort=self._reasoning_effort)
 
 
 @dataclass
@@ -168,6 +188,10 @@ def save_recording(directory: Path, request: LLMRequest, response: LLMResponse) 
     return path
 
 
+def _is_temperature_error(exc: Exception) -> bool:
+    return "temperature" in str(getattr(exc, "message", exc)).lower()
+
+
 def provider_from_settings(settings: Any) -> LLMProvider | None:
     """O provedor configurado (`HB_LLM_*`), ou `None` se a extração está desligada."""
     if settings.llm_provider == "none":
@@ -184,4 +208,5 @@ def provider_from_settings(settings: Any) -> LLMProvider | None:
         api_key=settings.llm_api_key.get_secret_value(),
         api_version=settings.llm_api_version,
         timeout=settings.llm_timeout_seconds,
+        reasoning_effort=settings.llm_reasoning_effort,
     )

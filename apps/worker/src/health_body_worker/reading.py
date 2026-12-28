@@ -38,6 +38,7 @@ from health_body_worker.llm import LLMError, LLMProvider
 from health_body_worker.normalize import NormalizedExam, Person, normalize
 from health_body_worker.ocr import OcrPage
 from health_body_worker.pipeline import Deps, TransientError
+from health_body_worker.pricing import cost
 
 _log = structlog.get_logger("reading")
 
@@ -250,8 +251,8 @@ async def _insert_run(
     await s.execute(
         text(
             "INSERT INTO extraction_runs (user_id, document_id, provider, model, prompt_version, input_hash, outcome, "
-            "attempts, tokens_in, tokens_out, ocr_pages) "
-            "VALUES (:u, :d, :p, :m, :v, :h, :o, :a, :ti, :to, :ocr)"
+            "attempts, tokens_in, tokens_out, ocr_pages, cost_estimate) "
+            "VALUES (:u, :d, :p, :m, :v, :h, :o, :a, :ti, :to, :ocr, :c)"
         ),
         {
             "u": user,
@@ -265,6 +266,9 @@ async def _insert_run(
             "ti": extraction.tokens_in,
             "to": extraction.tokens_out,
             "ocr": ocr_pages,
+            # Estimado com o modelo que respondeu por último: quando o de reserva entra, as tentativas anteriores
+            # contam no preço dele (uma aproximação; o de reserva costuma ser o mais caro).
+            "c": cost(extraction.model, extraction.tokens_in, extraction.tokens_out),
         },
     )
 
