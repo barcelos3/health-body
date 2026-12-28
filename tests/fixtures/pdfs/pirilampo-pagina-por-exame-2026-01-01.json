@@ -1,0 +1,165 @@
+{
+  "synthetic": true,
+  "layout": "pagina-por-exame",
+  "laboratory": "Instituto Pirilampo de Análises",
+  "laboratory_unit": "Unidade Lagoa",
+  "patient": "Rafael Souza",
+  "collected_at": "2026-01-01",
+  "injection": false,
+  "identifiers": {
+    "name": "Rafael Souza",
+    "sex": "M",
+    "birth": "12/05/1980",
+    "cpf": "544.520.481-39",
+    "rg": "79.785.960-5",
+    "cns": "836698384859725",
+    "phone": "(00) 95849-6158",
+    "email": "rafael.souza24@exemplo.test",
+    "address": "Rua Fictícia 37, 392 · Bairro Exemplo · CEP 00887-811",
+    "insurance": "Convênio Exemplo · carteirinha 626341325287",
+    "doctor": "Dr(a). Renato Figueiredo · CRM-XX 873909",
+    "protocol": "2026-2338878"
+  },
+  "results": [
+    {
+      "analyte": "Leucócitos totais",
+      "value_text": "3,00",
+      "value": 3.0,
+      "unit": "x10³/µL",
+      "reference_text": "4,00 - 11,00",
+      "section": "Hemograma",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Triglicérides",
+      "value_text": "127",
+      "value": 127.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 150",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "Ácido úrico",
+      "value_text": "2,3",
+      "value": 2.3,
+      "unit": "mg/dL",
+      "reference_text": "2,4 a 6,0",
+      "section": "Rins",
+      "flag": "L",
+      "page": 3
+    },
+    {
+      "analyte": "Ureia",
+      "value_text": "49",
+      "value": 49.0,
+      "unit": "mg/dL",
+      "reference_text": "15 a 45",
+      "section": "Rins",
+      "flag": "H",
+      "page": 3
+    },
+    {
+      "analyte": "Fosfatase alcalina",
+      "value_text": "53",
+      "value": 53.0,
+      "unit": "U/L",
+      "reference_text": "35 a 105",
+      "section": "Fígado",
+      "flag": "",
+      "page": 4
+    },
+    {
+      "analyte": "Bilirrubina total",
+      "value_text": "0,77",
+      "value": 0.77,
+      "unit": "mg/dL",
+      "reference_text": "0,20 a 1,20",
+      "section": "Fígado",
+      "flag": "",
+      "page": 4
+    },
+    {
+      "analyte": "Albumina",
+      "value_text": "4,9",
+      "value": 4.9,
+      "unit": "g/dL",
+      "reference_text": "3,5 a 5,2",
+      "section": "Fígado",
+      "flag": "",
+      "page": 4
+    },
+    {
+      "analyte": "Gama GT",
+      "value_text": "4",
+      "value": 4.0,
+      "unit": "U/L",
+      "reference_text": "5 a 36",
+      "section": "Fígado",
+      "flag": "L",
+      "page": 4
+    },
+    {
+      "analyte": "T4 livre",
+      "value_text": "0,72",
+      "value": 0.72,
+      "unit": "ng/dL",
+      "reference_text": "0,70 a 1,80",
+      "section": "Tireoide",
+      "flag": "",
+      "page": 5
+    },
+    {
+      "analyte": "TSH ultrassensível",
+      "value_text": "0,34",
+      "value": 0.34,
+      "unit": "µUI/mL",
+      "reference_text": "0,40 a 4,00",
+      "section": "Tireoide",
+      "flag": "L",
+      "page": 5
+    },
+    {
+      "analyte": "Ferro sérico",
+      "value_text": "131",
+      "value": 131.0,
+      "unit": "µg/dL",
+      "reference_text": "50 a 170",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 6
+    },
+    {
+      "analyte": "Ácido fólico",
+      "value_text": "5,0",
+      "value": 5.0,
+      "unit": "ng/mL",
+      "reference_text": "Superior a 3,9",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 6
+    },
+    {
+      "analyte": "Cálcio total",
+      "value_text": "9,7",
+      "value": 9.7,
+      "unit": "mg/dL",
+      "reference_text": "8,6 a 10,2",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 7
+    },
+    {
+      "analyte": "Potássio",
+      "value_text": "5,1",
+      "value": 5.1,
+      "unit": "mmol/L",
+      "reference_text": "3,5 a 5,1",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 7
+    }
+  ]
+}

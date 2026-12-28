@@ -1,0 +1,70 @@
+{
+  "synthetic": true,
+  "layout": "blocos",
+  "laboratory": "Diagnósticos Horizonte",
+  "laboratory_unit": "Unidade Jardins",
+  "patient": "Caio Alves",
+  "collected_at": "2026-04-28",
+  "injection": false,
+  "identifiers": {
+    "name": "Caio Alves",
+    "birth": "02/08/2000",
+    "rg": "81.679.541-7",
+    "insurance": "Convênio Exemplo · carteirinha 562443669547",
+    "phone": "(00) 96351-3756",
+    "doctor": "Dr(a). Helena Quaresma · CRM-XX 632265",
+    "protocol": "2026-3912064"
+  },
+  "results": [
+    {
+      "analyte": "Hematócrito",
+      "value_text": "45,0",
+      "value": 45.0,
+      "unit": "%",
+      "reference_text": "36,0 a 46,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Eritrócitos",
+      "value_text": "2,84",
+      "value": 2.84,
+      "unit": "milhões/µL",
+      "reference_text": "4,00 a 5,20",
+      "section": "Hemograma",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Uréia",
+      "value_text": "25",
+      "value": 25.0,
+      "unit": "mg/dL",
+      "reference_text": "15 a 45",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Aspartato aminotransferase",
+      "value_text": "23",
+      "value": 23.0,
+      "unit": "U/L",
+      "reference_text": "Até 32",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Bilirrubina total",
+      "value_text": "0,76",
+      "value": 0.76,
+      "unit": "mg/dL",
+      "reference_text": "0,20 a 1,20",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    }
+  ]
+}

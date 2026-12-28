@@ -1,0 +1,300 @@
+{
+  "synthetic": true,
+  "layout": "sem-linhas",
+  "laboratory": "Aurora Análises Clínicas",
+  "laboratory_unit": "Posto Norte",
+  "patient": "Marina Pereira",
+  "collected_at": "2026-01-24",
+  "injection": false,
+  "identifiers": {
+    "name": "Marina Pereira",
+    "birth": "10/04/1960",
+    "cpf": "679.840.582-80",
+    "phone": "(00) 94780-6011",
+    "address": "Rua Fictícia 258, 427 · Bairro Exemplo · CEP 00918-754",
+    "doctor": "Dr(a). Otávio Brandão · CRM-XX 704921",
+    "protocol": "2026-6017186"
+  },
+  "results": [
+    {
+      "analyte": "RDW-CV",
+      "value_text": "11,8",
+      "value": 11.8,
+      "unit": "%",
+      "reference_text": "11,5 a 14,5",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "VCM",
+      "value_text": "130,0",
+      "value": 130.0,
+      "unit": "fL",
+      "reference_text": "80,0 a 100,0",
+      "section": "Hemograma",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "PLAQUETAS",
+      "value_text": "412.000",
+      "value": 412000.0,
+      "unit": "/mm³",
+      "reference_text": "150.000 - 450.000",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "SEGMENTADOS",
+      "value_text": "4.856",
+      "value": 4856.0,
+      "unit": "/µL",
+      "reference_text": "1.800 a 7.500",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Hematócrito",
+      "value_text": "51,6",
+      "value": 51.6,
+      "unit": "%",
+      "reference_text": "36,0 a 46,0",
+      "section": "Hemograma",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "HEMOGLOBINA",
+      "value_text": "21,0",
+      "value": 21.0,
+      "unit": "g/dL",
+      "reference_text": "12,0 a 16,0",
+      "section": "Hemograma",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "ERITRÓCITOS",
+      "value_text": "4,96",
+      "value": 4.96,
+      "unit": "milhões/µL",
+      "reference_text": "4,00 a 5,20",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Linfócitos",
+      "value_text": "4.710",
+      "value": 4710.0,
+      "unit": "/µL",
+      "reference_text": "1.000 a 4.000",
+      "section": "Hemograma",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "GLICOSE JEJUM",
+      "value_text": "51",
+      "value": 51.0,
+      "unit": "mg/dL",
+      "reference_text": "70 a 99",
+      "section": "Bioquímica",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "HbA1c",
+      "value_text": "4,5",
+      "value": 4.5,
+      "unit": "%",
+      "reference_text": "Inferior a 5,7",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "HDL-C",
+      "value_text": "56",
+      "value": 56.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: > 40",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "TRIGLICERÍDEOS",
+      "value_text": "105",
+      "value": 105.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 150",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "LDL-C",
+      "value_text": "173",
+      "value": 173.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 130",
+      "section": "Lipídios",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "COLESTEROL TOTAL",
+      "value_text": "148",
+      "value": 148.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 190",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ureia",
+      "value_text": "21",
+      "value": 21.0,
+      "unit": "mg/dL",
+      "reference_text": "15 a 45",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "eGFR",
+      "value_text": "49",
+      "value": 49.0,
+      "unit": "mL/min/1,73m²",
+      "reference_text": "Superior a 60",
+      "section": "Rins",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "ALT",
+      "value_text": "24",
+      "value": 24.0,
+      "unit": "U/L",
+      "reference_text": "Até 33",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Fosfatase alcalina",
+      "value_text": "68",
+      "value": 68.0,
+      "unit": "U/L",
+      "reference_text": "35 a 105",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Bilirrubina total",
+      "value_text": "1,15",
+      "value": 1.15,
+      "unit": "mg/dL",
+      "reference_text": "0,20 a 1,20",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "TSH",
+      "value_text": "3,53",
+      "value": 3.53,
+      "unit": "µUI/mL",
+      "reference_text": "0,40 a 4,00",
+      "section": "Tireoide",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Vitamina B12",
+      "value_text": "271",
+      "value": 271.0,
+      "unit": "pg/mL",
+      "reference_text": "200 a 900",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Vitamina D (25-OH)",
+      "value_text": "33",
+      "value": 33.0,
+      "unit": "ng/mL",
+      "reference_text": "30 a 100",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ferritina",
+      "value_text": "24",
+      "value": 24.0,
+      "unit": "ng/mL",
+      "reference_text": "15 a 150",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "FERRO",
+      "value_text": "99",
+      "value": 99.0,
+      "unit": "µg/dL",
+      "reference_text": "50 a 170",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "Ácido fólico",
+      "value_text": "4,3",
+      "value": 4.3,
+      "unit": "ng/mL",
+      "reference_text": "Superior a 3,9",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "PCR",
+      "value_text": "3,1",
+      "value": 3.1,
+      "unit": "mg/L",
+      "reference_text": "Inferior a 5,0",
+      "section": "Inflamação",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "Na",
+      "value_text": "142",
+      "value": 142.0,
+      "unit": "mmol/L",
+      "reference_text": "136 a 145",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "Cálcio total",
+      "value_text": "13,6",
+      "value": 13.6,
+      "unit": "mg/dL",
+      "reference_text": "8,6 a 10,2",
+      "section": "Eletrólitos",
+      "flag": "H",
+      "page": 2
+    }
+  ]
+}

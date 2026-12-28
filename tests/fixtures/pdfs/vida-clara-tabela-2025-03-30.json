@@ -1,0 +1,89 @@
+{
+  "synthetic": true,
+  "layout": "tabela",
+  "laboratory": "Laboratório Vida Clara",
+  "laboratory_unit": "Unidade Centro",
+  "patient": "Ana Ribeiro",
+  "collected_at": "2025-03-30",
+  "injection": false,
+  "identifiers": {
+    "name": "Ana Ribeiro",
+    "sex": "F",
+    "birth": "31/01/1953",
+    "cpf": "289.579.612-34",
+    "doctor": "Dr(a). Renato Figueiredo · CRM-XX 877455",
+    "protocol": "2025-7396543"
+  },
+  "results": [
+    {
+      "analyte": "Glicose em jejum",
+      "value_text": "96",
+      "value": 96.0,
+      "unit": "mg/dL",
+      "reference_text": "70 a 99",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "HDL colesterol",
+      "value_text": "40",
+      "value": 40.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: > 40",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "LDL colesterol",
+      "value_text": "158",
+      "value": 158.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 130",
+      "section": "Lipídios",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Gama GT",
+      "value_text": "8",
+      "value": 8.0,
+      "unit": "U/L",
+      "reference_text": "5 a 36",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Fosfatase alcalina",
+      "value_text": "104",
+      "value": 104.0,
+      "unit": "U/L",
+      "reference_text": "35 a 105",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Vitamina D (25-OH)",
+      "value_text": "28",
+      "value": 28.0,
+      "unit": "ng/mL",
+      "reference_text": "30 a 100",
+      "section": "Vitaminas",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Sódio",
+      "value_text": "137",
+      "value": 137.0,
+      "unit": "mmol/L",
+      "reference_text": "136 a 145",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 1
+    }
+  ]
+}

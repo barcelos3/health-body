@@ -1,0 +1,160 @@
+{
+  "synthetic": true,
+  "layout": "sem-linhas",
+  "laboratory": "Aurora Análises Clínicas",
+  "laboratory_unit": "Posto Norte",
+  "patient": "João Castilho",
+  "collected_at": "2026-06-09",
+  "injection": false,
+  "identifiers": {
+    "name": "João Castilho",
+    "birth": "01/02/1962",
+    "cpf": "652.279.890-62",
+    "phone": "(00) 96260-7282",
+    "address": "Rua Fictícia 105, 247 · Bairro Exemplo · CEP 00933-302",
+    "doctor": "Dr(a). Renato Figueiredo · CRM-XX 621976",
+    "protocol": "2026-4933230"
+  },
+  "results": [
+    {
+      "analyte": "Hematócrito",
+      "value_text": "36,8",
+      "value": 36.8,
+      "unit": "%",
+      "reference_text": "36,0 a 46,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Linfócitos",
+      "value_text": "2.393",
+      "value": 2393.0,
+      "unit": "/µL",
+      "reference_text": "1.000 a 4.000",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "INSULINA BASAL",
+      "value_text": "7,8",
+      "value": 7.8,
+      "unit": "µUI/mL",
+      "reference_text": "2,0 a 25,0",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "GLICOSE JEJUM",
+      "value_text": "85",
+      "value": 85.0,
+      "unit": "mg/dL",
+      "reference_text": "70 a 99",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "TRIGLICERÍDEOS",
+      "value_text": "176",
+      "value": 176.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 150",
+      "section": "Lipídios",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "COLESTEROL TOTAL",
+      "value_text": "243",
+      "value": 243.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 190",
+      "section": "Lipídios",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "CREATININA",
+      "value_text": "0,47",
+      "value": 0.47,
+      "unit": "mg/dL",
+      "reference_text": "0,50 a 1,10",
+      "section": "Rins",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "eGFR",
+      "value_text": "61",
+      "value": 61.0,
+      "unit": "mL/min/1,73m²",
+      "reference_text": "Superior a 60",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "ALT",
+      "value_text": "33",
+      "value": 33.0,
+      "unit": "U/L",
+      "reference_text": "Até 33",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "FERRO",
+      "value_text": "110",
+      "value": 110.0,
+      "unit": "µg/dL",
+      "reference_text": "50 a 170",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Vitamina B12",
+      "value_text": "409",
+      "value": 409.0,
+      "unit": "pg/mL",
+      "reference_text": "200 a 900",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ácido fólico",
+      "value_text": "5,5",
+      "value": 5.5,
+      "unit": "ng/mL",
+      "reference_text": "Superior a 3,9",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "PCR",
+      "value_text": "5,2",
+      "value": 5.2,
+      "unit": "mg/L",
+      "reference_text": "Inferior a 5,0",
+      "section": "Inflamação",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "K",
+      "value_text": "4,5",
+      "value": 4.5,
+      "unit": "mmol/L",
+      "reference_text": "3,5 a 5,1",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 1
+    }
+  ]
+}

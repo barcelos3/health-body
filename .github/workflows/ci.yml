@@ -316,6 +316,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv run -q scripts/synthetic/generate_lab_pdfs.py --check
+      - name: Escaneados determinísticos (gerados duas vezes)
+        run: uv run -q scripts/synthetic/scan_lab_pdfs.py --check
 
   trivy:
     name: Vulnerabilidades e configuração (Trivy)

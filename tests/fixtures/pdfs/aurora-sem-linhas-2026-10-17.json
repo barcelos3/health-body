@@ -1,0 +1,220 @@
+{
+  "synthetic": true,
+  "layout": "sem-linhas",
+  "laboratory": "Aurora Análises Clínicas",
+  "laboratory_unit": "Posto Norte",
+  "patient": "Ana Ribeiro",
+  "collected_at": "2026-10-17",
+  "injection": false,
+  "identifiers": {
+    "name": "Ana Ribeiro",
+    "birth": "31/01/1953",
+    "cpf": "289.579.612-34",
+    "phone": "(00) 93487-1012",
+    "address": "Rua Fictícia 270, 551 · Bairro Exemplo · CEP 00166-434",
+    "doctor": "Dr(a). Helena Quaresma · CRM-XX 442731",
+    "protocol": "2026-5158123"
+  },
+  "results": [
+    {
+      "analyte": "SEGMENTADOS",
+      "value_text": "5.304",
+      "value": 5304.0,
+      "unit": "/µL",
+      "reference_text": "1.800 a 7.500",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Hematócrito",
+      "value_text": "39,7",
+      "value": 39.7,
+      "unit": "%",
+      "reference_text": "36,0 a 46,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "RDW-CV",
+      "value_text": "12,6",
+      "value": 12.6,
+      "unit": "%",
+      "reference_text": "11,5 a 14,5",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "HEMOGLOBINA",
+      "value_text": "10,9",
+      "value": 10.9,
+      "unit": "g/dL",
+      "reference_text": "12,0 a 16,0",
+      "section": "Hemograma",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "TRIGLICERÍDEOS",
+      "value_text": "189",
+      "value": 189.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 150",
+      "section": "Lipídios",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "HDL-C",
+      "value_text": "69",
+      "value": 69.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: > 40",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "COLESTEROL TOTAL",
+      "value_text": "205",
+      "value": 205.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 190",
+      "section": "Lipídios",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Ácido úrico",
+      "value_text": "2,6",
+      "value": 2.6,
+      "unit": "mg/dL",
+      "reference_text": "2,4 a 6,0",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "eGFR",
+      "value_text": "60",
+      "value": 60.0,
+      "unit": "mL/min/1,73m²",
+      "reference_text": "Superior a 60",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "CREATININA",
+      "value_text": "1,42",
+      "value": 1.42,
+      "unit": "mg/dL",
+      "reference_text": "0,50 a 1,10",
+      "section": "Rins",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Albumina",
+      "value_text": "4,5",
+      "value": 4.5,
+      "unit": "g/dL",
+      "reference_text": "3,5 a 5,2",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Fosfatase alcalina",
+      "value_text": "37",
+      "value": 37.0,
+      "unit": "U/L",
+      "reference_text": "35 a 105",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "GGT",
+      "value_text": "31",
+      "value": 31.0,
+      "unit": "U/L",
+      "reference_text": "5 a 36",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "AST",
+      "value_text": "27",
+      "value": 27.0,
+      "unit": "U/L",
+      "reference_text": "Até 32",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "T4L",
+      "value_text": "1,26",
+      "value": 1.26,
+      "unit": "ng/dL",
+      "reference_text": "0,70 a 1,80",
+      "section": "Tireoide",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Vitamina D (25-OH)",
+      "value_text": "35",
+      "value": 35.0,
+      "unit": "ng/mL",
+      "reference_text": "30 a 100",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Vitamina B12",
+      "value_text": "552",
+      "value": 552.0,
+      "unit": "pg/mL",
+      "reference_text": "200 a 900",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ferritina",
+      "value_text": "121",
+      "value": 121.0,
+      "unit": "ng/mL",
+      "reference_text": "15 a 150",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "K",
+      "value_text": "4,8",
+      "value": 4.8,
+      "unit": "mmol/L",
+      "reference_text": "3,5 a 5,1",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Na",
+      "value_text": "102",
+      "value": 102.0,
+      "unit": "mmol/L",
+      "reference_text": "136 a 145",
+      "section": "Eletrólitos",
+      "flag": "L",
+      "page": 1
+    }
+  ]
+}

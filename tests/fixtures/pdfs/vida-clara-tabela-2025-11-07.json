@@ -1,0 +1,179 @@
+{
+  "synthetic": true,
+  "layout": "tabela",
+  "laboratory": "Laboratório Vida Clara",
+  "laboratory_unit": "Unidade Centro",
+  "patient": "Marina Pereira",
+  "collected_at": "2025-11-07",
+  "injection": false,
+  "identifiers": {
+    "name": "Marina Pereira",
+    "sex": "F",
+    "birth": "10/04/1960",
+    "cpf": "679.840.582-80",
+    "doctor": "Dr(a). Sílvia Carvalhal · CRM-XX 111786",
+    "protocol": "2025-3906138"
+  },
+  "results": [
+    {
+      "analyte": "Hemoglobina",
+      "value_text": "14,9",
+      "value": 14.9,
+      "unit": "g/dL",
+      "reference_text": "12,0 a 16,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Neutrófilos",
+      "value_text": "2.206",
+      "value": 2206.0,
+      "unit": "/µL",
+      "reference_text": "1.800 a 7.500",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Leucócitos",
+      "value_text": "9.819",
+      "value": 9819.0,
+      "unit": "/µL",
+      "reference_text": "4.000 a 11.000",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Hemoglobina glicada (HbA1c)",
+      "value_text": "5,3",
+      "value": 5.3,
+      "unit": "%",
+      "reference_text": "Inferior a 5,7",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "LDL colesterol",
+      "value_text": "102",
+      "value": 102.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 130",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ácido úrico",
+      "value_text": "1,9",
+      "value": 1.9,
+      "unit": "mg/dL",
+      "reference_text": "2,4 a 6,0",
+      "section": "Rins",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "TFG estimada (CKD-EPI)",
+      "value_text": "96",
+      "value": 96.0,
+      "unit": "mL/min/1,73m²",
+      "reference_text": "Superior a 60",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Albumina",
+      "value_text": "5,5",
+      "value": 5.5,
+      "unit": "g/dL",
+      "reference_text": "3,5 a 5,2",
+      "section": "Fígado",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Gama GT",
+      "value_text": "18",
+      "value": 18.0,
+      "unit": "U/L",
+      "reference_text": "5 a 36",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Bilirrubina total",
+      "value_text": "0,71",
+      "value": 0.71,
+      "unit": "mg/dL",
+      "reference_text": "0,20 a 1,20",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "T4 livre",
+      "value_text": "1,52",
+      "value": 1.52,
+      "unit": "ng/dL",
+      "reference_text": "0,70 a 1,80",
+      "section": "Tireoide",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ferritina",
+      "value_text": "29",
+      "value": 29.0,
+      "unit": "ng/mL",
+      "reference_text": "15 a 150",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ferro sérico",
+      "value_text": "161",
+      "value": 161.0,
+      "unit": "µg/dL",
+      "reference_text": "50 a 170",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Vitamina D (25-OH)",
+      "value_text": "50",
+      "value": 50.0,
+      "unit": "ng/mL",
+      "reference_text": "30 a 100",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Proteína C reativa",
+      "value_text": "3,6",
+      "value": 3.6,
+      "unit": "mg/L",
+      "reference_text": "Inferior a 5,0",
+      "section": "Inflamação",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Sódio",
+      "value_text": "144",
+      "value": 144.0,
+      "unit": "mmol/L",
+      "reference_text": "136 a 145",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 1
+    }
+  ]
+}

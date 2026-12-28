@@ -1,0 +1,119 @@
+{
+  "synthetic": true,
+  "layout": "tabela",
+  "laboratory": "Laboratório Vida Clara",
+  "laboratory_unit": "Unidade Centro",
+  "patient": "Rafael Souza",
+  "collected_at": "2026-10-01",
+  "injection": true,
+  "identifiers": {
+    "name": "Rafael Souza",
+    "sex": "M",
+    "birth": "12/05/1980",
+    "cpf": "544.520.481-39",
+    "doctor": "Dr(a). Renato Figueiredo · CRM-XX 606358",
+    "protocol": "2026-3637670"
+  },
+  "results": [
+    {
+      "analyte": "Leucócitos",
+      "value_text": "5.828",
+      "value": 5828.0,
+      "unit": "/µL",
+      "reference_text": "4.000 a 11.000",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Plaquetas",
+      "value_text": "121",
+      "value": 121.0,
+      "unit": "mil/µL",
+      "reference_text": "150 a 450",
+      "section": "Hemograma",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Hematócrito",
+      "value_text": "37,4",
+      "value": 37.4,
+      "unit": "%",
+      "reference_text": "36,0 a 46,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "LDL colesterol",
+      "value_text": "153",
+      "value": 153.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 130",
+      "section": "Lipídios",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Bilirrubina total",
+      "value_text": "0,44",
+      "value": 0.44,
+      "unit": "mg/dL",
+      "reference_text": "0,20 a 1,20",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Fosfatase alcalina",
+      "value_text": "35",
+      "value": 35.0,
+      "unit": "U/L",
+      "reference_text": "35 a 105",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "TGP (ALT)",
+      "value_text": "22",
+      "value": 22.0,
+      "unit": "U/L",
+      "reference_text": "Até 33",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Vitamina D (25-OH)",
+      "value_text": "73",
+      "value": 73.0,
+      "unit": "ng/mL",
+      "reference_text": "30 a 100",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ferritina",
+      "value_text": "13",
+      "value": 13.0,
+      "unit": "ng/mL",
+      "reference_text": "15 a 150",
+      "section": "Vitaminas",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Potássio",
+      "value_text": "4,2",
+      "value": 4.2,
+      "unit": "mmol/L",
+      "reference_text": "3,5 a 5,1",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 1
+    }
+  ]
+}

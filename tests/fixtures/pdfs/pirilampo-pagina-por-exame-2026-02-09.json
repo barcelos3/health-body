@@ -1,0 +1,185 @@
+{
+  "synthetic": true,
+  "layout": "pagina-por-exame",
+  "laboratory": "Instituto Pirilampo de Análises",
+  "laboratory_unit": "Unidade Lagoa",
+  "patient": "Rafael Souza",
+  "collected_at": "2026-02-09",
+  "injection": false,
+  "identifiers": {
+    "name": "Rafael Souza",
+    "sex": "M",
+    "birth": "12/05/1980",
+    "cpf": "544.520.481-39",
+    "rg": "79.785.960-5",
+    "cns": "836698384859725",
+    "phone": "(00) 95849-6158",
+    "email": "rafael.souza24@exemplo.test",
+    "address": "Rua Fictícia 37, 392 · Bairro Exemplo · CEP 00887-811",
+    "insurance": "Convênio Exemplo · carteirinha 626341325287",
+    "doctor": "Dr(a). Helena Quaresma · CRM-XX 429230",
+    "protocol": "2026-2485023"
+  },
+  "results": [
+    {
+      "analyte": "RDW",
+      "value_text": "13,1",
+      "value": 13.1,
+      "unit": "%",
+      "reference_text": "11,5 a 14,5",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Neutrófilos",
+      "value_text": "7.417",
+      "value": 7417.0,
+      "unit": "/µL",
+      "reference_text": "1.800 a 7.500",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "VCM",
+      "value_text": "99,3",
+      "value": 99.3,
+      "unit": "fL",
+      "reference_text": "80,0 a 100,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Hemácias",
+      "value_text": "4,40",
+      "value": 4.4,
+      "unit": "milhões/µL",
+      "reference_text": "4,00 a 5,20",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ht",
+      "value_text": "44,3",
+      "value": 44.3,
+      "unit": "%",
+      "reference_text": "36,0 a 46,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Hemoglobina glicada (HbA1c)",
+      "value_text": "4,5",
+      "value": 4.5,
+      "unit": "%",
+      "reference_text": "Inferior a 5,7",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "HDL colesterol",
+      "value_text": "72",
+      "value": 72.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: > 40",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 3
+    },
+    {
+      "analyte": "Triglicérides",
+      "value_text": "122",
+      "value": 122.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 150",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 3
+    },
+    {
+      "analyte": "Colesterol total",
+      "value_text": "140",
+      "value": 140.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 190",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 3
+    },
+    {
+      "analyte": "TFG estimada (CKD-EPI)",
+      "value_text": "109",
+      "value": 109.0,
+      "unit": "mL/min/1,73m²",
+      "reference_text": "Superior a 60",
+      "section": "Rins",
+      "flag": "",
+      "page": 4
+    },
+    {
+      "analyte": "Ureia",
+      "value_text": "14",
+      "value": 14.0,
+      "unit": "mg/dL",
+      "reference_text": "15 a 45",
+      "section": "Rins",
+      "flag": "L",
+      "page": 4
+    },
+    {
+      "analyte": "TGO (AST)",
+      "value_text": "28",
+      "value": 28.0,
+      "unit": "U/L",
+      "reference_text": "Até 32",
+      "section": "Fígado",
+      "flag": "",
+      "page": 5
+    },
+    {
+      "analyte": "Vitamina B12",
+      "value_text": "402",
+      "value": 402.0,
+      "unit": "pg/mL",
+      "reference_text": "200 a 900",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 6
+    },
+    {
+      "analyte": "Sódio",
+      "value_text": "142",
+      "value": 142.0,
+      "unit": "mmol/L",
+      "reference_text": "136 a 145",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 7
+    },
+    {
+      "analyte": "Potássio",
+      "value_text": "2,6",
+      "value": 2.6,
+      "unit": "mmol/L",
+      "reference_text": "3,5 a 5,1",
+      "section": "Eletrólitos",
+      "flag": "L",
+      "page": 7
+    },
+    {
+      "analyte": "Cálcio total",
+      "value_text": "9,5",
+      "value": 9.5,
+      "unit": "mg/dL",
+      "reference_text": "8,6 a 10,2",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 7
+    }
+  ]
+}

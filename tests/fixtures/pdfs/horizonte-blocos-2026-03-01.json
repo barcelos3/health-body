@@ -1,0 +1,100 @@
+{
+  "synthetic": true,
+  "layout": "blocos",
+  "laboratory": "Diagnósticos Horizonte",
+  "laboratory_unit": "Unidade Jardins",
+  "patient": "Rafael Souza",
+  "collected_at": "2026-03-01",
+  "injection": false,
+  "identifiers": {
+    "name": "Rafael Souza",
+    "birth": "12/05/1980",
+    "rg": "79.785.960-5",
+    "insurance": "Convênio Exemplo · carteirinha 626341325287",
+    "phone": "(00) 95849-6158",
+    "doctor": "Dr(a). Helena Quaresma · CRM-XX 435731",
+    "protocol": "2026-5936793"
+  },
+  "results": [
+    {
+      "analyte": "Hemoglobina",
+      "value_text": "15,5",
+      "value": 15.5,
+      "unit": "g/dL",
+      "reference_text": "12,0 a 16,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Linfócitos",
+      "value_text": "3.079",
+      "value": 3079.0,
+      "unit": "/µL",
+      "reference_text": "1.000 a 4.000",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Colesterol LDL",
+      "value_text": "105",
+      "value": 105.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 130",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Creatinina",
+      "value_text": "0,80",
+      "value": 0.8,
+      "unit": "mg/dL",
+      "reference_text": "0,50 a 1,10",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Albumina",
+      "value_text": "4,9",
+      "value": 4.9,
+      "unit": "g/dL",
+      "reference_text": "3,5 a 5,2",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "TSH",
+      "value_text": "1,53",
+      "value": 1.53,
+      "unit": "µUI/mL",
+      "reference_text": "0,40 a 4,00",
+      "section": "Tireoide",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ferritina",
+      "value_text": "73",
+      "value": 73.0,
+      "unit": "ng/mL",
+      "reference_text": "15 a 150",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Sódio",
+      "value_text": "144",
+      "value": 144.0,
+      "unit": "mmol/L",
+      "reference_text": "136 a 145",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 1
+    }
+  ]
+}

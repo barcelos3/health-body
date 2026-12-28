@@ -1,0 +1,215 @@
+{
+  "synthetic": true,
+  "layout": "pagina-por-exame",
+  "laboratory": "Instituto Pirilampo de Análises",
+  "laboratory_unit": "Unidade Lagoa",
+  "patient": "Caio Alves",
+  "collected_at": "2026-12-23",
+  "injection": false,
+  "identifiers": {
+    "name": "Caio Alves",
+    "sex": "M",
+    "birth": "02/08/2000",
+    "cpf": "631.747.888-13",
+    "rg": "81.679.541-7",
+    "cns": "877034918753877",
+    "phone": "(00) 96351-3756",
+    "email": "caio.alves29@exemplo.test",
+    "address": "Rua Fictícia 46, 791 · Bairro Exemplo · CEP 00311-745",
+    "insurance": "Convênio Exemplo · carteirinha 562443669547",
+    "doctor": "Dr(a). Helena Quaresma · CRM-XX 697423",
+    "protocol": "2026-9472916"
+  },
+  "results": [
+    {
+      "analyte": "HCM",
+      "value_text": "27,7",
+      "value": 27.7,
+      "unit": "pg",
+      "reference_text": "27,0 a 33,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Neutrófilos",
+      "value_text": "2.742",
+      "value": 2742.0,
+      "unit": "/µL",
+      "reference_text": "1.800 a 7.500",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Contagem de plaquetas",
+      "value_text": "523.000",
+      "value": 523000.0,
+      "unit": "/mm³",
+      "reference_text": "150.000 - 450.000",
+      "section": "Hemograma",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "VCM",
+      "value_text": "84,3",
+      "value": 84.3,
+      "unit": "fL",
+      "reference_text": "80,0 a 100,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Glicose - jejum",
+      "value_text": "72",
+      "value": 72.0,
+      "unit": "mg/dL",
+      "reference_text": "70 a 99",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "Hemoglobina glicada (HbA1c)",
+      "value_text": "7,8",
+      "value": 7.8,
+      "unit": "%",
+      "reference_text": "Inferior a 5,7",
+      "section": "Bioquímica",
+      "flag": "H",
+      "page": 2
+    },
+    {
+      "analyte": "LDL colesterol",
+      "value_text": "106",
+      "value": 106.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 130",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 3
+    },
+    {
+      "analyte": "Colesterol total",
+      "value_text": "248",
+      "value": 248.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 190",
+      "section": "Lipídios",
+      "flag": "H",
+      "page": 3
+    },
+    {
+      "analyte": "Triglicérides",
+      "value_text": "138",
+      "value": 138.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 150",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 3
+    },
+    {
+      "analyte": "Ácido úrico",
+      "value_text": "2,8",
+      "value": 2.8,
+      "unit": "mg/dL",
+      "reference_text": "2,4 a 6,0",
+      "section": "Rins",
+      "flag": "",
+      "page": 4
+    },
+    {
+      "analyte": "TFG estimada (CKD-EPI)",
+      "value_text": "66",
+      "value": 66.0,
+      "unit": "mL/min/1,73m²",
+      "reference_text": "Superior a 60",
+      "section": "Rins",
+      "flag": "",
+      "page": 4
+    },
+    {
+      "analyte": "Bilirrubina total",
+      "value_text": "0,67",
+      "value": 0.67,
+      "unit": "mg/dL",
+      "reference_text": "0,20 a 1,20",
+      "section": "Fígado",
+      "flag": "",
+      "page": 5
+    },
+    {
+      "analyte": "TGP (ALT)",
+      "value_text": "21",
+      "value": 21.0,
+      "unit": "U/L",
+      "reference_text": "Até 33",
+      "section": "Fígado",
+      "flag": "",
+      "page": 5
+    },
+    {
+      "analyte": "TSH ultrassensível",
+      "value_text": "0,53",
+      "value": 0.53,
+      "unit": "µUI/mL",
+      "reference_text": "0,40 a 4,00",
+      "section": "Tireoide",
+      "flag": "",
+      "page": 6
+    },
+    {
+      "analyte": "Ferritina",
+      "value_text": "92",
+      "value": 92.0,
+      "unit": "ng/mL",
+      "reference_text": "15 a 150",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 7
+    },
+    {
+      "analyte": "Ferro sérico",
+      "value_text": "55",
+      "value": 55.0,
+      "unit": "µg/dL",
+      "reference_text": "50 a 170",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 7
+    },
+    {
+      "analyte": "Potássio",
+      "value_text": "3,3",
+      "value": 3.3,
+      "unit": "mmol/L",
+      "reference_text": "3,5 a 5,1",
+      "section": "Eletrólitos",
+      "flag": "L",
+      "page": 8
+    },
+    {
+      "analyte": "Sódio",
+      "value_text": "140",
+      "value": 140.0,
+      "unit": "mmol/L",
+      "reference_text": "136 a 145",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 8
+    },
+    {
+      "analyte": "Cálcio total",
+      "value_text": "8,7",
+      "value": 8.7,
+      "unit": "mg/dL",
+      "reference_text": "8,6 a 10,2",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 8
+    }
+  ]
+}

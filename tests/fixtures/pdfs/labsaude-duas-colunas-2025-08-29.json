@@ -1,0 +1,78 @@
+{
+  "synthetic": true,
+  "layout": "duas-colunas",
+  "laboratory": "LabSaúde Central",
+  "laboratory_unit": "Matriz",
+  "patient": "Marina Pereira",
+  "collected_at": "2025-08-29",
+  "injection": false,
+  "identifiers": {
+    "name": "Marina Pereira",
+    "cpf": "679.840.582-80",
+    "cns": "821614472431351",
+    "email": "marina.pereira48@exemplo.test",
+    "protocol": "2025-7456860"
+  },
+  "results": [
+    {
+      "analyte": "Neutrófilos",
+      "value_text": "2.311",
+      "value": 2311.0,
+      "unit": "/µL",
+      "reference_text": "1.800 a 7.500",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Hemoglobina",
+      "value_text": "20,5",
+      "value": 20.5,
+      "unit": "g/dL",
+      "reference_text": "12,0 a 16,0",
+      "section": "Hemograma",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "VCM",
+      "value_text": "70,0",
+      "value": 70.0,
+      "unit": "fL",
+      "reference_text": "80,0 a 100,0",
+      "section": "Hemograma",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Ureia",
+      "value_text": "25",
+      "value": 25.0,
+      "unit": "mg/dL",
+      "reference_text": "15 a 45",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "TGP (ALT)",
+      "value_text": "40",
+      "value": 40.0,
+      "unit": "U/L",
+      "reference_text": "Até 33",
+      "section": "Fígado",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Bilirrubina total",
+      "value_text": "0,92",
+      "value": 0.92,
+      "unit": "mg/dL",
+      "reference_text": "0,20 a 1,20",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    }
+  ]
+}

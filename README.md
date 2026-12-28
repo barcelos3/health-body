@@ -16,7 +16,7 @@ Você se cadastra, envia vários PDFs de resultados e recebe um painel com os va
 | 0 | Fundação: repositório, ambiente local, CI, documentação, **design system no Penpot** | Concluída em 24/12/2026 (pendência menor: laudo escaneado para o OCR, movida para a Fase 3) |
 | 1 | Cadastro, login com MFA, consentimentos, perfil | Concluída em 27/12/2026: API, telas web iguais ao Penpot, e2e com Playwright e [checklist ASVS 5.0](docs/security/asvs-5-autenticacao-e-sessao.md) com as decisões D1 a D8 aceitas em 27/12/2026 ([plano](docs/plans/fase-1-identidade-e-cadastro.md)) |
 | 2 | Espaço privado por usuário e envio de vários PDFs | Concluída em 27/12/2026: SeaweedFS no lugar do MinIO, envio direto ao armazenamento, validação isolada, ClamAV, cifra por pessoa (ADR 0007), progresso em tempo real, tela Documentos, e2e e [checklist ASVS 5.0 V5](docs/security/asvs-5-arquivos.md) ([plano](docs/plans/fase-2-armazenamento-e-envio-de-pdfs.md)) |
-| 3 | Extração dos resultados (texto/OCR + IA) e revisão assistida | Em andamento: catálogo de 60 analitos ([plano](docs/plans/fase-3-extracao-dos-exames.md)) |
+| 3 | Extração dos resultados (texto/OCR + IA) e revisão assistida | Em andamento: catálogo de 60 analitos e 72 laudos sintéticos de teste ([plano](docs/plans/fase-3-extracao-dos-exames.md)) |
 | 4 | Status, tendência por data, pontuação e insights | Planejada |
 | 5 | Dashboard de acompanhamento | Planejada |
 | 6 | Segurança e LGPD (direitos do titular, *pentest*) | Planejada |
@@ -104,7 +104,7 @@ make test        # vitest, pytest, tokens e laudos sintéticos
 | API | `make -C apps/api run` (usa o `.env` da raiz) | `http://localhost:8000/health`, `/ready` e `/docs` |
 | Worker | `cd apps/worker && uv run celery -A health_body_worker.celery_app worker -l info` | precisa do Redis do `make up` |
 
-Laudos sintéticos para testes: `make fixtures` gera PDFs fictícios de três layouts, com gabarito em JSON, em `tests/fixtures/pdfs/`.
+Laudos sintéticos para testes: `make fixtures` gera 36 PDFs fictícios de cinco layouts, com gabarito em JSON, em `tests/fixtures/pdfs/`; `make fixtures-scanned` gera as versões escaneadas (fora do git).
 
 O CI (`.github/workflows`) roda lint, tipos, testes e build dos três apps, a checagem de tokens e de laudos sintéticos, gitleaks, CodeQL e Trivy. O Dependabot abre PRs semanais de atualização. Versões e motivos: [ADR 0005](docs/adr/0005-versoes-e-ferramentas.md).
 

@@ -1,0 +1,130 @@
+{
+  "synthetic": true,
+  "layout": "blocos",
+  "laboratory": "Diagnósticos Horizonte",
+  "laboratory_unit": "Unidade Jardins",
+  "patient": "Marina Pereira",
+  "collected_at": "2025-07-30",
+  "injection": false,
+  "identifiers": {
+    "name": "Marina Pereira",
+    "birth": "10/04/1960",
+    "rg": "10.675.987-0",
+    "insurance": "Convênio Exemplo · carteirinha 355762445599",
+    "phone": "(00) 94780-6011",
+    "doctor": "Dr(a). Renato Figueiredo · CRM-XX 518297",
+    "protocol": "2025-5186925"
+  },
+  "results": [
+    {
+      "analyte": "Hemoglobina",
+      "value_text": "14,9",
+      "value": 14.9,
+      "unit": "g/dL",
+      "reference_text": "12,0 a 16,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Eritrócitos",
+      "value_text": "4,11",
+      "value": 4.11,
+      "unit": "milhões/µL",
+      "reference_text": "4,00 a 5,20",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Plaquetas",
+      "value_text": "161",
+      "value": 161.0,
+      "unit": "mil/µL",
+      "reference_text": "150 a 450",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Volume corpuscular médio",
+      "value_text": "75,4",
+      "value": 75.4,
+      "unit": "fL",
+      "reference_text": "80,0 a 100,0",
+      "section": "Hemograma",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Hemoglobina glicosilada",
+      "value_text": "3,8",
+      "value": 3.8,
+      "unit": "%",
+      "reference_text": "Inferior a 5,7",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Insulina",
+      "value_text": "23,8",
+      "value": 23.8,
+      "unit": "µUI/mL",
+      "reference_text": "2,0 a 25,0",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Colesterol total",
+      "value_text": "255",
+      "value": 255.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 190",
+      "section": "Lipídios",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "TFG estimada (CKD-EPI)",
+      "value_text": "118",
+      "value": 118.0,
+      "unit": "mL/min/1,73m²",
+      "reference_text": "Superior a 60",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Fosfatase alcalina",
+      "value_text": "103",
+      "value": 103.0,
+      "unit": "U/L",
+      "reference_text": "35 a 105",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Alanina aminotransferase",
+      "value_text": "27",
+      "value": 27.0,
+      "unit": "U/L",
+      "reference_text": "Até 33",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Folato",
+      "value_text": "6,2",
+      "value": 6.2,
+      "unit": "ng/mL",
+      "reference_text": "Superior a 3,9",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    }
+  ]
+}

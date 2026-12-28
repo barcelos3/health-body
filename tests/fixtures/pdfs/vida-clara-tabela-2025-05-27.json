@@ -1,0 +1,109 @@
+{
+  "synthetic": true,
+  "layout": "tabela",
+  "laboratory": "Laboratório Vida Clara",
+  "laboratory_unit": "Unidade Centro",
+  "patient": "Beatriz Moraes",
+  "collected_at": "2025-05-27",
+  "injection": false,
+  "identifiers": {
+    "name": "Beatriz Moraes",
+    "sex": "F",
+    "birth": "03/11/1997",
+    "cpf": "031.999.741-49",
+    "doctor": "Dr(a). Renato Figueiredo · CRM-XX 732179",
+    "protocol": "2025-4267967"
+  },
+  "results": [
+    {
+      "analyte": "Hematócrito",
+      "value_text": "37,3",
+      "value": 37.3,
+      "unit": "%",
+      "reference_text": "36,0 a 46,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Plaquetas",
+      "value_text": "153",
+      "value": 153.0,
+      "unit": "mil/µL",
+      "reference_text": "150 a 450",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Linfócitos",
+      "value_text": "1.908",
+      "value": 1908.0,
+      "unit": "/µL",
+      "reference_text": "1.000 a 4.000",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Leucócitos",
+      "value_text": "9.384",
+      "value": 9384.0,
+      "unit": "/µL",
+      "reference_text": "4.000 a 11.000",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Insulina",
+      "value_text": "13,1",
+      "value": 13.1,
+      "unit": "µUI/mL",
+      "reference_text": "2,0 a 25,0",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Colesterol total",
+      "value_text": "198",
+      "value": 198.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 190",
+      "section": "Lipídios",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Ácido úrico",
+      "value_text": "3,7",
+      "value": 3.7,
+      "unit": "mg/dL",
+      "reference_text": "2,4 a 6,0",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Gama GT",
+      "value_text": "7",
+      "value": 7.0,
+      "unit": "U/L",
+      "reference_text": "5 a 36",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ferro sérico",
+      "value_text": "198",
+      "value": 198.0,
+      "unit": "µg/dL",
+      "reference_text": "50 a 170",
+      "section": "Vitaminas",
+      "flag": "H",
+      "page": 1
+    }
+  ]
+}

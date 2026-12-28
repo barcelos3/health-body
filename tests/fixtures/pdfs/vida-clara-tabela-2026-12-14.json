@@ -1,0 +1,129 @@
+{
+  "synthetic": true,
+  "layout": "tabela",
+  "laboratory": "Laboratório Vida Clara",
+  "laboratory_unit": "Unidade Centro",
+  "patient": "Rafael Souza",
+  "collected_at": "2026-12-14",
+  "injection": false,
+  "identifiers": {
+    "name": "Rafael Souza",
+    "sex": "M",
+    "birth": "12/05/1980",
+    "cpf": "544.520.481-39",
+    "doctor": "Dr(a). Otávio Brandão · CRM-XX 759020",
+    "protocol": "2026-6634076"
+  },
+  "results": [
+    {
+      "analyte": "RDW",
+      "value_text": "19,2",
+      "value": 19.2,
+      "unit": "%",
+      "reference_text": "11,5 a 14,5",
+      "section": "Hemograma",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Neutrófilos",
+      "value_text": "1.954",
+      "value": 1954.0,
+      "unit": "/µL",
+      "reference_text": "1.800 a 7.500",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Leucócitos",
+      "value_text": "11.858",
+      "value": 11858.0,
+      "unit": "/µL",
+      "reference_text": "4.000 a 11.000",
+      "section": "Hemograma",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Insulina",
+      "value_text": "1,7",
+      "value": 1.7,
+      "unit": "µUI/mL",
+      "reference_text": "2,0 a 25,0",
+      "section": "Bioquímica",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Glicose em jejum",
+      "value_text": "83",
+      "value": 83.0,
+      "unit": "mg/dL",
+      "reference_text": "70 a 99",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Creatinina",
+      "value_text": "1,02",
+      "value": 1.02,
+      "unit": "mg/dL",
+      "reference_text": "0,50 a 1,10",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Fosfatase alcalina",
+      "value_text": "28",
+      "value": 28.0,
+      "unit": "U/L",
+      "reference_text": "35 a 105",
+      "section": "Fígado",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Gama GT",
+      "value_text": "21",
+      "value": 21.0,
+      "unit": "U/L",
+      "reference_text": "5 a 36",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ácido fólico",
+      "value_text": "3,1",
+      "value": 3.1,
+      "unit": "ng/mL",
+      "reference_text": "Superior a 3,9",
+      "section": "Vitaminas",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Proteína C reativa",
+      "value_text": "5,5",
+      "value": 5.5,
+      "unit": "mg/L",
+      "reference_text": "Inferior a 5,0",
+      "section": "Inflamação",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Cálcio total",
+      "value_text": "9,3",
+      "value": 9.3,
+      "unit": "mg/dL",
+      "reference_text": "8,6 a 10,2",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 1
+    }
+  ]
+}

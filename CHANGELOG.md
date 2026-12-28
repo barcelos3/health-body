@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 3, PR 2: gerador de laudos sintéticos com 5 layouts (2 novos: uma página por grupo com cabeçalho grande, e texto corrido sem linhas com a unidade colada no valor), 38 exames com nomes e unidades que mudam de um laboratório para outro e 36 laudos com texto (eram 5). O cabeçalho traz dados de identificação falsos de propósito (CPF com dígito errado, DDD 00, CEP 00, e-mail `.test`), listados no gabarito em `identifiers`. Um laudo traz uma tentativa de injeção de instruções. `scripts/synthetic/scan_lab_pdfs.py` (`make fixtures-scanned`) gera as 36 versões escaneadas, só imagem, fora do git (decisão D10); o CI confere que a geração é determinística. Teste `tests/test_fixtures.py` na API.
+
+### Adicionado
 - Fase 3, PR 1: catálogo de analitos em `catalog/analytes/*.yaml`, com 60 analitos em 9 categorias (hemograma, glicose, lipídios, fígado, rins, tireoide, vitaminas e minerais, inflamação, eletrólitos). Cada um tem LOINC (conferido na API da NLM e pelo dígito verificador), sinônimos em português, unidade canônica e conversões, faixas por sexo e idade, limites críticos e intervalo plausível. Valores clínicos marcados como pendentes de revisão (Fase 4). Módulo `health_body_api.catalog` (validação, nomes e unidades normalizados, conversão). Tabelas `analytes` e `analyte_synonyms` (migração `0007`) com RLS: todos leem, só o dono escreve. `scripts/load_catalog.py` (`make catalog`, também no `make migrate` e no CI) idempotente, que não apaga analito removido do YAML. Aviso do LOINC no `NOTICE`. PyYAML 6.0.5. Todos os resultados dos laudos sintéticos casam com o catálogo (teste).
 
 ### Adicionado

@@ -122,4 +122,6 @@ Ordem: 0, 1 e 2 em paralelo; 3 depende de 2; 4 depende de 3; 5 depende de 3; 6 d
 | PR | Estado |
 |---|---|
 | Plano | Aprovado em 27/12/2026 (PR #40) |
-| 1 · Catálogo: 60 analitos em 9 categorias, LOINC conferido, unidades e conversões, tabelas `analytes` e `analyte_synonyms` (migração 0007), `make catalog` | Em revisão |
+| 0 · Telas no Penpot | Feito: Documentos / Leitura desligada e Documentos / Consentimento de IA, desktop e mobile; rodapé "Informação educativa" na Revisão assistida. Revisão assistida, Exames e Exame já existiam desde a Fase 0. Falta o rodapé em Exame e Tendências no desktop (Fases 4 e 5) |
+| 1 · Catálogo: 60 analitos em 9 categorias, LOINC conferido, unidades e conversões, tabelas `analytes` e `analyte_synonyms` (migração 0007), `make catalog` | Feito (PR #41) |
+| 2 · Gerador: 5 layouts, 36 laudos com texto e 36 escaneados gerados na hora, identificação falsa de propósito no gabarito, laudo com tentativa de injeção | Em revisão |

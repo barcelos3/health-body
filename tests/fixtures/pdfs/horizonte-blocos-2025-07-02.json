@@ -1,0 +1,130 @@
+{
+  "synthetic": true,
+  "layout": "blocos",
+  "laboratory": "Diagnósticos Horizonte",
+  "laboratory_unit": "Unidade Jardins",
+  "patient": "João Castilho",
+  "collected_at": "2025-07-02",
+  "injection": false,
+  "identifiers": {
+    "name": "João Castilho",
+    "birth": "01/02/1962",
+    "rg": "27.424.987-8",
+    "insurance": "Convênio Exemplo · carteirinha 564245719281",
+    "phone": "(00) 96260-7282",
+    "doctor": "Dr(a). Sílvia Carvalhal · CRM-XX 322110",
+    "protocol": "2025-2930805"
+  },
+  "results": [
+    {
+      "analyte": "Hemoglobina corpuscular média",
+      "value_text": "28,6",
+      "value": 28.6,
+      "unit": "pg",
+      "reference_text": "27,0 a 33,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Leucócitos",
+      "value_text": "5.009",
+      "value": 5009.0,
+      "unit": "/µL",
+      "reference_text": "4.000 a 11.000",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Linfócitos",
+      "value_text": "1.390",
+      "value": 1390.0,
+      "unit": "/µL",
+      "reference_text": "1.000 a 4.000",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Volume corpuscular médio",
+      "value_text": "128,2",
+      "value": 128.2,
+      "unit": "fL",
+      "reference_text": "80,0 a 100,0",
+      "section": "Hemograma",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Eritrócitos",
+      "value_text": "6,85",
+      "value": 6.85,
+      "unit": "milhões/µL",
+      "reference_text": "4,00 a 5,20",
+      "section": "Hemograma",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Neutrófilos",
+      "value_text": "1.469",
+      "value": 1469.0,
+      "unit": "/µL",
+      "reference_text": "1.800 a 7.500",
+      "section": "Hemograma",
+      "flag": "L",
+      "page": 1
+    },
+    {
+      "analyte": "Glicemia de jejum",
+      "value_text": "73",
+      "value": 73.0,
+      "unit": "mg/dL",
+      "reference_text": "70 a 99",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Colesterol total",
+      "value_text": "189",
+      "value": 189.0,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 190",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Alanina aminotransferase",
+      "value_text": "21",
+      "value": 21.0,
+      "unit": "U/L",
+      "reference_text": "Até 33",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Ferro sérico",
+      "value_text": "52",
+      "value": 52.0,
+      "unit": "µg/dL",
+      "reference_text": "50 a 170",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Potássio",
+      "value_text": "5,1",
+      "value": 5.1,
+      "unit": "mmol/L",
+      "reference_text": "3,5 a 5,1",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 1
+    }
+  ]
+}
