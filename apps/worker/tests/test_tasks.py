@@ -1,6 +1,8 @@
+import asyncio
 import uuid
 
 import pytest
+from pydantic import SecretStr
 
 from health_body_worker import __version__, tasks
 from health_body_worker.celery_app import app
@@ -133,3 +135,35 @@ async def test_dependencias_reais_abrem_e_fecham(monkeypatch: pytest.MonkeyPatch
         verdict = await deps.inspect(b"nao e pdf")
         assert verdict.reason == "not_pdf"
         assert deps.store.documents and deps.ring.current_version == 1
+
+
+def test_eventos_do_worker_vao_para_o_canal_da_pessoa(monkeypatch: pytest.MonkeyPatch) -> None:
+    """O worker publica no Redis o que grava em processing_events (a tela da Fase 2 dependia da consulta a cada 5 s)."""
+    import json
+    import uuid
+
+    sent: list[tuple[str, str]] = []
+
+    class FakeRedis:
+        closed = False
+
+        async def publish(self, channel: str, data: str) -> None:
+            sent.append((channel, data))
+
+        async def aclose(self) -> None:
+            FakeRedis.closed = True
+
+    monkeypatch.setenv("HB_REDIS_URL", "redis://exemplo:6379/0")
+    monkeypatch.setattr(tasks.Redis, "from_url", staticmethod(lambda url: FakeRedis()))
+    monkeypatch.setattr(tasks.settings, "worker_database_url", SecretStr("postgresql+psycopg://u:p@localhost:1/x"))
+    monkeypatch.setattr(tasks, "ObjectStore", lambda api: object())
+    monkeypatch.setattr(tasks.KeyRing, "from_settings", staticmethod(lambda api: object()))
+    user = uuid.uuid4()
+
+    async def run() -> None:
+        async with tasks._deps() as deps:
+            await deps.publish(user, [{"id": 7, "stage": "read", "status": "done"}])
+
+    asyncio.run(run())
+    assert sent == [(f"hb:ev:{user}", json.dumps({"id": 7, "stage": "read", "status": "done"}, separators=(",", ":")))]
+    assert FakeRedis.closed

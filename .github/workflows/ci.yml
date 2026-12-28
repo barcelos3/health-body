@@ -212,6 +212,11 @@ jobs:
           PGUSER: ci_superuser
           PGPASSWORD: ci-only-postgres
           POSTGRES_DB: healthbody
+      - name: Tesseract e laudos escaneados (leitura por OCR nos e2e da Fase 3)
+        working-directory: .
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr tesseract-ocr-por
+          uv run -q scripts/synthetic/scan_lab_pdfs.py
       - name: Worker
         working-directory: apps/worker
         run: uv sync --frozen

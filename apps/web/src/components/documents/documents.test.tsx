@@ -175,6 +175,7 @@ describe("Documentos", () => {
     expect(screen.getByRole("link", { name: "Revisar os resultados de vitaminas.pdf" })).toHaveAttribute("href", "/exames/ex-1/revisar");
 
     routes["POST /api/v1/documents/escaneado/extract"] = () => json(202, doc("escaneado", { status: "stored" }));
+    routes["GET /api/v1/documents/escaneado"] = () => json(200, doc("escaneado", { status: "extracting" }));
     fireEvent.click(screen.getByRole("button", { name: "Tentar ler escaneado.pdf de novo" }));
     await waitFor(() => expect(calls.some((c) => c.path === "/api/v1/documents/escaneado/extract")).toBe(true));
 
@@ -200,7 +201,11 @@ describe("Documentos", () => {
     expect(screen.getByRole("button", { name: /termo completo da leitura automática \(versão 2026-12-28\)/ })).toBeInTheDocument();
 
     routes["POST /api/v1/me/consents"] = () => json(200, consents(true, true));
+    // A leitura termina antes de a resposta do pedido chegar: a resposta diz "guardado", mas vale o estado atual.
+    const exam = { id: "ex-9", lab_name: "Laboratório Vida Clara", collected_at: "2026-12-12", results: 12, to_review: 0 };
     routes["POST /api/v1/documents/hemograma/extract"] = () => json(202, doc("hemograma"));
+    routes["GET /api/v1/documents/hemograma"] = () => json(200, doc("hemograma", { status: "ready", exam }));
+    routes["GET /api/v1/documents/usage"] = () => json(200, USAGE);
     fireEvent.click(screen.getByRole("button", { name: "Ligar leitura automática" }));
     await waitFor(() => expect(calls.some((c) => c.path === "/api/v1/documents/hemograma/extract")).toBe(true));
     expect(calls.find((c) => c.path === "/api/v1/me/consents" && c.method === "POST")?.body).toEqual({
@@ -208,7 +213,8 @@ describe("Documentos", () => {
       version: "2026-12-28",
     });
     await waitFor(() => expect(screen.queryByText(/A leitura automática está desligada/)).toBeNull());
-    expect(screen.getByText("Aguardando a leitura")).toBeInTheDocument();
+    expect(await screen.findByText("12 resultados")).toBeInTheDocument();
+    expect(screen.queryByText("Aguardando a leitura")).toBeNull();
   });
 
   it("Agora não fecha e não pergunta de novo nesta sessão", async () => {

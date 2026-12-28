@@ -4,6 +4,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Adicionado
+- Fase 3, PR 12 (fecho da fase): e2e do fluxo inteiro em `apps/web/e2e/fase-3.spec.ts` (envio até Pronto, laudo com tentativa de injeção, laudo escaneado com OCR, sem consentimento de IA e isolamento entre duas pessoas), com o worker no provedor falso e as respostas gravadas; no CI, o job e2e instala o Tesseract e gera os escaneados. `HB_LLM_FAKE_FALLBACK` (só nos e2e): sem gravação, o provedor falso responde pelas colunas do texto. [Checklist OWASP Top 10 para LLM (2026)](docs/security/owasp-llm-top10.md). Pendência A1 do checklist ASVS V5 marcada como resolvida.
+
+### Corrigido
+- O worker não publicava os eventos no Redis, e a tela Documentos só mudava de estado pela consulta periódica. Agora cada evento vai para o canal da pessoa e chega por SSE.
+- Documentos: uma resposta antiga não sobrescreve mais o estado novo de um documento, e depois de pedir a leitura a tela busca o documento de novo em vez de usar a resposta do pedido.
+
 ### Alterado
 - Modelo de produção decidido (ADR 0008): `gpt-4.1-mini` principal e `gpt-4o` reserva, pela comparação de 28/12/2026. `.env.example` e o guia local com esses deployments.
 
