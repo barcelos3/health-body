@@ -37,10 +37,38 @@ def test_processar_documento_recebe_so_ids(monkeypatch: pytest.MonkeyPatch) -> N
         seen.append((user_id, document_id))
         return "stored"
 
+    reads: list[tuple[str, str]] = []
     monkeypatch.setattr(tasks, "_run_process", fake)
+    monkeypatch.setattr(tasks.read_document, "delay", lambda u, d: reads.append((u, d)))
     u, d = uuid.uuid4(), uuid.uuid4()
     assert tasks.process_document.apply(args=[str(u), str(d)]).get() == "stored"
     assert seen == [(u, d)]
+    assert reads == [(str(u), str(d))]  # guardado: a leitura (Fase 3) vai para a fila
+
+
+def test_ler_documento_recebe_so_ids_e_tenta_de_novo(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[tuple[uuid.UUID, uuid.UUID]] = []
+
+    async def fake(user_id: uuid.UUID, document_id: uuid.UUID) -> str:
+        seen.append((user_id, document_id))
+        return "ready"
+
+    monkeypatch.setattr(tasks, "_run_read", fake)
+    u, d = uuid.uuid4(), uuid.uuid4()
+    assert tasks.read_document.apply(args=[str(u), str(d)]).get() == "ready"
+    assert seen == [(u, d)]
+    assert TransientError in app.tasks["health_body.read_document"].autoretry_for
+
+
+def test_documento_recusado_nao_vai_para_a_leitura(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fake(user_id: uuid.UUID, document_id: uuid.UUID) -> str:
+        return "rejected"
+
+    reads: list[object] = []
+    monkeypatch.setattr(tasks, "_run_process", fake)
+    monkeypatch.setattr(tasks.read_document, "delay", lambda *a: reads.append(a))
+    assert tasks.process_document.apply(args=[str(uuid.uuid4()), str(uuid.uuid4())]).get() == "rejected"
+    assert reads == []
 
 
 def test_varredura_reenfileira_os_parados(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -57,11 +85,20 @@ def test_varredura_reenfileira_os_parados(monkeypatch: pytest.MonkeyPatch) -> No
     async def fake_sweep(_deps: object, **_: object) -> list[tuple[uuid.UUID, uuid.UUID]]:
         return stuck
 
+    reading = [(uuid.uuid4(), uuid.uuid4())]
+    reads: list[tuple[str, str]] = []
+
+    async def fake_stuck_reads(_deps: object, **_: object) -> list[tuple[uuid.UUID, uuid.UUID]]:
+        return reading
+
     monkeypatch.setattr(tasks, "_deps", FakeDeps)
     monkeypatch.setattr(tasks, "sweep", fake_sweep)
+    monkeypatch.setattr(tasks, "stuck_reads", fake_stuck_reads)
     monkeypatch.setattr(tasks.process_document, "delay", lambda u, d: queued.append((u, d)))
-    assert tasks.sweep_documents.apply().get() == 2
+    monkeypatch.setattr(tasks.read_document, "delay", lambda u, d: reads.append((u, d)))
+    assert tasks.sweep_documents.apply().get() == 3
     assert queued == [(str(u), str(d)) for u, d in stuck]
+    assert reads == [(str(u), str(d)) for u, d in reading]
 
 
 def test_varredura_agendada() -> None:
