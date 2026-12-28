@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 3, PR 5: remoção de identificação antes da IA (`deidentify.py`, decisão D5), só com regras: região de resultados (do cabeçalho passam só o laboratório e as datas), segmentos com rótulo de identificação descartados, marcadores para CPF, CNS, RG, telefone, e-mail, CEP, endereço, registro profissional, nome de médico e números longos, e os dados da própria conta mascarados em qualquer lugar. Testado nos 36 laudos com texto e nos 36 escaneados lidos por OCR: nenhum vazamento, todos os resultados preservados nos laudos com texto e 5 de 449 perdidos nos escaneados.
+
+### Adicionado
 - Fase 3, PR 4: OCR das páginas só de imagem (`ocr.py`): pypdfium2 desenha a página a 300 dpi (teto de 40 megapixels, recusa abaixo de 150 dpi) e o Tesseract 5 `por` lê pela entrada e saída padrão, sem arquivo temporário, uma página por subprocesso isolado, até 20 páginas. Palavras com posição em pontos e confiança, e confiança da página. Na amostra de laudos escaneados, 92% dos valores lidos certos. O CI do worker instala o Tesseract. Sem pytesseract (grava arquivos temporários).
 
 ### Adicionado
