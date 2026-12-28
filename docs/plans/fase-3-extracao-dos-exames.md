@@ -131,4 +131,5 @@ Ordem: 0, 1 e 2 em paralelo; 3 depende de 2; 4 depende de 3; 5 depende de 3; 6 d
 | 6 · Provedor (Azure OpenAI e falso), extração com novas tentativas e anti-invenção, respostas gravadas do `gpt-4.1` nos 36 laudos (494 de 494 valores certos), ADR 0008. O consentimento de IA no fluxo passou para o PR 7 | Feito (PR #46) |
 | Guia para testar localmente, `make dev` e `make smoke` | Feito (PR #47) |
 | 7a · Banco (`exams`, `observations`, `extraction_runs`, estados novos do documento, função `worker_person`) e normalização (catálogo, números, unidades, faixas, motivos de revisão D7). O PR 7 foi dividido em 7a e 7b | Feito (#48) |
-| 7b · Tarefa de leitura no worker: consentimento de IA (D6), OCR, remoção de identificação, extração, normalização, gravação, cache por pessoa (D9) e varredura | Em revisão |
+| 7b · Tarefa de leitura no worker: consentimento de IA (D6), OCR, remoção de identificação, extração, normalização, gravação, cache por pessoa (D9) e varredura | Feito (#49) |
+| 8 · API: `GET /v1/exams`, `GET /v1/exams/{id}`, `PATCH /v1/exams/{id}` (data da coleta), `PATCH /v1/observations/{id}`, `POST /v1/exams/{id}/confirm`, `POST /v1/documents/{id}/extract`; migração 0010 (a API corrige e confirma, sem criar nem apagar); estados novos e `fail_reason` no documento; ver e baixar o PDF em qualquer etapa da leitura | Em revisão |

@@ -303,12 +303,18 @@ DOC_KEK = base64.b64encode(os.urandom(32)).decode()
 class FakeQueue:
     def __init__(self) -> None:
         self.sent: list[tuple[uuid.UUID, uuid.UUID]] = []
+        self.reads: list[tuple[uuid.UUID, uuid.UUID]] = []
         self.fail = False
 
     async def enqueue_document(self, user_id: uuid.UUID, document_id: uuid.UUID) -> None:
         if self.fail:
             raise ConnectionError("redis fora do ar")
         self.sent.append((user_id, document_id))
+
+    async def enqueue_read(self, user_id: uuid.UUID, document_id: uuid.UUID) -> None:
+        if self.fail:
+            raise ConnectionError("redis fora do ar")
+        self.reads.append((user_id, document_id))
 
 
 @pytest.fixture

@@ -365,6 +365,7 @@ class Observation(Base):
     source_bbox: Mapped[dict[str, float] | None] = mapped_column(JSONB)
     review_reasons: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
     confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    corrected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
 
 
