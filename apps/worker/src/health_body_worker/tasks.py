@@ -6,15 +6,21 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
+from health_body_api.catalog import load_catalog
 from health_body_api.config import Settings as ApiSettings
 from health_body_api.db import Database
+from health_body_api.security.crypto import ColumnCipher, parse_key
 from health_body_api.security.keys import KeyRing
 from health_body_api.storage import ObjectStore
 from health_body_worker import __version__
 from health_body_worker.celery_app import app, settings
 from health_body_worker.clamav import ScanResult, scan
+from health_body_worker.extract_text import Reading, read_isolated
 from health_body_worker.inspect_pdf import Verdict, inspect_isolated
-from health_body_worker.pipeline import Deps, TransientError, process, sweep
+from health_body_worker.llm import provider_from_settings
+from health_body_worker.ocr import OcrPage, ocr_pages
+from health_body_worker.pipeline import Deps, TransientError, process, stuck_reads, sweep
+from health_body_worker.reading import ReadDeps, read
 
 
 def build_pong() -> dict[str, str]:
@@ -82,7 +88,52 @@ async def _run_process(user_id: uuid.UUID, document_id: uuid.UUID) -> str:
 )
 def process_document(user_id: str, document_id: str) -> str:
     """Só ids chegam pela fila; o resto é lido do banco com o papel do worker e a pessoa declarada."""
-    return asyncio.run(_run_process(uuid.UUID(user_id), uuid.UUID(document_id)))
+    result = asyncio.run(_run_process(uuid.UUID(user_id), uuid.UUID(document_id)))
+    if result == "stored":
+        read_document.delay(user_id, document_id)  # Fase 3: a leitura segue logo depois de guardar
+    return result
+
+
+async def _run_read(user_id: uuid.UUID, document_id: uuid.UUID) -> str:
+    async with _deps() as base:
+        api = base.api
+
+        def read_text(data: bytes) -> Reading:
+            return read_isolated(data, max_pages=api.max_pdf_pages)
+
+        def ocr(data: bytes, numbers: tuple[int, ...]) -> list[OcrPage]:
+            return ocr_pages(data, numbers)
+
+        cipher = (
+            ColumnCipher(parse_key(api.data_encryption_key.get_secret_value())) if api.data_encryption_key else None
+        )
+        deps = ReadDeps(
+            base=base,
+            catalog=load_catalog(),
+            provider=provider_from_settings(settings),
+            read_text=read_text,
+            ocr=ocr,
+            model=settings.llm_deployment,
+            fallback_model=settings.llm_fallback_deployment,
+            cipher=cipher,
+            max_input_chars=settings.llm_max_input_chars,
+            max_output_tokens=settings.llm_max_output_tokens,
+            response_format=settings.llm_response_format,
+        )
+        return await read(deps, user_id, document_id)
+
+
+@app.task(  # type: ignore[untyped-decorator]
+    name="health_body.read_document",
+    autoretry_for=(TransientError,),
+    retry_backoff=30,
+    retry_backoff_max=1800,
+    retry_jitter=True,
+    max_retries=8,
+)
+def read_document(user_id: str, document_id: str) -> str:
+    """Fase 3: lê os resultados de um documento guardado (texto, OCR, IA, normalização)."""
+    return asyncio.run(_run_read(uuid.UUID(user_id), uuid.UUID(document_id)))
 
 
 async def _run_sweep() -> int:
@@ -92,9 +143,12 @@ async def _run_sweep() -> int:
             uploaded_minutes=settings.stuck_uploaded_minutes,
             scanning_minutes=settings.stuck_scanning_minutes,
         )
+        reads = await stuck_reads(deps, minutes=settings.stuck_extracting_minutes)
     for user_id, document_id in stuck:
         process_document.delay(str(user_id), str(document_id))
-    return len(stuck)
+    for user_id, document_id in reads:
+        read_document.delay(str(user_id), str(document_id))
+    return len(stuck) + len(reads)
 
 
 @app.task(name="health_body.sweep_documents")  # type: ignore[untyped-decorator]

@@ -26,11 +26,13 @@ A API publica `health_body.process_document` com só os ids (pessoa e documento)
 
 Cada passo grava em `processing_events`. Falhas passageiras (banco, armazenamento, antivírus) tentam de novo até 10 vezes, com espera crescente.
 
-**Varredura** (`health_body.sweep_documents`, a cada `HB_SWEEP_EVERY_SECONDS`): expira envios abertos há mais de `HB_PENDING_UPLOAD_MINUTES` (apaga a quarentena) e reenfileira documentos parados em `uploaded` (`HB_STUCK_UPLOADED_MINUTES`) ou `scanning` (`HB_STUCK_SCANNING_MINUTES`), pelas funções `expire_stale_uploads` e `stuck_documents` do banco.
+**Varredura** (`health_body.sweep_documents`, a cada `HB_SWEEP_EVERY_SECONDS`): expira envios abertos há mais de `HB_PENDING_UPLOAD_MINUTES` (apaga a quarentena) e reenfileira documentos parados em `uploaded` (`HB_STUCK_UPLOADED_MINUTES`) ou `scanning` (`HB_STUCK_SCANNING_MINUTES`), pelas funções `expire_stale_uploads` e `stuck_documents` do banco. Também reenfileira a leitura de documentos parados em `extracting` há mais de `HB_STUCK_EXTRACTING_MINUTES` (função `stuck_extractions`, migração `0009`).
 
-## Leitura do laudo (Fase 3, em construção)
+**Leitura** (`health_body.read_document`, `reading.py`, Fase 3): enfileirada logo depois de `stored`. Sem o consentimento de IA da pessoa, o documento continua `stored` e o evento `awaiting_ai_consent` avisa a tela (decisão D6); com `HB_LLM_PROVIDER=none`, também continua `stored`. Com consentimento e provedor: `extracting`, decifra o PDF na memória, lê o texto e faz OCR das páginas só de imagem (subprocesso isolado), tira a identificação com os dados de `worker_person()`, extrai com o modelo, normaliza e grava exame, resultados e a execução (`extraction_runs`) numa transação. Termina em `ready`, `review` (algum motivo de revisão) ou `failed` com `fail_reason`. Pode rodar de novo: os resultados anteriores do documento são trocados, e uma execução `ok` com a mesma entrada no mesmo documento não chama o provedor de novo (cache por pessoa, D9). Falha passageira tenta de novo até 8 vezes. O texto do laudo nunca é gravado.
 
-Os módulos abaixo já existem e são testados, mas ainda não estão ligados ao processamento: a ligação entra no PR 7 da Fase 3, junto com as tabelas de exames e resultados.
+## Leitura do laudo (Fase 3)
+
+Os módulos abaixo formam a leitura, ligada à tarefa `health_body.read_document` desde o PR 7b. As telas de consentimento, de exames e de revisão entram nos PRs 9 e 10.
 
 - **Isolamento comum** (`isolation.py`): toda biblioteca que interpreta o conteúdo do PDF roda num subprocesso `python -I`, com ambiente vazio, teto de memória, CPU e arquivos abertos, sem gravação em disco e com tamanho máximo de resposta. A validação (`inspect_pdf.py`) e a leitura do texto usam o mesmo mecanismo.
 - **Texto** (`extract_text.py`, `pdfplumber` 0.11.11): palavras com a posição na página, agrupadas em segmentos (mesma altura forma uma linha; um espaço horizontal de mais de 12 pontos divide a linha, para colunas não se misturarem). Página com menos de 30 letras e números, ou coberta pela metade ou mais por imagem e com pouco texto, é marcada como imagem e vai para o OCR. Limites: 512 MiB e 60 s por documento, 6.000 palavras por página; estourou, `too_complex` (inclusive um PDF de 1 MB que descompacta para 700 MB, testado). O texto nunca é gravado.

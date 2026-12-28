@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     sweep_every_seconds: int = 300
     stuck_uploaded_minutes: int = 5
     stuck_scanning_minutes: int = 30
+    stuck_extracting_minutes: int = 30
 
     # Provedor de IA (Fase 3, ADR 0008). "none": a extração não roda; "fake": respostas gravadas (testes e CI);
     # "azure": Azure OpenAI. Em produção, deployment Data Zone EUA; a chave vem do cofre (Fase 7), nunca do repositório.

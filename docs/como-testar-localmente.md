@@ -8,7 +8,7 @@ Passo a passo para usar o Health Body localmente, como uma pessoa usaria: criar 
 
 | Funciona | Ainda não (entra nos próximos PRs) |
 |---|---|
-| Cadastro com confirmação por e-mail, login, sair, recuperar a senha | Leitura automática dos resultados no app (Fase 3, PRs 7 a 10): o worker já sabe ler, mas ainda não está ligado ao envio |
+| Cadastro com confirmação por e-mail, login, sair, recuperar a senha | Ver os resultados lidos no app (Fase 3, PRs 8 a 10): o worker já lê depois de guardar, mas só com o provedor de IA configurado (abaixo) e o consentimento de IA dado; a tela do exame ainda não existe |
 | Verificação em duas etapas (MFA) com um app autenticador, códigos de recuperação | Revisão dos valores e tela do exame com dados de verdade (Fase 3, PRs 9 e 10) |
 | Perfil, consentimentos e revogação, sessões, atividade da conta | Status, tendências, pontuação e insights (Fase 4) e dashboard (Fase 5) |
 | Documentos: enviar vários PDFs, progresso em tempo real, antivírus, ver, baixar e excluir | |
@@ -58,6 +58,10 @@ Ele cria uma conta nova pelo web, confirma o e-mail pelo Mailpit, entra, envia u
 4. Vá em **Documentos** e envie PDFs de `tests/fixtures/pdfs/` (pode arrastar vários de uma vez). Cada arquivo passa por "Enviando", "Verificando" e "Guardado"; depois dá para ver, baixar e excluir.
 5. Para ver uma recusa, envie um arquivo que não é PDF renomeado para `.pdf`: ele aparece como recusado, com o motivo.
 6. Em **Perfil**, teste as abas de segurança (trocar a senha, sessões abertas), privacidade (revogar o consentimento de dados de saúde bloqueia novos envios) e a atividade da conta.
+
+## Ler laudos com a IA (opcional)
+
+Por padrão (`HB_LLM_PROVIDER=none`) o documento para em "Guardado". Para o worker ler os resultados, ponha no `.env` `HB_LLM_PROVIDER=azure`, `HB_LLM_ENDPOINT`, `HB_LLM_API_KEY`, `HB_LLM_API_VERSION=2024-10-21` e `HB_LLM_DEPLOYMENT` do recurso de testes (no caso do Diego, os valores `AZURE_OPENAI_*` do `.env` do engenheiro-ia), reinicie o `make dev` e dê o consentimento de IA em Perfil. Envie só laudos sintéticos. O resultado aparece por enquanto só no banco (`exams`, `observations`, `extraction_runs`) e no estado do documento (`ready`, `review` ou `failed`); a tela vem nos PRs 9 e 10.
 
 ## Problemas comuns
 

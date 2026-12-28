@@ -162,6 +162,17 @@ async def _exists(deps: Deps, user: uuid.UUID, doc: uuid.UUID) -> bool:
         return (await s.execute(text("SELECT 1 FROM documents WHERE id = :d"), {"d": doc})).first() is not None
 
 
+async def stuck_reads(deps: Deps, *, minutes: int, limit: int = 200) -> list[tuple[uuid.UUID, uuid.UUID]]:
+    """Documentos parados em `extracting` (Fase 3) para reenfileirar a leitura."""
+    async with deps.db.session() as s:
+        rows = (
+            await s.execute(
+                text("SELECT * FROM stuck_extractions(make_interval(mins => :m), :n)"), {"m": minutes, "n": limit}
+            )
+        ).all()
+    return [(uuid.UUID(str(r.user_id)), uuid.UUID(str(r.document_id))) for r in rows]
+
+
 async def sweep(
     deps: Deps, *, uploaded_minutes: int, scanning_minutes: int, limit: int = 200
 ) -> list[tuple[uuid.UUID, uuid.UUID]]:
