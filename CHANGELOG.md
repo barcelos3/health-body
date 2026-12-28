@@ -4,6 +4,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Alterado
+- Penpot: boards Exame lido / Desktop e Mobile (um laudo lido, por categoria, com página, faixa e conferência) e a linha sobre o processamento nos EUA no diálogo de consentimento de IA (desktop e celular). README do web sem as diferenças que deixaram de existir.
+
 ### Adicionado
 - Fase 3, PR 9: web da leitura. Em Documentos, igual ao Penpot (Documentos, Leitura desligada e Consentimento de IA): colunas Laboratório e Data da coleta, abas Todos, Processando, Revisar e Concluídos, estados novos com a ação certa para cada um (revisar, tentar ler de novo, baixar) e "Mais ações"; aviso de leitura desligada, "Ligar leitura" e o pedido de consentimento depois do envio, que registra o termo mostrado e pede a leitura dos documentos parados. Telas `/exames` (laudos lidos) e `/exames/{id}` (resultados por categoria, com a página, a faixa e o que confirmar, "Ver laudo em PDF" e o aviso de informação educativa). Exames no menu. A API devolve o resumo do exame (`exam`) em cada documento. e2e novo: leitura desligada com axe no diálogo.
 
