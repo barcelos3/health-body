@@ -5,6 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 3, PR 7a: tabelas `exams`, `observations` e `extraction_runs` (migração `0008`) com RLS e FORCE; a API só lê, o worker grava. Estados novos do documento (`extracting`, `review`, `ready`, `failed`) e `fail_reason`. Função `worker_person()` (`SECURITY DEFINER`): o worker recebe só nome, e-mail, nascimento cifrado e sexo da pessoa declarada, sem acesso a `users` e `profiles`. Normalização no worker (`normalize.py`, RapidFuzz 4.0.1): catálogo, números brasileiros, unidades, faixas e motivos de revisão (D7); os 494 resultados das respostas gravadas casam e convertem certo.
 - Guia para testar o app no computador (`docs/como-testar-localmente.md`), `make dev` (API, worker com a varredura periódica e web juntos, com os logs prefixados e Ctrl+C parando o grupo inteiro) e `make smoke` (cadastro, confirmação do e-mail pelo Mailpit, login e envio de um laudo sintético pelo web até ser guardado).
 
 ### Adicionado

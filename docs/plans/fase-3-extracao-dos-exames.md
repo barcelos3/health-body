@@ -128,4 +128,7 @@ Ordem: 0, 1 e 2 em paralelo; 3 depende de 2; 4 depende de 3; 5 depende de 3; 6 d
 | 3 · Leitura do texto com pdfplumber no subprocesso isolado (módulo comum `isolation.py`), segmentos com posição, páginas só de imagem, limites A1 | Feito (PR #43) |
 | 4 · OCR com pypdfium2 e Tesseract `por` pela entrada e saída padrão, confiança por palavra, teto de pixels; Tesseract no CI | Feito (PR #44) |
 | 5 · Remoção de identificação em três camadas de regras e o teste com identidades sintéticas em todos os laudos, com e sem OCR | Feito (PR #45) |
-| 6 · Provedor (Azure OpenAI e falso), extração com novas tentativas e anti-invenção, respostas gravadas do `gpt-4.1` nos 36 laudos (494 de 494 valores certos), ADR 0008. O consentimento de IA no fluxo passou para o PR 7 | Em revisão |
+| 6 · Provedor (Azure OpenAI e falso), extração com novas tentativas e anti-invenção, respostas gravadas do `gpt-4.1` nos 36 laudos (494 de 494 valores certos), ADR 0008. O consentimento de IA no fluxo passou para o PR 7 | Feito (PR #46) |
+| Guia para testar localmente, `make dev` e `make smoke` | Feito (PR #47) |
+| 7a · Banco (`exams`, `observations`, `extraction_runs`, estados novos do documento, função `worker_person`) e normalização (catálogo, números, unidades, faixas, motivos de revisão D7). O PR 7 foi dividido em 7a e 7b | Em revisão |
+| 7b · Tarefa de leitura no worker: consentimento de IA (D6), OCR, remoção de identificação, extração, normalização, gravação, cache por pessoa (D9) e varredura | A fazer |
