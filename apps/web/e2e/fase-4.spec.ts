@@ -151,3 +151,58 @@ test("insights em Privacidade: ligar passa pelo termo, desligar avisa que apaga 
   await expect(page.getByText("Consentimento de insights da IA revogado.")).toBeVisible();
   expect(await state()).toMatchObject({ active: false });
 });
+
+test("insights: ligar na tela, a IA escreve pelo resumo e o analito mostra o seu", async ({ page }) => {
+  test.setTimeout(300_000);
+  const email = await createVerifiedAccount("insights-tela");
+  const token = await apiToken(email);
+  await loadSeries(token);
+  await until("tendência do LDL", async () =>
+    (await getJson(token, "/v1/analytes/ldl/series")).trend?.count === 5 ? true : null,
+  );
+  await login(page, email);
+  await skipMfaInvite(page);
+  await page.goto("/insights");
+  await expect(page.getByRole("heading", { name: "Os insights estão desligados" })).toBeVisible();
+  await page.getByRole("button", { name: "Ligar insights" }).click();
+  await page.getByRole("dialog", { name: "Ligar os insights da IA?" }).getByRole("button", { name: "Ligar insights" }).click();
+  // No dia da gravação (29/12/2026), o resumo bate com a resposta real gravada do gpt-4.1 (5 insights); em outro mês,
+  // o provedor falso dos e2e escreve um por analito com sequência longa (3). A tela mostra o que a API devolve.
+  await expect(page.getByRole("article").first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("Potássio em 6,8 mmol/L, muito acima da faixa. Procure atendimento médico.")).toBeVisible();
+  await expect(page.getByText(/Com base em 5 coletas, de mar\/25 a dez\/26/)).toBeVisible();
+  await expect(page.getByText(/Informação educativa. Não substitui avaliação médica./)).toBeVisible();
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(axe.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
+  const runs = await getJson(token, "/v1/insights");
+  expect(runs.enabled && runs.updated_at && [3, 5].includes(runs.insights.length)).toBeTruthy();
+  await expect(page.getByRole("article")).toHaveCount(runs.insights.length);
+  // Atualizar logo depois: o intervalo de 10 minutos desliga o botão.
+  await expect(page.getByRole("button", { name: "Atualizar", exact: true })).toBeDisabled();
+
+  const slug = runs.insights[0].analyte.slug;
+  await page.goto(`/exames/analito/${slug}`);
+  const section = page.getByRole("region", { name: "O que a IA notou" });
+  await expect(section.getByRole("article").first()).toBeVisible();
+  await expect(section.getByRole("link", { name: "Ver todos os insights" })).toHaveAttribute("href", "/insights");
+});
+
+test("@celular insights sem rolagem lateral", async ({ page }) => {
+  test.setTimeout(300_000);
+  const email = await createVerifiedAccount("insights-celular");
+  const token = await apiToken(email);
+  await loadSeries(token);
+  await fetch(`${API_URL}/v1/me/consents`, {
+    method: "POST",
+    headers: as(token),
+    body: JSON.stringify({ type: "ai_insights", version: consent.ai_insights.version }),
+  });
+  await until("insights escritos", async () => ((await getJson(token, "/v1/insights")).insights?.length ? true : null));
+  await login(page, email);
+  await skipMfaInvite(page);
+  await page.goto("/insights");
+  await expect(page.getByRole("article").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Atualizar insights" })).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});

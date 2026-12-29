@@ -131,3 +131,25 @@ export function criticalMessage(
   const list = `${names.slice(0, -1).join(", ")} e ${names.at(-1)}`;
   return `${list} estão muito fora da faixa. Procure atendimento médico.`;
 }
+
+/** O mesmo aviso fixo de valor crítico (D12) a partir dos últimos resultados críticos de cada analito (tela Insights).
+ *  `null` sem nenhum. */
+export function criticalFromResults(
+  items: {
+    analyte: { name: string; canonical_unit: string; decimals: number };
+    value: string;
+    value_qualifier: string | null;
+    status_side: string | null;
+  }[],
+): string | null {
+  if (items.length === 0) return null;
+  if (items.length === 1) {
+    const c = items[0];
+    const nf = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: c.analyte.decimals });
+    const where = c.status_side === "low" ? "muito abaixo da faixa" : "muito acima da faixa";
+    const value = `${c.value_qualifier ? `${c.value_qualifier} ` : ""}${nf.format(Number(c.value))}`;
+    return `${c.analyte.name} em ${value} ${c.analyte.canonical_unit}, ${where}. Procure atendimento médico.`;
+  }
+  const names = items.map((c) => c.analyte.name);
+  return `${names.slice(0, -1).join(", ")} e ${names.at(-1)} estão muito fora da faixa. Procure atendimento médico.`;
+}

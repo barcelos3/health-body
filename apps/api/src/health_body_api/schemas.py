@@ -546,3 +546,60 @@ class ScoresOut(BaseModel):
     history: list[ScoreHistoryPoint]  # da mais antiga para a mais nova
     rules_version: int | None
     clinical_review: Literal["pending", "reviewed"]
+
+
+# --- insights (Fase 4, PR 12a) ---
+
+InsightSeverity = Literal["info", "attention", "important"]
+
+
+class InsightEvidence(BaseModel):
+    """Um resultado em que o insight se baseia, como a tela mostra ("LDL colesterol · 140 mg/dL · dez/26")."""
+
+    observation_id: uuid.UUID
+    exam_id: uuid.UUID
+    analyte: AnalyteRef
+    collected_at: date
+    value: Decimal
+    value_qualifier: Qualifier | None
+    status: ObsStatus | None
+    status_side: Side | None
+
+
+class InsightOut(BaseModel):
+    id: uuid.UUID
+    scope: Literal["analyte", "exam", "overall"]
+    analyte: AnalyteRef | None
+    severity: InsightSeverity
+    title: str
+    body: str
+    questions_for_doctor: list[str]
+    evidence: list[InsightEvidence]  # em ordem de coleta
+    stale: bool  # escrito com uma versão anterior das regras
+    created_at: datetime
+
+
+class CriticalResult(BaseModel):
+    """Último resultado crítico de um analito, para o aviso fixo (D12): o texto é da tela, nunca da IA."""
+
+    analyte: AnalyteRef
+    value: Decimal
+    value_qualifier: Qualifier | None
+    status_side: Side | None
+    collected_at: date
+
+
+class InsightsOut(BaseModel):
+    enabled: bool  # consentimento `ai_insights` ativo
+    insights: list[InsightOut]  # do mais importante para o menos
+    collections: int  # datas de coleta na análise
+    first_collected_at: date | None
+    last_collected_at: date | None
+    updated_at: datetime | None  # última rodada que escreveu ou confirmou os insights
+    refresh_available_at: datetime | None  # antes disso, `POST /v1/insights/refresh` responde 429
+    critical: list[CriticalResult]
+    clinical_review: Literal["pending", "reviewed"]
+
+
+class InsightsRefreshOut(BaseModel):
+    queued: bool

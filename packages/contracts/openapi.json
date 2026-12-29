@@ -670,6 +670,64 @@
         "title": "ConsentsOut",
         "type": "object"
       },
+      "CriticalResult": {
+        "description": "Último resultado crítico de um analito, para o aviso fixo (D12): o texto é da tela, nunca da IA.",
+        "properties": {
+          "analyte": {
+            "$ref": "#/components/schemas/AnalyteRef"
+          },
+          "collected_at": {
+            "format": "date",
+            "title": "Collected At",
+            "type": "string"
+          },
+          "status_side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Side"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          },
+          "value_qualifier": {
+            "anyOf": [
+              {
+                "enum": [
+                  "<",
+                  "<=",
+                  ">",
+                  ">="
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Qualifier"
+          }
+        },
+        "required": [
+          "analyte",
+          "value",
+          "value_qualifier",
+          "status_side",
+          "collected_at"
+        ],
+        "title": "CriticalResult",
+        "type": "object"
+      },
       "DocumentCreateIn": {
         "additionalProperties": false,
         "properties": {
@@ -1268,6 +1326,284 @@
           "environment"
         ],
         "title": "Health",
+        "type": "object"
+      },
+      "InsightEvidence": {
+        "description": "Um resultado em que o insight se baseia, como a tela mostra (\"LDL colesterol · 140 mg/dL · dez/26\").",
+        "properties": {
+          "analyte": {
+            "$ref": "#/components/schemas/AnalyteRef"
+          },
+          "collected_at": {
+            "format": "date",
+            "title": "Collected At",
+            "type": "string"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "observation_id": {
+            "format": "uuid",
+            "title": "Observation Id",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "normal",
+                  "attention",
+                  "abnormal",
+                  "critical"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "status_side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Side"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          },
+          "value_qualifier": {
+            "anyOf": [
+              {
+                "enum": [
+                  "<",
+                  "<=",
+                  ">",
+                  ">="
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Qualifier"
+          }
+        },
+        "required": [
+          "observation_id",
+          "exam_id",
+          "analyte",
+          "collected_at",
+          "value",
+          "value_qualifier",
+          "status",
+          "status_side"
+        ],
+        "title": "InsightEvidence",
+        "type": "object"
+      },
+      "InsightOut": {
+        "properties": {
+          "analyte": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalyteRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/InsightEvidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "questions_for_doctor": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Questions For Doctor",
+            "type": "array"
+          },
+          "scope": {
+            "enum": [
+              "analyte",
+              "exam",
+              "overall"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "attention",
+              "important"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "scope",
+          "analyte",
+          "severity",
+          "title",
+          "body",
+          "questions_for_doctor",
+          "evidence",
+          "stale",
+          "created_at"
+        ],
+        "title": "InsightOut",
+        "type": "object"
+      },
+      "InsightsOut": {
+        "properties": {
+          "clinical_review": {
+            "enum": [
+              "pending",
+              "reviewed"
+            ],
+            "title": "Clinical Review",
+            "type": "string"
+          },
+          "collections": {
+            "title": "Collections",
+            "type": "integer"
+          },
+          "critical": {
+            "items": {
+              "$ref": "#/components/schemas/CriticalResult"
+            },
+            "title": "Critical",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "first_collected_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Collected At"
+          },
+          "insights": {
+            "items": {
+              "$ref": "#/components/schemas/InsightOut"
+            },
+            "title": "Insights",
+            "type": "array"
+          },
+          "last_collected_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Collected At"
+          },
+          "refresh_available_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refresh Available At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "enabled",
+          "insights",
+          "collections",
+          "first_collected_at",
+          "last_collected_at",
+          "updated_at",
+          "refresh_available_at",
+          "critical",
+          "clinical_review"
+        ],
+        "title": "InsightsOut",
+        "type": "object"
+      },
+      "InsightsRefreshOut": {
+        "properties": {
+          "queued": {
+            "title": "Queued",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "queued"
+        ],
+        "title": "InsightsRefreshOut",
         "type": "object"
       },
       "LoginIn": {
@@ -4635,6 +4971,130 @@
         "summary": "Confirm Exam",
         "tags": [
           "exams"
+        ]
+      }
+    },
+    "/v1/insights": {
+      "get": {
+        "description": "Os insights da pessoa (todos ou os de um analito), com as evidências resolvidas, e o que a tela Insights mostra\nem volta: se estão ligados, a base (coletas), quando foram atualizados, quando dá para atualizar e o aviso de\nvalor crítico (texto fixo da tela). Insight com evidência que saiu da análise (exame voltou para revisão) some.",
+        "operationId": "insights_v1_insights_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "analyte",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9-]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Analyte"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsightsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Insights",
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
+    "/v1/insights/refresh": {
+      "post": {
+        "description": "Pede uma rodada de insights. Exige o consentimento `ai_insights` (`409 consent_required`) e respeita o\nintervalo do provedor por pessoa (`429 insights_refresh_too_soon`, com `Retry-After`). Com o mesmo resumo, o\nworker não chama o provedor de novo e os insights ficam como estão.",
+        "operationId": "refresh_insights_v1_insights_refresh_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InsightsRefreshOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "Insights desligados"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Cedo demais"
+          }
+        },
+        "summary": "Refresh Insights",
+        "tags": [
+          "analysis"
         ]
       }
     },
