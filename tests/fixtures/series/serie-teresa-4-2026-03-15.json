@@ -1,0 +1,200 @@
+{
+  "synthetic": true,
+  "layout": "blocos",
+  "laboratory": "Diagnósticos Horizonte",
+  "laboratory_unit": "Unidade Jardins",
+  "patient": "Teresa Nogueira Bastos",
+  "collected_at": "2026-03-15",
+  "injection": false,
+  "identifiers": {
+    "name": "Teresa Nogueira Bastos",
+    "birth": "14/05/1987",
+    "rg": "00.000.123-4",
+    "insurance": "Convênio Exemplo · carteirinha 000000000123",
+    "phone": "(00) 90000-1234",
+    "doctor": "Dr(a). Otávio Brandão · CRM-XX 360586",
+    "protocol": "2026-4760492"
+  },
+  "results": [
+    {
+      "analyte": "Hemoglobina",
+      "value_text": "13,5",
+      "value": 13.5,
+      "unit": "g/dL",
+      "reference_text": "12,0 a 16,0",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Leucócitos",
+      "value_text": "6.200",
+      "value": 6200,
+      "unit": "/µL",
+      "reference_text": "4.000 a 11.000",
+      "section": "Hemograma",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Glicemia de jejum",
+      "value_text": "95",
+      "value": 95,
+      "unit": "mg/dL",
+      "reference_text": "70 a 99",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Hemoglobina glicosilada",
+      "value_text": "5,6",
+      "value": 5.6,
+      "unit": "%",
+      "reference_text": "Inferior a 5,7",
+      "section": "Bioquímica",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Colesterol LDL",
+      "value_text": "135",
+      "value": 135,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 130",
+      "section": "Lipídios",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Colesterol HDL",
+      "value_text": "52",
+      "value": 52,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: > 40",
+      "section": "Lipídios",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Triglicerídeos",
+      "value_text": "160",
+      "value": 160,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 150",
+      "section": "Lipídios",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Colesterol total",
+      "value_text": "196",
+      "value": 196,
+      "unit": "mg/dL",
+      "reference_text": "Desejável: < 190",
+      "section": "Lipídios",
+      "flag": "H",
+      "page": 1
+    },
+    {
+      "analyte": "Creatinina",
+      "value_text": "0,90",
+      "value": 0.9,
+      "unit": "mg/dL",
+      "reference_text": "0,50 a 1,10",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Uréia",
+      "value_text": "31",
+      "value": 31,
+      "unit": "mg/dL",
+      "reference_text": "15 a 45",
+      "section": "Rins",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Aspartato aminotransferase",
+      "value_text": "20",
+      "value": 20,
+      "unit": "U/L",
+      "reference_text": "Até 32",
+      "section": "Fígado",
+      "flag": "",
+      "page": 1
+    },
+    {
+      "analyte": "Alanina aminotransferase",
+      "value_text": "20",
+      "value": 20,
+      "unit": "U/L",
+      "reference_text": "Até 33",
+      "section": "Fígado",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "TSH",
+      "value_text": "3,00",
+      "value": 3.0,
+      "unit": "µUI/mL",
+      "reference_text": "0,40 a 4,00",
+      "section": "Tireoide",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "T4 livre",
+      "value_text": "1,20",
+      "value": 1.2,
+      "unit": "ng/dL",
+      "reference_text": "0,70 a 1,80",
+      "section": "Tireoide",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "25-hidroxivitamina D",
+      "value_text": "20",
+      "value": 20,
+      "unit": "ng/mL",
+      "reference_text": "30 a 100",
+      "section": "Vitaminas",
+      "flag": "L",
+      "page": 2
+    },
+    {
+      "analyte": "Ferritina",
+      "value_text": "40",
+      "value": 40,
+      "unit": "ng/mL",
+      "reference_text": "15 a 150",
+      "section": "Vitaminas",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "Potássio",
+      "value_text": "4,5",
+      "value": 4.5,
+      "unit": "mmol/L",
+      "reference_text": "3,5 a 5,1",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 2
+    },
+    {
+      "analyte": "Sódio",
+      "value_text": "140",
+      "value": 140,
+      "unit": "mmol/L",
+      "reference_text": "136 a 145",
+      "section": "Eletrólitos",
+      "flag": "",
+      "page": 2
+    }
+  ]
+}

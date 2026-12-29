@@ -9,6 +9,7 @@ secrets/
 # Dados de saúde: NUNCA versionar
 *.pdf
 !tests/fixtures/pdfs/**/*.pdf
+!tests/fixtures/series/**/*.pdf
 # Laudos escaneados sintéticos: gerados na hora (make fixtures-scanned)
 tests/fixtures/pdfs-scanned/
 uploads/

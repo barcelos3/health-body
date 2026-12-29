@@ -1,0 +1,239 @@
+{
+  "synthetic": true,
+  "person": {
+    "name": "Teresa Nogueira Bastos",
+    "sex": "F",
+    "birth": "1987-05-14"
+  },
+  "rules_version": 1,
+  "documents": [
+    {
+      "file": "serie-teresa-1-2025-03-10.pdf",
+      "collected_at": "2025-03-10",
+      "laboratory": "Laboratório Vida Clara"
+    },
+    {
+      "file": "serie-teresa-2-2025-06-12.pdf",
+      "collected_at": "2025-06-12",
+      "laboratory": "Laboratório Vida Clara"
+    },
+    {
+      "file": "serie-teresa-3-2025-09-10.pdf",
+      "collected_at": "2025-09-10",
+      "laboratory": "Laboratório Vida Clara"
+    },
+    {
+      "file": "serie-teresa-4-2026-03-15.pdf",
+      "collected_at": "2026-03-15",
+      "laboratory": "Diagnósticos Horizonte"
+    },
+    {
+      "file": "serie-teresa-5-2026-12-12.pdf",
+      "collected_at": "2026-12-12",
+      "laboratory": "Laboratório Vida Clara"
+    }
+  ],
+  "analytes": {
+    "LDL colesterol": {
+      "values": [
+        118,
+        124,
+        129,
+        135,
+        140
+      ],
+      "direction": "worsening",
+      "streak": 5,
+      "last_status": "attention"
+    },
+    "HDL colesterol": {
+      "values": [
+        52,
+        51,
+        53,
+        52,
+        52
+      ],
+      "direction": "stable",
+      "last_status": "normal"
+    },
+    "Triglicérides": {
+      "values": [
+        120,
+        135,
+        150,
+        160,
+        168
+      ],
+      "direction": "worsening",
+      "streak": 5,
+      "last_status": "abnormal"
+    },
+    "Colesterol total": {
+      "values": [
+        180,
+        185,
+        190,
+        196,
+        201
+      ],
+      "direction": "worsening",
+      "last_status": "attention"
+    },
+    "Glicose em jejum": {
+      "values": [
+        104,
+        101,
+        98,
+        95,
+        91
+      ],
+      "direction": "improving",
+      "last_status": "normal"
+    },
+    "Hemoglobina": {
+      "values": [
+        13.6,
+        13.5,
+        13.6,
+        13.5,
+        13.6
+      ],
+      "direction": "stable",
+      "last_status": "normal"
+    },
+    "Leucócitos": {
+      "values": [
+        6100,
+        6300,
+        6000,
+        6200,
+        11900
+      ],
+      "last_status": "abnormal"
+    },
+    "Vitamina D (25-OH)": {
+      "values": [
+        26,
+        24,
+        22,
+        20,
+        18
+      ],
+      "direction": "worsening",
+      "streak": 5,
+      "last_status": "abnormal"
+    },
+    "Ferritina": {
+      "values": [
+        32,
+        30,
+        35,
+        40,
+        48
+      ],
+      "direction": "improving",
+      "last_status": "normal"
+    },
+    "TSH": {
+      "values": [
+        3.9,
+        3.6,
+        3.3,
+        3.0,
+        2.8
+      ],
+      "direction": "improving",
+      "last_status": "normal"
+    },
+    "Creatinina": {
+      "values": [
+        0.78,
+        0.82,
+        0.86,
+        0.9,
+        0.95
+      ],
+      "direction": "worsening",
+      "streak": 5,
+      "last_status": "normal"
+    },
+    "Potássio": {
+      "values": [
+        4.2,
+        4.4,
+        4.3,
+        4.5,
+        6.8
+      ],
+      "last_status": "critical"
+    },
+    "TGO (AST)": {
+      "values": [
+        21,
+        23,
+        22,
+        20,
+        22
+      ],
+      "direction": "stable",
+      "last_status": "normal"
+    },
+    "TGP (ALT)": {
+      "values": [
+        19,
+        20,
+        19,
+        20,
+        19
+      ],
+      "direction": "stable",
+      "last_status": "normal"
+    },
+    "Hemoglobina glicada (HbA1c)": {
+      "values": [
+        5.9,
+        5.8,
+        5.7,
+        5.6,
+        5.5
+      ],
+      "direction": "improving",
+      "streak": 5,
+      "last_status": "normal"
+    },
+    "Ureia": {
+      "values": [
+        30,
+        29,
+        30,
+        31,
+        30
+      ],
+      "direction": "stable",
+      "last_status": "normal"
+    },
+    "T4 livre": {
+      "values": [
+        1.2,
+        1.2,
+        1.3,
+        1.2,
+        1.2
+      ],
+      "direction": "stable",
+      "last_status": "normal"
+    },
+    "Sódio": {
+      "values": [
+        140,
+        140,
+        141,
+        140,
+        140
+      ],
+      "direction": "stable",
+      "last_status": "normal"
+    }
+  }
+}

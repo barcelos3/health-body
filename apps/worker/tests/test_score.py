@@ -178,6 +178,7 @@ _results = st.lists(
         st.integers(0, 900),
     ),
     max_size=30,
+    unique_by=lambda r: r.observation_id,  # no banco, o id é um UUID: nunca repete
 )
 
 

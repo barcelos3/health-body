@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 4, PR 4: série sintética de 5 coletas da mesma pessoa (`tests/fixtures/series/`), com 18 analitos piorando, melhorando, estáveis, um alterado e um crítico na última coleta, e um laboratório diferente na 4ª. `series.json` traz o que a análise deve achar; `apps/worker/tests/test_series.py` confere com as regras. Os 36 laudos de `tests/fixtures/pdfs/` não mudaram.
+
+### Adicionado
 - Fase 4, PR 3: pontuação de 0 a 100 (`health_body_worker.analysis.score`). Nota por resultado (100 dentro, 70 logo fora, 40 a 25% da largura, 20 a partir de 100%, 10 crítico), por analito (coletas dos últimos 24 meses com peso por tempo), por categoria (mínimo de 2 analitos, ajuste de até ±10 pela tendência) e geral (mínimo de 3 categorias, com a cobertura), os até 3 resultados que mais pesaram e o histórico por data de coleta. Parâmetros em `score` de `catalog/rules/v1.yaml`, pesos de relevância todos 1 até a revisão clínica.
 
 ### Adicionado
