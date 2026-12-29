@@ -22,7 +22,13 @@ def test_ping_roda_localmente_sem_broker() -> None:
 
 def test_tarefas_registradas_com_nomes_estaveis() -> None:
     # O nome é o contrato com a API (HB_DOCUMENT_TASK): mudar quebra a fila.
-    assert {"health_body.ping", "health_body.process_document", "health_body.sweep_documents"} <= set(app.tasks)
+    assert {
+        "health_body.ping",
+        "health_body.process_document",
+        "health_body.read_document",
+        "health_body.analyze_person",
+        "health_body.sweep_documents",
+    } <= set(app.tasks)
 
 
 def test_configuracao_de_confiabilidade() -> None:
@@ -56,10 +62,46 @@ def test_ler_documento_recebe_so_ids_e_tenta_de_novo(monkeypatch: pytest.MonkeyP
         return "ready"
 
     monkeypatch.setattr(tasks, "_run_read", fake)
+    asked: list[dict[str, object]] = []
+    monkeypatch.setattr(tasks.analyze_person, "apply_async", lambda **kw: asked.append(kw))
     u, d = uuid.uuid4(), uuid.uuid4()
     assert tasks.read_document.apply(args=[str(u), str(d)]).get() == "ready"
     assert seen == [(u, d)]
     assert TransientError in app.tasks["health_body.read_document"].autoretry_for
+    # Fase 4: exame pronto sem revisão vai para a análise, com a hora do pedido e o atraso curto.
+    assert len(asked) == 1 and asked[0]["countdown"] == tasks.settings.analysis_delay_seconds
+    user, trigger, requested = asked[0]["args"]  # type: ignore[misc]
+    assert (user, trigger) == (str(u), "exam_confirmed") and "T" in requested
+
+
+def test_leitura_em_revisao_nao_pede_analise(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fake(user_id: uuid.UUID, document_id: uuid.UUID) -> str:
+        return "review"
+
+    asked: list[object] = []
+    monkeypatch.setattr(tasks, "_run_read", fake)
+    monkeypatch.setattr(tasks.analyze_person, "apply_async", lambda **kw: asked.append(kw))
+    assert tasks.read_document.apply(args=[str(uuid.uuid4()), str(uuid.uuid4())]).get() == "review"
+    assert asked == []  # só depois de a pessoa confirmar (a API pede)
+
+
+def test_analisar_pessoa_recebe_ids_gatilho_e_hora(monkeypatch: pytest.MonkeyPatch) -> None:
+    from datetime import UTC, datetime
+
+    seen: list[tuple[uuid.UUID, str, object]] = []
+
+    async def fake(user_id: uuid.UUID, trigger: str, requested_at: object) -> dict[str, object]:
+        seen.append((user_id, trigger, requested_at))
+        return {"outcome": "rules_only"}
+
+    monkeypatch.setattr(tasks, "_run_analysis", fake)
+    u = uuid.uuid4()
+    when = datetime(2026, 12, 28, 12, 0, tzinfo=UTC)
+    assert tasks.analyze_person.apply(args=[str(u), "correction", when.isoformat()]).get() == {"outcome": "rules_only"}
+    assert tasks.analyze_person.apply(args=[str(u), "refresh"]).get() == {"outcome": "rules_only"}
+    assert seen == [(u, "correction", when), (u, "refresh", None)]
+    task = app.tasks["health_body.analyze_person"]
+    assert TransientError in task.autoretry_for and task.max_retries == 8
 
 
 def test_documento_recusado_nao_vai_para_a_leitura(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -79,7 +121,7 @@ def test_varredura_reenfileira_os_parados(monkeypatch: pytest.MonkeyPatch) -> No
 
     class FakeDeps:
         async def __aenter__(self) -> object:
-            return object()
+            return type("D", (), {"db": object()})()
 
         async def __aexit__(self, *_: object) -> None:
             return None
@@ -96,11 +138,24 @@ def test_varredura_reenfileira_os_parados(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(tasks, "_deps", FakeDeps)
     monkeypatch.setattr(tasks, "sweep", fake_sweep)
     monkeypatch.setattr(tasks, "stuck_reads", fake_stuck_reads)
+    everyone = [uuid.uuid4()]
+    versions: list[int] = []
+
+    async def fake_rollout(_db: object, version: int) -> list[uuid.UUID]:
+        versions.append(version)
+        return everyone
+
+    analyses: list[tuple[str, str]] = []
+    monkeypatch.setattr(tasks, "rollout", fake_rollout)
+    monkeypatch.setattr(tasks, "request_analysis", lambda u, t: analyses.append((u, t)))
     monkeypatch.setattr(tasks.process_document, "delay", lambda u, d: queued.append((u, d)))
     monkeypatch.setattr(tasks.read_document, "delay", lambda u, d: reads.append((u, d)))
     assert tasks.sweep_documents.apply().get() == 3
     assert queued == [(str(u), str(d)) for u, d in stuck]
     assert reads == [(str(u), str(d)) for u, d in reading]
+    # Fase 4 (D11): a versão atual das regras reanalisa quem tem documento pronto, uma vez.
+    assert versions == [tasks.load_rules().version]
+    assert analyses == [(str(everyone[0]), "rules_changed")]
 
 
 def test_varredura_agendada() -> None:
@@ -167,3 +222,21 @@ def test_eventos_do_worker_vao_para_o_canal_da_pessoa(monkeypatch: pytest.Monkey
     asyncio.run(run())
     assert sent == [(f"hb:ev:{user}", json.dumps({"id": 7, "stage": "read", "status": "done"}, separators=(",", ":")))]
     assert FakeRedis.closed
+
+
+async def test_analise_com_dependencias_reais(monkeypatch: pytest.MonkeyPatch) -> None:
+    import base64
+    import os
+
+    from conftest import _ENV, _need
+
+    _need("HB_WORKER_DATABASE_URL", "HB_S3_ENDPOINT_URL", "HB_S3_ACCESS_KEY", "HB_S3_SECRET_KEY")
+    for name, value in _ENV.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("HB_STORAGE_KEK", base64.b64encode(os.urandom(32)).decode())
+    monkeypatch.setenv("HB_DATA_ENCRYPTION_KEY", base64.b64encode(os.urandom(32)).decode())
+    from health_body_worker.config import Settings
+
+    monkeypatch.setattr(tasks.settings, "worker_database_url", Settings().worker_database_url)
+    # Pessoa que não existe mais (conta excluída depois do pedido): termina sem gravar nada e sem erro.
+    assert await tasks._run_analysis(uuid.uuid4(), "refresh", None) == {"outcome": "gone"}

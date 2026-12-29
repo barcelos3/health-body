@@ -115,3 +115,20 @@ async def test_mensagens_fora_de_ordem_chegam_todas(doc_api: Callable[..., Api])
 
     stream, _ = await asyncio.gather(api.http.get("/v1/documents/events", headers=h), publish_reversed())
     assert [e["id"] for e in _events(stream.text)] == [first + 2, first + 1]
+
+
+async def test_evento_de_analise_chega_sem_id(doc_api: Callable[..., Api]) -> None:
+    """Fase 4: o worker avisa que a análise mudou; vai como `event: analysis`, sem id (não volta pelo banco)."""
+    from health_body_api import events
+
+    api = _quick(doc_api)
+    h = await _user(api)
+    user_id = await api.user_id((await api.http.get("/v1/me", headers=h)).json()["email"])
+
+    async def publish() -> None:
+        await asyncio.sleep(0.4)
+        msg = {"kind": "analysis", "status": "updated", "critical": 1, "rules_version": 1}
+        await events.publish(api.app.state.redis, api.settings.events_prefix, user_id, [msg])
+
+    stream, _ = await asyncio.gather(api.http.get("/v1/documents/events", headers=h), publish())
+    assert 'event: analysis\ndata: {"kind":"analysis","status":"updated","critical":1,"rules_version":1}' in stream.text

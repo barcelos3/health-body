@@ -48,5 +48,7 @@ class Settings(BaseSettings):
     llm_max_output_tokens: int = 8_000
     llm_reasoning_effort: Literal["minimal", "low", "medium", "high"] = "low"  # só modelos de raciocínio (GPT-5)
     llm_recordings_dir: str | None = None  # para o provedor "fake"
-    llm_fake_fallback: bool = False  # só e2e: o provedor "fake" responde pelas colunas do texto quando falta gravação
+    llm_fake_fallback: bool = False
+    # Fase 4: espera antes da análise que segue uma leitura pronta (a API usa HB_ANALYSIS_DELAY_SECONDS, igual).
+    analysis_delay_seconds: int = 10  # só e2e: o provedor "fake" responde pelas colunas do texto quando falta gravação
     llm_response_format: Literal["json_object", "json_schema"] = "json_object"  # ver LLMRequest.response_format

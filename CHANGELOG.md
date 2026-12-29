@@ -5,6 +5,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 4, PR 6: tarefa `health_body.analyze_person` (`health_body_worker.analysis.run`). Grava status, lado e motivo de cada resultado, troca as notas por data e categoria, marca insights de versões anteriores e registra a rodada, numa transação com bloqueio por pessoa; pedidos seguidos viram uma rodada. Dispara quando a leitura termina pronta e quando a pessoa confirma um exame, corrige um resultado ou a data de um exame pronto ou exclui um documento pronto. Regras novas reanalisam todo mundo uma vez (migração `0012`: `rules_rollouts` e `analysis_users()`), o que também analisa os dados anteriores. O SSE de documentos repassa `event: analysis`.
+
+### Corrigido
+- Pontuação: o desempate das coletas no mesmo dia não tinha entrado no PR 3 (a ordem da entrada ainda mudava o status de "perto do limite"); agora a série é classificada em ordem de data e id.
+
+### Adicionado
 - Fase 4, PR 5: banco da análise (migração `0011`). `observations` ganha `status_side`, `status_reason` e `rules_version`, gravados pelo worker. Tabelas `score_snapshots` (nota geral e por categoria em cada data de coleta), `analysis_runs` e `insights` (evidência obrigatória, título até 80 e texto até 280 caracteres, no máximo 3 perguntas, sem grau "crítico"), com RLS e FORCE; a API lê e só apaga insights. Gatilho que apaga os insights de um resultado apagado. Visão `analyte_series` (`security_invoker`) com os resultados que entram na análise.
 
 ### Adicionado

@@ -232,6 +232,9 @@ async def test_data_da_coleta_e_confirmacao(doc_api: Callable[..., Api]) -> None
 
     again = await api.http.post(f"/v1/exams/{exam}/confirm", headers=h)
     assert again.status_code == 200 and again.json()["confirmed"] == 2
+    # Fase 4: confirmar pede a análise uma vez (repetir não pede de novo); antes de confirmar, corrigir não pede.
+    user_id = await _me(api, h)
+    assert api.queue.analyses == [(user_id, "exam_confirmed")]  # type: ignore[attr-defined]
     user = await _me(api, h)
     events = await api.admin_exec(
         "SELECT stage, status FROM processing_events WHERE document_id = :d AND stage = 'review'", user, d=doc
@@ -342,3 +345,37 @@ async def test_nao_consigo_ler_vale_para_resultado_sem_analito(doc_api: Callable
     r = await api.http.patch(f"/v1/observations/{ids['solto']}", json={"value_num": None}, headers=h)
     assert r.status_code == 200, r.text
     assert r.json()["value_num"] is None and r.json()["analyte_slug"] is None
+
+
+async def test_mudar_exame_pronto_pede_a_analise_e_fila_fora_do_ar_nao_quebra(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    h = await _user(api)
+    user = await _me(api, h)
+    doc, exam, ids = await _exam(api, h, status="ready")
+    r = await api.http.patch(f"/v1/observations/{ids['glicose']}", json={"value_num": 92}, headers=h)
+    assert r.status_code == 200
+    r = await api.http.patch(f"/v1/exams/{exam}", json={"collected_at": "2026-03-10"}, headers=h)
+    assert r.status_code == 200
+    await api.admin_exec("UPDATE documents SET status = 'ready' WHERE id = :d", user, d=doc)
+    api.queue.fail = True  # type: ignore[attr-defined]
+    assert (
+        await api.http.delete(f"/v1/documents/{doc}", headers=h)
+    ).status_code == 204  # a exclusão não depende da fila
+    api.queue.fail = False  # type: ignore[attr-defined]
+    assert api.queue.analyses == [(user, "correction"), (user, "correction")]  # type: ignore[attr-defined]
+    doc2, _, _ = await _exam(api, h, status="ready")
+    await api.admin_exec("UPDATE documents SET status = 'ready' WHERE id = :d", user, d=doc2)
+    assert (await api.http.delete(f"/v1/documents/{doc2}", headers=h)).status_code == 204
+    assert api.queue.analyses[-1] == (user, "exam_deleted")  # type: ignore[attr-defined]
+
+
+async def test_em_revisao_corrigir_nao_pede_analise_e_sem_fila_nada_quebra(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    h = await _user(api)
+    _, exam, ids = await _exam(api, h)
+    assert (
+        await api.http.patch(f"/v1/observations/{ids['glicose']}", json={"value_num": 92}, headers=h)
+    ).status_code == 200
+    assert api.queue.analyses == []  # type: ignore[attr-defined]
+    api.app.state.queue = None
+    assert (await api.http.post(f"/v1/exams/{exam}/confirm", headers=h)).status_code == 200

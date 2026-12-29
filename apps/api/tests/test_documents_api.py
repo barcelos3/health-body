@@ -7,6 +7,7 @@ import hashlib
 import os
 import uuid
 from collections.abc import Callable
+from datetime import datetime
 
 import httpx2
 import pytest
@@ -280,10 +281,19 @@ async def test_fila_celery_publica_so_os_ids_pelo_nome_da_tarefa(monkeypatch: py
 
     queue = CeleryQueue(Settings(_env_file=None), "redis://127.0.0.1:1/0")
     sent: list[tuple[str, list[str]]] = []
-    monkeypatch.setattr(queue._app, "send_task", lambda name, args: sent.append((name, args)))
+    monkeypatch.setattr(queue._app, "send_task", lambda name, args, **kw: sent.append((name, args, kw)))
     u, d = uuid.uuid4(), uuid.uuid4()
     await queue.enqueue_document(u, d)
-    assert sent == [("health_body.process_document", [str(u), str(d)])]
+    await queue.enqueue_read(u, d)
+    await queue.enqueue_analysis(u, "correction")
+    assert sent[:2] == [
+        ("health_body.process_document", [str(u), str(d)], {}),
+        ("health_body.read_document", [str(u), str(d)], {}),
+    ]
+    name, args, kw = sent[2]
+    # Fase 4: só o id, o gatilho e a hora do pedido; com o atraso que junta mudanças seguidas.
+    assert (name, args[:2], kw) == ("health_body.analyze_person", [str(u), "correction"], {"countdown": 10})
+    assert datetime.fromisoformat(args[2]).tzinfo is not None
 
 
 # --- ver, baixar e uso do espaço (PR 5) ---

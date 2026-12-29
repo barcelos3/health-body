@@ -506,6 +506,16 @@ class Insight(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
 
 
+class RulesRollout(Base):
+    """Versões das regras da análise que o worker já mandou aplicar a todo mundo (decisão D11). Sem dados de pessoas."""
+
+    __tablename__ = "rules_rollouts"
+
+    version: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+    users: Mapped[int] = mapped_column(Integer, server_default="0")
+
+
 __all__ = [
     "AnalysisRun",
     "AnalyteSynonym",
@@ -523,6 +533,7 @@ __all__ = [
     "ProcessingEvent",
     "Profile",
     "RefreshToken",
+    "RulesRollout",
     "ScoreSnapshot",
     "User",
     "UserKey",

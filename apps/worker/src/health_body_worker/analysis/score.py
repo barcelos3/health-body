@@ -85,6 +85,24 @@ def _order(r: Result) -> tuple[date, str]:
     return r.day, r.observation_id
 
 
+def classify_series(results: list[Result], rules: Rules) -> dict[str, StatusResult]:
+    """Status de cada resultado, com a tendência das coletas do mesmo analito até ele (para "perto do limite")."""
+    ordered = sorted(results, key=_order)
+    out: dict[str, StatusResult] = {}
+    for r in ordered:
+        points = [
+            Point(o.day, o.value, o.qualifier is not None, o.lab)
+            for o in ordered
+            if o.analyte == r.analyte and _order(o) <= _order(r) and o.value is not None
+        ]
+        trend = compute(points, r.reference, rules.trend)
+        approaching = trend.approaching if trend is not None else None
+        out[r.observation_id] = classify(
+            r.value, r.qualifier, r.reference, r.critical, rules.status, approaching=approaching
+        )
+    return out
+
+
 def _weight(day: date, as_of: date, tau: float) -> float:
     return math.exp(-(as_of - day).days / tau)
 
@@ -96,16 +114,9 @@ def score_as_of(results: list[Result], as_of: date, rules: Rules) -> OverallScor
     window = [r for r in results if start <= r.day <= as_of]
 
     scored: dict[str, list[tuple[Result, float]]] = defaultdict(list)
+    statuses = classify_series(window, rules)
     for r in sorted(window, key=_order):
-        points = [
-            Point(o.day, o.value, o.qualifier is not None, o.lab)
-            for o in window
-            if o.analyte == r.analyte and o.day <= r.day and o.value is not None
-        ]
-        trend = compute(points, r.reference, rules.trend)
-        approaching = trend.approaching if trend is not None else None
-        status = classify(r.value, r.qualifier, r.reference, r.critical, rules.status, approaching=approaching)
-        s = result_score(r.value, status, sr)
+        s = result_score(r.value, statuses[r.observation_id], sr)
         if s is not None:
             scored[r.analyte].append((r, s))
 

@@ -25,6 +25,7 @@ from health_body_api.catalog import Analyte, Catalog, load_catalog
 from health_body_api.config import Settings, get_settings
 from health_body_api.deps import Authed, get_authed
 from health_body_api.errors import problem
+from health_body_api.queue import request_analysis
 from health_body_api.schemas import (
     AnalyteOut,
     AnalytesOut,
@@ -153,10 +154,16 @@ async def get_exam(exam_id: uuid.UUID, auth: AuthedDep) -> ExamOut:
 
 @router.patch("/exams/{exam_id}", response_model=ExamOut)
 async def update_exam(
-    exam_id: uuid.UUID, body: ExamUpdateIn, auth: AuthedDep, settings: SettingsDep, request: Request
+    exam_id: uuid.UUID,
+    body: ExamUpdateIn,
+    auth: AuthedDep,
+    settings: SettingsDep,
+    background: BackgroundTasks,
+    request: Request,
 ) -> ExamOut | Response:
-    """Corrige a data da coleta. Limpa os motivos de revisão da data (ausente, inválida ou futura)."""
-    await _lock_exam(auth.db, exam_id)
+    """Corrige a data da coleta. Limpa os motivos de revisão da data (ausente, inválida ou futura). Num exame pronto,
+    pede a análise de novo (a data muda a ordem da série)."""
+    exam = await _lock_exam(auth.db, exam_id)
     # Um dia de folga: a pessoa pode estar num fuso adiante do servidor.
     if not _EARLIEST <= body.collected_at <= date.today() + timedelta(days=1):
         return problem(422, "Dados inválidos", errors=[{"field": "collected_at", "code": "out_of_range"}])
@@ -174,6 +181,8 @@ async def update_exam(
         resource=str(exam_id),
         ip_hash=ip_hash(request, settings),
     )
+    if exam.status == "ready":  # type: ignore[attr-defined]
+        request_analysis(background, request, auth.user_id, "correction")
     return await _exam_out(auth.db, exam_id)
 
 
@@ -202,6 +211,7 @@ async def update_observation(
     auth: AuthedDep,
     catalog: CatalogDep,
     settings: SettingsDep,
+    background: BackgroundTasks,
     request: Request,
 ) -> ObservationOut | Response:
     """Corrige o valor, o qualificador, a unidade ou o analito de um resultado.
@@ -280,6 +290,8 @@ async def update_observation(
         resource=str(observation_id),
         ip_hash=ip_hash(request, settings),
     )
+    if row.exam_status == "ready":
+        request_analysis(background, request, auth.user_id, "correction")
     out = (await auth.db.execute(text(_OBS + "WHERE o.id = :o"), {"o": observation_id})).one()
     return _observation(out)
 
@@ -328,6 +340,7 @@ async def confirm_exam(
             resource=str(exam_id),
             ip_hash=ip_hash(request, settings),
         )
+        request_analysis(background, request, auth.user_id, "exam_confirmed")
     if messages:
         background.add_task(events.publish, request.app.state.redis, settings.events_prefix, auth.user_id, messages)
     return ExamConfirmed(exam=await _exam_out(auth.db, exam_id), confirmed=confirmed, skipped=total - confirmed)
