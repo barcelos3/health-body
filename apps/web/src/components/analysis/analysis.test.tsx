@@ -136,8 +136,20 @@ const TREND: NonNullable<AnalyteSeries["trend"]> = {
   lab_changed: true,
 };
 
+const NO_INSIGHTS = {
+  enabled: false,
+  insights: [],
+  collections: 0,
+  first_collected_at: null,
+  last_collected_at: null,
+  updated_at: null,
+  refresh_available_at: null,
+  critical: [],
+  clinical_review: "pending",
+};
+
 beforeEach(() => {
-  routes = { "GET /api/v1/me": () => json(200, ME) };
+  routes = { "GET /api/v1/me": () => json(200, ME), "GET /api/v1/insights": () => json(200, NO_INSIGHTS) };
   resetSessionForTests();
   setSession("tok", 600);
   vi.stubGlobal(
@@ -276,10 +288,45 @@ describe("página do analito", () => {
     expect(screen.getByText("+5 mg/dL (+3,7%)")).toBeDefined();
   });
 
+  it("insights do analito: cartão sem o link para a própria página; desligados convidam a ligar", async () => {
+    routes["GET /api/v1/analytes/ldl/series"] = () => json(200, series(five, TREND));
+    routes["GET /api/v1/insights"] = () =>
+      json(200, {
+        ...NO_INSIGHTS,
+        enabled: true,
+        insights: [
+          {
+            id: "i1",
+            scope: "analyte",
+            analyte: LDL,
+            severity: "attention",
+            title: "LDL subindo há 5 coletas",
+            body: "O LDL foi de 118 para 140 mg/dL em 21 meses.",
+            questions_for_doctor: [],
+            evidence: [{ ...five[4], analyte: LDL, observation_id: "o1", exam_id: "e1" }],
+            stale: false,
+            created_at: "2026-12-29T10:00:00Z",
+          },
+        ],
+      });
+    render(<AnalytePage slug="ldl" />);
+    const section = await screen.findByRole("region", { name: "O que a IA notou" });
+    expect(within(section).getByRole("article", { name: "LDL subindo há 5 coletas" })).toBeDefined();
+    expect(within(section).queryByRole("link", { name: /^Ver LDL/ })).toBeNull();
+    expect(within(section).getByRole("link", { name: "Ver todos os insights" })).toHaveAttribute("href", "/insights");
+    cleanup();
+    routes["GET /api/v1/insights"] = () => json(200, NO_INSIGHTS);
+    render(<AnalytePage slug="ldl" />);
+    expect(await screen.findByText(/Com os insights ligados, a IA explica/)).toBeDefined();
+    expect(screen.getByRole("link", { name: "Ligar insights" })).toHaveAttribute("href", "/insights");
+  });
+
   it("com uma coleta só, sem dados suficientes para a tendência", async () => {
     routes["GET /api/v1/analytes/ldl/series"] = () => json(200, series([five[4]]));
+    routes["GET /api/v1/insights"] = () => json(200, { ...NO_INSIGHTS, enabled: true });
     render(<AnalytePage slug="ldl" />);
     expect(await screen.findByText(/Sem dados suficientes para a tendência/)).toBeDefined();
+    expect(await screen.findByText(/Com mais coletas, a IA conta aqui como o seu LDL colesterol mudou/)).toBeDefined();
     expect(screen.queryByRole("img")).toBeNull();
     expect(screen.queryByRole("group", { name: "Período" })).toBeNull();
     expect(screen.getByText("1 coleta · 1 laboratório")).toBeDefined();

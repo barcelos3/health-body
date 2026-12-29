@@ -27,7 +27,7 @@ const MENU: { icon: IconName; label: string; href?: string }[] = [
   { icon: "flask-conical", label: "Exames", href: "/exames" },
   { icon: "file-text", label: "Documentos", href: "/documentos" },
   { icon: "trending-up", label: "Tendências" },
-  { icon: "sparkles", label: "Insights" },
+  { icon: "sparkles", label: "Insights", href: "/insights" },
 ];
 
 export const TABS = [

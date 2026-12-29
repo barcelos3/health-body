@@ -13,7 +13,7 @@ from health_body_api.config import Settings
 
 _log = structlog.get_logger("queue")
 
-AnalysisTrigger = Literal["exam_confirmed", "correction", "exam_deleted", "consent"]
+AnalysisTrigger = Literal["exam_confirmed", "correction", "exam_deleted", "consent", "refresh"]
 
 
 class TaskQueue(Protocol):

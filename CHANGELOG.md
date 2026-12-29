@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 4, PR 12a: insights nas telas. API `GET /v1/insights` (todos ou por analito, com as evidências resolvidas, a base em coletas, quando foram atualizados, quando dá para atualizar e o aviso crítico) e `POST /v1/insights/refresh` (consentimento obrigatório e intervalo de 10 minutos, `429` com `Retry-After`). Web: tela `/insights` (Penpot Insights, Desligados e Consentimento), com os cartões de severidade, "Em que se baseia", perguntas para o médico, o aviso fixo de valor crítico e o rodapé; ligar e atualizar consultam de novo até a rodada terminar. Página do analito com "O que a IA notou". Item Insights do menu com link. e2e: ligar na tela até os insights escritos, axe, botão desligado no intervalo, a página do analito e o celular sem rolagem lateral.
+
+### Adicionado
 - Fase 4, PR 11: guardrails dos insights (`analysis/guardrails.py`; D9, tarefa 4.7). Cada insight passa por caracteres de controle, evidência do mesmo exame, severidade no máximo a do pior status das evidências, termos proibidos da lista versionada `catalog/insights/guardrails-v1.yaml` (diagnóstico, doença, remédio e suplemento, dose, instrução de tratamento, urgência), datas exatas, meses e durações entre evidências e números (com tolerância de arredondamento e milhar com ponto). A primeira falha descarta e conta o motivo. A rodada grava `v1+g1` (prompt e lista) e o cache depende dos dois. Conjunto dourado `tests/fixtures/insights-golden/v1.json` com 33 casos (9 bons, 24 ruins); a gravação real da série passa sem descartes. O worker declara `pyyaml`.
 
 ### Adicionado

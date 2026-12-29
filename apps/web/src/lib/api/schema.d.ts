@@ -586,6 +586,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Insights
+         * @description Os insights da pessoa (todos ou os de um analito), com as evidências resolvidas, e o que a tela Insights mostra
+         *     em volta: se estão ligados, a base (coletas), quando foram atualizados, quando dá para atualizar e o aviso de
+         *     valor crítico (texto fixo da tela). Insight com evidência que saiu da análise (exame voltou para revisão) some.
+         */
+        get: operations["insights_v1_insights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/insights/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh Insights
+         * @description Pede uma rodada de insights. Exige o consentimento `ai_insights` (`409 consent_required`) e respeita o
+         *     intervalo do provedor por pessoa (`429 insights_refresh_too_soon`, com `Retry-After`). Com o mesmo resumo, o
+         *     worker não chama o provedor de novo e os insights ficam como estão.
+         */
+        post: operations["refresh_insights_v1_insights_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me": {
         parameters: {
             query?: never;
@@ -1034,6 +1078,24 @@ export interface components {
             /** History */
             history: components["schemas"]["ConsentRecord"][];
         };
+        /**
+         * CriticalResult
+         * @description Último resultado crítico de um analito, para o aviso fixo (D12): o texto é da tela, nunca da IA.
+         */
+        CriticalResult: {
+            analyte: components["schemas"]["AnalyteRef"];
+            /**
+             * Collected At
+             * Format: date
+             */
+            collected_at: string;
+            /** Status Side */
+            status_side: ("low" | "high") | null;
+            /** Value */
+            value: string;
+            /** Value Qualifier */
+            value_qualifier: ("<" | "<=" | ">" | ">=") | null;
+        };
         /** DocumentCreateIn */
         DocumentCreateIn: {
             /** Filename */
@@ -1243,6 +1305,99 @@ export interface components {
             status: "ok";
             /** Version */
             version: string;
+        };
+        /**
+         * InsightEvidence
+         * @description Um resultado em que o insight se baseia, como a tela mostra ("LDL colesterol · 140 mg/dL · dez/26").
+         */
+        InsightEvidence: {
+            analyte: components["schemas"]["AnalyteRef"];
+            /**
+             * Collected At
+             * Format: date
+             */
+            collected_at: string;
+            /**
+             * Exam Id
+             * Format: uuid
+             */
+            exam_id: string;
+            /**
+             * Observation Id
+             * Format: uuid
+             */
+            observation_id: string;
+            /** Status */
+            status: ("normal" | "attention" | "abnormal" | "critical") | null;
+            /** Status Side */
+            status_side: ("low" | "high") | null;
+            /** Value */
+            value: string;
+            /** Value Qualifier */
+            value_qualifier: ("<" | "<=" | ">" | ">=") | null;
+        };
+        /** InsightOut */
+        InsightOut: {
+            analyte: components["schemas"]["AnalyteRef"] | null;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Evidence */
+            evidence: components["schemas"]["InsightEvidence"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Questions For Doctor */
+            questions_for_doctor: string[];
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "analyte" | "exam" | "overall";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "info" | "attention" | "important";
+            /** Stale */
+            stale: boolean;
+            /** Title */
+            title: string;
+        };
+        /** InsightsOut */
+        InsightsOut: {
+            /**
+             * Clinical Review
+             * @enum {string}
+             */
+            clinical_review: "pending" | "reviewed";
+            /** Collections */
+            collections: number;
+            /** Critical */
+            critical: components["schemas"]["CriticalResult"][];
+            /** Enabled */
+            enabled: boolean;
+            /** First Collected At */
+            first_collected_at: string | null;
+            /** Insights */
+            insights: components["schemas"]["InsightOut"][];
+            /** Last Collected At */
+            last_collected_at: string | null;
+            /** Refresh Available At */
+            refresh_available_at: string | null;
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /** InsightsRefreshOut */
+        InsightsRefreshOut: {
+            /** Queued */
+            queued: boolean;
         };
         /** LoginIn */
         LoginIn: {
@@ -2806,6 +2961,84 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    insights_v1_insights_get: {
+        parameters: {
+            query?: {
+                analyte?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refresh_insights_v1_insights_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightsRefreshOut"];
+                };
+            };
+            /** @description Insights desligados */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Cedo demais */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

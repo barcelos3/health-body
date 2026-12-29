@@ -131,6 +131,9 @@ class Settings(BaseSettings):
     analysis_task: str = "health_body.analyze_person"  # Fase 4: status, tendência e notas
     # Espera antes da análise, para juntar mudanças seguidas numa rodada só (decisão D10 do plano da Fase 4).
     analysis_delay_seconds: int = 10
+    # Fase 4 (D10): uma chamada ao provedor de insights a cada tanto por pessoa; o worker usa o mesmo número
+    # (HB_INSIGHTS_MIN_INTERVAL_SECONDS), e a API só usa para responder 429 e dizer quando dá para atualizar.
+    insights_min_interval_seconds: int = 600
     extract_per_hour: int = 30  # pedidos de nova leitura (`POST /v1/documents/{id}/extract`) por pessoa
 
     @model_validator(mode="after")

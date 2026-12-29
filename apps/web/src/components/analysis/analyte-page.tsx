@@ -6,9 +6,10 @@ import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/account/account-shell";
 import { SeriesChart } from "@/components/analysis/series-chart";
 import { EDUCATIONAL } from "@/components/exams/exams-page";
+import { InsightCard, inSentence } from "@/components/insights/insight-card";
 import { StatusChip } from "@/components/status-chip/status-chip";
 import { Icon } from "@/components/ui/icon";
-import { getSeries, type AnalyteSeries, type SeriesPoint } from "@/lib/api/analysis";
+import { getInsights, getSeries, type AnalyteSeries, type Insights, type SeriesPoint } from "@/lib/api/analysis";
 import { genericMessage } from "@/lib/api/problems";
 import { CATEGORIES } from "@/lib/exams/labels";
 import { formatIsoDay, formatMonthYear } from "@/lib/format";
@@ -79,9 +80,12 @@ export function AnalytePage({ slug }: { slug: string }) {
   const [data, setData] = useState<AnalyteSeries | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [period, setPeriod] = useState<Period>("all");
+  const [insights, setInsights] = useState<Insights | null>(null);
 
   useEffect(() => {
     void getSeries(slug).then((r) => (r.ok ? setData(r.data) : setError(genericMessage(r.problem))));
+    // Os insights são um extra: se não vierem, a página segue sem eles.
+    void getInsights(slug).then((r) => r.ok && setInsights(r.data));
   }, [slug]);
 
   const fmt = useMemo(() => {
@@ -237,6 +241,31 @@ export function AnalytePage({ slug }: { slug: string }) {
               />
               <Tile label="Exames no período" value={`${shown.length} ${shown.length === 1 ? "resultado" : "resultados"}`} />
             </div>
+          )}
+        </section>
+      )}
+      {data && lastPoint && insights && (
+        <section aria-labelledby="insights-analito" className="flex min-w-0 flex-col gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="insights-analito" className="text-md font-semibold text-fg">
+              O que a IA notou
+            </h2>
+            <Link href="/insights" className="text-sm font-semibold text-brand underline-offset-2 hover:underline">
+              {insights.enabled ? "Ver todos os insights" : "Ligar insights"}
+            </Link>
+          </div>
+          {insights.enabled && insights.insights.length > 0 ? (
+            insights.insights.map((i) => (
+              <InsightCard key={i.id} insight={i} headingLevel={3} hideLink={i.analyte?.slug === slug} />
+            ))
+          ) : (
+            <p className="rounded-xl bg-subtle px-4 py-3 text-sm text-fg-secondary">
+              {!insights.enabled
+                ? `Com os insights ligados, a IA explica em poucas palavras como o seu ${inSentence(name)} mudou.`
+                : all.length < 2
+                  ? `Com mais coletas, a IA conta aqui como o seu ${inSentence(name)} mudou ao longo do tempo.`
+                  : "Ainda não há insight sobre este exame."}
+            </p>
           )}
         </section>
       )}
