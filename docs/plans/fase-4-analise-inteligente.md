@@ -1,6 +1,6 @@
 # Plano · Fase 4 · Análise inteligente
 
-- **Status:** proposto em 28/12/2026, aguardando as decisões D1 a D4 do Diego (as recomendações D5 a D12 valem se não houver objeção)
+- **Status:** aprovado em 28/12/2026 (D1 a D4 decididas pelo Diego com as recomendações; D5 a D12 aceitas)
 - **Base:** [06 · Planejamento](../06-planejamento-e-etapas.md) (tarefas 4.1 a 4.10), [04 · Pipeline de IA](../04-pipeline-de-ia.md) (status, pontuação e insights), [03 · Modelo de dados](../03-modelo-de-dados.md), [ADR 0002](../adr/0002-ia-hibrida-regras-decidem.md), [ADR 0008](../adr/0008-provedor-de-ia-e-o-que-vai-para-ele.md), [checklist OWASP Top 10 para LLM](../security/owasp-llm-top10.md)
 - **Objetivo:** para cada resultado confirmado, um status calculado por regra; para cada analito com mais de uma coleta, a série e a tendência; notas por categoria e geral com a cobertura; aviso fixo nos valores críticos; e insights escritos pela IA que só citam o que as regras e os resultados mostram.
 - **Duração:** 3 semanas, em 14 PRs pequenos. Cada PR passa no CI e atualiza README, docs e CHANGELOG.
@@ -10,10 +10,10 @@
 
 | # | Decisão | Opções | Recomendação |
 |---|---|---|---|
-| D1 | **Revisor clínico** (tarefa 4.9) | Nomear agora um profissional de saúde; seguir sem e revisar antes do beta | **Seguir sem bloquear a fase:** todos os limiares, pesos, curvas e a lista de termos proibidos ficam marcados "a revisar" no arquivo de regras, e o PR 12 gera um pacote para o revisor (regras em tabela legível e uma amostra de insights do conjunto dourado). A revisão clínica registrada passa a ser condição do **beta** (Fase 8), não do fecho desta fase. Preciso que você indique quem será, ou se prefere que a fase só feche depois da revisão |
-| D2 | **Consentimento dos insights** | Nova versão do termo `ai_processing`; tipo separado `ai_insights` | **Tipo separado `ai_insights`**, com texto versionado próprio. O termo atual diz que a IA "só transcreve"; os insights mandam ao provedor outro conteúdo (o resumo dos resultados ao longo do tempo) e com outra finalidade. Separado, a pessoa pode ter a leitura ligada e os insights desligados (LGPD, consentimento por finalidade). Sem ele, o app mostra status, tendência, notas e o aviso de valor crítico, que são regras |
-| D3 | **O que vai ao provedor nos insights** | Valores com datas exatas, sexo e idade; resumo mais grosso | **Resumo sem identificação:** nome do analito, valores, unidades, faixas, status e tendência calculados, datas como **mês e ano** relativos ("há 9 meses") e faixa etária em décadas, sem sexo quando a faixa não depender dele. Cada resultado vai com um identificador curto (`r1`, `r2`) que só o worker liga ao `observation_id`. Nada de nome, documento, laboratório, PDF nem texto do laudo. Mesmo provedor e região da leitura (ADR 0008) |
-| D4 | **Onde os insights aparecem nesta fase** | Só pela API; tela Insights e na página do analito; também no Resumo | **Tela Insights** (`/insights`, hoje "em breve" no menu) e o insight do analito na **página do analito** (board "Exame / LDL" do Penpot). O cartão de insights do Resumo entra com o dashboard (Fase 5). O board Insights ainda não existe no Penpot: sai no PR 0 |
+| D1 | **Revisor clínico** (tarefa 4.9; decidida pelo Diego em 28/12/2026) | Nomear agora um profissional de saúde; seguir sem e revisar antes do beta | **Seguir sem bloquear a fase:** todos os limiares, pesos, curvas e a lista de termos proibidos ficam marcados "a revisar" no arquivo de regras, e o PR 12 gera um pacote para o revisor (regras em tabela legível e uma amostra de insights do conjunto dourado). A revisão clínica registrada passa a ser condição do **beta** (Fase 8), não do fecho desta fase. O nome do revisor fica para antes do beta |
+| D2 | **Consentimento dos insights** (decidida pelo Diego em 28/12/2026) | Nova versão do termo `ai_processing`; tipo separado `ai_insights` | **Tipo separado `ai_insights`**, com texto versionado próprio. O termo atual diz que a IA "só transcreve"; os insights mandam ao provedor outro conteúdo (o resumo dos resultados ao longo do tempo) e com outra finalidade. Separado, a pessoa pode ter a leitura ligada e os insights desligados (LGPD, consentimento por finalidade). Sem ele, o app mostra status, tendência, notas e o aviso de valor crítico, que são regras. Desligar apaga os insights já escritos (texto do diálogo no Penpot) |
+| D3 | **O que vai ao provedor nos insights** (decidida pelo Diego em 28/12/2026) | Valores com datas exatas, sexo e idade; resumo mais grosso | **Resumo sem identificação:** nome do analito, valores, unidades, faixas, status e tendência calculados, datas como **mês e ano** relativos ("há 9 meses") e faixa etária em décadas, sem sexo quando a faixa não depender dele. Cada resultado vai com um identificador curto (`r1`, `r2`) que só o worker liga ao `observation_id`. Nada de nome, documento, laboratório, PDF nem texto do laudo. Mesmo provedor e região da leitura (ADR 0008) |
+| D4 | **Onde os insights aparecem nesta fase** (decidida pelo Diego em 28/12/2026) | Só pela API; tela Insights e na página do analito; também no Resumo | **Tela Insights** (`/insights`, hoje "em breve" no menu) e o insight do analito na **página do analito** (board "Exame / LDL" do Penpot). O cartão de insights do Resumo entra com o dashboard (Fase 5). O board Insights ainda não existe no Penpot: sai no PR 0 |
 | D5 | **Qual faixa decide o status** | Sempre a do catálogo; a do laudo quando existir | **A do laudo** (`ref_source = lab`), porque o método do laboratório muda a faixa; sem ela, a do catálogo pelo sexo e a idade do perfil; sem nenhuma, o resultado fica **sem status** ("sem faixa"), nunca "normal". Limites críticos sempre do catálogo |
 | D6 | **Faixas de um lado só** ("abaixo de 130", "acima de 40") | Tratar como faixa de largura zero; usar o próprio limite como escala | **O limite como escala:** a largura `W` da fórmula do documento 04 vira `W = |limite|` para faixa de um lado só. Assim "até 10% fora" quer dizer 10% do valor-limite (LDL 130 → atenção até 143, alterado acima). O documento 04 é atualizado com isso no PR 1 |
 | D7 | **Tendência** | Só variação entre as duas últimas; inclinação Theil–Sen | **Variação** (absoluta e percentual) com 2 coletas e **Theil–Sen** com 3 ou mais, por dia, sobre as coletas do mesmo analito em unidade canônica. "Estável" se a variação total for menor que 5% de `W`; senão "melhorando" ou "piorando" conforme o valor se aproxima ou se afasta da faixa (para faixa de dois lados, do centro dela). "Mesma direção em 3 ou mais coletas seguidas" vira o sinal "atenção à direção" do board Tendências. Laboratórios diferentes na série ficam marcados ("novo laboratório"), sem ajuste |
@@ -56,9 +56,15 @@
 - Gráfico: SVG próprio, sem biblioteca, com tabela equivalente para leitores de tela (a escolha da biblioteca de gráficos fica para o dashboard, Fase 5).
 
 ## 3. Telas no Penpot (PR 0)
-- **Novos boards:** Insights / Desktop e Mobile; Consentimento de insights (diálogo), desktop e mobile; aviso de valor crítico (no Exame lido e na página do analito).
-- **Ajustes:** selos de status no Exame lido (desktop e mobile); "sem faixa" no Status Chip; estado "sem dados suficientes" na página do analito com uma coleta só.
-- Contraste AA, alvo de toque de 44 px, foco visível e estados de erro, como nos outros.
+- **Feito em 28/12/2026:**
+  - Status Chip ganhou a variante **Sem faixa** (`No range`, tokens `color.bg.subtle` e `color.text.secondary`, ícone de círculo com traço).
+  - **Exame analisado / Desktop e Mobile**: o Exame lido com a coluna Estado (Normal, Atenção, Alterado, Crítico e Sem faixa, sempre com o texto e um detalhe como "Acima da faixa"), o aviso fixo de valor crítico no topo ("Potássio em 6,8 mmol/L, muito acima da faixa. Procure atendimento médico.") e o rodapé sobre as regras em revisão clínica.
+  - **Insights / Desktop e Mobile**: o aviso crítico por regra, cartões com o grau (Informativo, Atenção, Importante), título, texto, "Em que se baseia" com cada resultado citado, "Para conversar com seu médico", o link para o analito e o rodapé "Informação educativa. Não substitui avaliação médica.".
+  - **Insights / Desligados / Desktop**: estado vazio com "Ligar insights"; status, tendências e avisos continuam.
+  - **Insights / Consentimento / Desktop e Mobile**: o diálogo do termo `ai_insights` (o que vai para a IA, onde é processado, a IA não decide, desligar apaga os insights, termo completo).
+- **Fica para o PR 8:** o estado "sem dados suficientes" da página do analito (board "Exame / LDL") com uma coleta só.
+- **Ponto aberto para o PR 12:** no celular, a barra de abas não tem Insights (Resumo, Exames, Enviar, Tendências, Documentos). Nesta fase o web não usa a barra de abas (voltar e título, como no Perfil); a entrada dos insights no celular é revista com o dashboard (Fase 5).
+- Contraste AA conferido nos selos e nos avisos; alvo de toque de 44 px nos botões.
 
 ## 4. Sequência de PRs
 
@@ -102,4 +108,5 @@
 
 | PR | Situação |
 |---|---|
-| Plano | Proposto |
+| Plano | Feito (#58) |
+| 0 · Telas no Penpot (seção 3) | Feito |
