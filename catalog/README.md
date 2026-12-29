@@ -44,5 +44,10 @@ Parâmetros da análise da Fase 4, um arquivo por versão (`v1.yaml`, `v2.yaml`.
 | `trend.stable_margin` | Variação no período menor que esta fração de `W`: Estável |
 | `trend.step_flat_margin` | Passo entre duas coletas menor que esta fração de `W` não conta na sequência |
 | `trend.streak_min` | Coletas seguidas na mesma direção para o sinal "atenção à direção" |
+| `score.boundary`, `quarter`, `far`, `critical` | Nota do resultado logo fora da faixa, a 25% de `W` fora, a 100% de `W` fora e quando é crítico (dentro da faixa: 100) |
+| `score.tau_days`, `window_days` | Peso por tempo `exp(−dias / tau_days)` e janela das coletas que entram |
+| `score.min_analytes`, `min_categories` | Mínimo de analitos para a nota da categoria e de categorias para a nota geral |
+| `score.trend_adjust_max` | Ajuste máximo da categoria pela tendência (para mais ou para menos) |
+| `score.weights` | Peso de relevância clínica por analito (`slug: peso`); sem entrada, 1. Só slugs do catálogo |
 
 As fórmulas estão em [`docs/04-pipeline-de-ia.md`](../docs/04-pipeline-de-ia.md). Para validar: `cd apps/api && uv run pytest tests/test_rules.py`.

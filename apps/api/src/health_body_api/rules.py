@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 _FILE = re.compile(r"^v(\d+)\.yaml$")
 
@@ -36,11 +36,31 @@ class TrendRules(_Model):
     streak_min: Annotated[int, Field(ge=2)]
 
 
+class ScoreRules(_Model):
+    boundary: Annotated[float, Field(ge=0, le=100)]
+    quarter: Annotated[float, Field(ge=0, le=100)]
+    far: Annotated[float, Field(ge=0, le=100)]
+    critical: Annotated[float, Field(ge=0, le=100)]
+    tau_days: Annotated[float, Field(gt=0)]
+    window_days: Annotated[int, Field(gt=0)]
+    min_analytes: Annotated[int, Field(ge=1)]
+    min_categories: Annotated[int, Field(ge=1)]
+    trend_adjust_max: Annotated[float, Field(ge=0, le=50)]
+    weights: dict[str, Annotated[float, Field(gt=0)]]
+
+    @model_validator(mode="after")
+    def _ordered(self) -> Self:
+        if not (100 >= self.boundary >= self.quarter >= self.far >= self.critical):
+            raise ValueError("as notas precisam cair: 100 >= boundary >= quarter >= far >= critical")
+        return self
+
+
 class Rules(_Model):
     version: Annotated[int, Field(ge=1)]
     clinical_review: Literal["pending", "reviewed"]
     status: StatusRules
     trend: TrendRules
+    score: ScoreRules
 
 
 class RulesError(ValueError):
