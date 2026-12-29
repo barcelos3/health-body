@@ -18,3 +18,21 @@ trend:
   step_flat_margin: 0.01
   # Coletas seguidas na mesma direção para o sinal "atenção à direção" do board Tendências.
   streak_min: 3
+
+score:
+  # Nota de cada resultado: 100 dentro da faixa; logo fora, `boundary`; cai em linha reta até `quarter` a 25% de W
+  # fora e até `far` a 100% de W fora (e fica nela); crítico vale `critical`. Sem status, o resultado não entra.
+  boundary: 70
+  quarter: 40
+  far: 20
+  critical: 10
+  # Peso por tempo: exp(-dias desde a coleta / tau_days). Só entram coletas dos últimos `window_days`.
+  tau_days: 180
+  window_days: 730
+  # Nota da categoria só com pelo menos `min_analytes` analitos; nota geral só com `min_categories` categorias.
+  min_analytes: 2
+  min_categories: 3
+  # Ajuste da categoria pela tendência: (melhorando - piorando) / analitos, vezes este máximo.
+  trend_adjust_max: 10
+  # Peso por relevância clínica de cada analito (slug: peso). Quem não está aqui pesa 1 (decisão D8).
+  weights: {}

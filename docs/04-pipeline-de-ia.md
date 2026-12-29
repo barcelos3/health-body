@@ -53,11 +53,14 @@ Para cada analito com 2 ou mais coletas, em unidade canônica. Implementação: 
 
 ## Pontuação de saúde (0 a 100)
 
-1. **Nota por resultado `s`:** 100 dentro da faixa; cai linearmente até 70 na fronteira da faixa; entre 70 e 40 até 25% de `W` fora; abaixo de 40 além disso; 0 a 20 se crítico.
-2. **Peso por tempo:** exames recentes valem mais, `w_t = exp(−Δdias / 180)`.
-3. **Nota da categoria:** média ponderada das notas dos analitos da categoria (pesos de relevância clínica por analito) com o peso por tempo; ajuste de ±10 pela tendência.
-4. **Nota geral:** média ponderada das categorias com cobertura mínima; a tela mostra a **cobertura** ("baseada em 6 de 9 categorias") para não passar falsa precisão.
-5. **Explicabilidade:** cada nota abre a lista dos resultados que mais pesaram.
+Implementação: `apps/worker/src/health_body_worker/analysis/score.py`; parâmetros em `score` de [`catalog/rules/v1.yaml`](../catalog/rules/v1.yaml).
+
+1. **Nota por resultado:** 100 dentro da faixa; logo fora, 70; em linha reta até 40 a 25% de `W` fora e até 20 a 100% de `W` fora, onde fica; crítico, 10. Um valor dentro da faixa que já é Atenção pela tendência (perto do limite e indo para ele) vale 70. Sem status, o resultado não entra.
+2. **Nota do analito:** média das coletas dos últimos 24 meses com o peso por tempo `w_t = exp(−Δdias / 180)`, contado da data da nota.
+3. **Nota da categoria:** média das notas dos analitos com o peso de relevância clínica de cada um (todos 1 até a revisão clínica), mais o ajuste pela tendência, de −10 a +10: (analitos melhorando − piorando) / analitos × 10. Precisa de pelo menos 2 analitos na janela; senão, "sem dados suficientes". Fica entre 0 e 100.
+4. **Nota geral:** média das categorias com nota, só com pelo menos 3; a tela mostra a **cobertura** ("baseada em 6 de 9 categorias") para não passar falsa precisão.
+5. **Explicabilidade:** cada nota traz os até 3 resultados que mais a puxaram para baixo.
+6. **Histórico:** a nota é calculada em cada data de coleta, só com o que existia até ela (gráfico do board Tendências).
 
 Todos os parâmetros são configuráveis e a fórmula é pública na documentação.
 
