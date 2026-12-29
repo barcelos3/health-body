@@ -42,7 +42,7 @@ from health_body_api.deps import (
 )
 from health_body_api.downloads import DownloadTickets, Ticket
 from health_body_api.errors import problem, rate_limited
-from health_body_api.queue import TaskQueue
+from health_body_api.queue import TaskQueue, request_analysis
 from health_body_api.schemas import (
     DocumentCreated,
     DocumentCreateIn,
@@ -394,7 +394,12 @@ async def storage_usage(auth: AuthedDep, settings: SettingsDep) -> StorageUsage:
 
 
 def _sse(message: dict[str, Any]) -> str:
-    return f"id: {message['id']}\nevent: progress\ndata: {json.dumps(message, separators=(',', ':'))}\n\n"
+    data = json.dumps(message, separators=(",", ":"))
+    if message.get("kind") == "analysis":
+        # Fase 4: a análise da pessoa mudou (status, notas). Sem id: não fica no banco nem volta pelo Last-Event-ID;
+        # quem perdeu a mensagem vê o resultado novo na próxima leitura da tela.
+        return f"event: analysis\ndata: {data}\n\n"
+    return f"id: {message['id']}\nevent: progress\ndata: {data}\n\n"
 
 
 @router.get(
@@ -446,7 +451,9 @@ async def document_events(
                 raw = await pubsub.get_message(ignore_subscribe_messages=True, timeout=wait)
                 if raw is not None:
                     message = json.loads(raw["data"])
-                    if message["id"] > start and message["id"] not in sent:
+                    if message.get("kind") == "analysis":
+                        yield _sse(message)
+                    elif message["id"] > start and message["id"] not in sent:
                         sent.add(message["id"])
                         yield _sse(message)
                 if loop.time() >= next_beat:
@@ -478,9 +485,11 @@ async def delete_document(
     auth: AuthedDep,
     settings: SettingsDep,
     store: StoreDep,
+    background: BackgroundTasks,
     request: Request,
 ) -> Response:
-    """Cancela um envio ou exclui um documento: apaga os objetos (quarentena e guardado), a linha e os eventos."""
+    """Cancela um envio ou exclui um documento: apaga os objetos (quarentena e guardado), a linha e os eventos. Um
+    documento pronto entra na análise: excluí-lo pede a análise de novo (as notas mudam)."""
     row = await _get(auth.db, document_id, lock=True)
     await store.delete(store.quarantine, row.quarantine_key)  # type: ignore[attr-defined]
     if row.storage_key:  # type: ignore[attr-defined]
@@ -496,6 +505,8 @@ async def delete_document(
         resource=str(document_id),
         ip_hash=ip_hash(request, settings),
     )
+    if row.status == "ready":  # type: ignore[attr-defined]
+        request_analysis(background, request, auth.user_id, "exam_deleted")
     return Response(status_code=204)
 
 

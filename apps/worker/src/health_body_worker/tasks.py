@@ -4,6 +4,7 @@ import asyncio
 import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from typing import Any
 
 from redis.asyncio import Redis
@@ -12,10 +13,12 @@ from health_body_api import events
 from health_body_api.catalog import load_catalog
 from health_body_api.config import Settings as ApiSettings
 from health_body_api.db import Database
+from health_body_api.rules import load_rules
 from health_body_api.security.crypto import ColumnCipher, parse_key
 from health_body_api.security.keys import KeyRing
 from health_body_api.storage import ObjectStore
 from health_body_worker import __version__
+from health_body_worker.analysis.run import AnalysisDeps, Trigger, analyze, rollout
 from health_body_worker.celery_app import app, settings
 from health_body_worker.clamav import ScanResult, scan
 from health_body_worker.extract_text import Reading, read_isolated
@@ -146,7 +149,40 @@ async def _run_read(user_id: uuid.UUID, document_id: uuid.UUID) -> str:
 )
 def read_document(user_id: str, document_id: str) -> str:
     """Fase 3: lê os resultados de um documento guardado (texto, OCR, IA, normalização)."""
-    return asyncio.run(_run_read(uuid.UUID(user_id), uuid.UUID(document_id)))
+    result = asyncio.run(_run_read(uuid.UUID(user_id), uuid.UUID(document_id)))
+    if result == "ready":  # Fase 4: exame pronto sem revisão entra na análise
+        request_analysis(user_id, "exam_confirmed")
+    return result
+
+
+def request_analysis(user_id: str, trigger: Trigger) -> None:
+    """Pede a análise com a hora do pedido e um atraso curto, como a API (`HB_ANALYSIS_DELAY_SECONDS`)."""
+    requested = datetime.now(UTC).isoformat()
+    analyze_person.apply_async(args=[user_id, trigger, requested], countdown=settings.analysis_delay_seconds)
+
+
+async def _run_analysis(user_id: uuid.UUID, trigger: Trigger, requested_at: datetime | None) -> dict[str, Any]:
+    async with _deps() as base:
+        api = base.api
+        cipher = (
+            ColumnCipher(parse_key(api.data_encryption_key.get_secret_value())) if api.data_encryption_key else None
+        )
+        deps = AnalysisDeps(db=base.db, catalog=load_catalog(), rules=load_rules(), cipher=cipher, publish=base.publish)
+        return await analyze(deps, user_id, trigger, requested_at)
+
+
+@app.task(  # type: ignore[untyped-decorator]
+    name="health_body.analyze_person",
+    autoretry_for=(TransientError, OSError),
+    retry_backoff=10,
+    retry_backoff_max=600,
+    retry_jitter=True,
+    max_retries=8,
+)
+def analyze_person(user_id: str, trigger: Trigger, requested_at: str | None = None) -> dict[str, Any]:
+    """Fase 4: status, tendência e notas da pessoa. Só ids e o gatilho chegam pela fila."""
+    when = datetime.fromisoformat(requested_at) if requested_at else None
+    return asyncio.run(_run_analysis(uuid.UUID(user_id), trigger, when))
 
 
 async def _run_sweep() -> int:
@@ -157,6 +193,10 @@ async def _run_sweep() -> int:
             scanning_minutes=settings.stuck_scanning_minutes,
         )
         reads = await stuck_reads(deps, minutes=settings.stuck_extracting_minutes)
+        # Fase 4 (D11): versão nova das regras, uma vez só, reanalisa todo mundo com documento pronto.
+        everyone = await rollout(deps.db, load_rules().version)
+    for user_id in everyone:
+        request_analysis(str(user_id), "rules_changed")
     for user_id, document_id in stuck:
         process_document.delay(str(user_id), str(document_id))
     for user_id, document_id in reads:

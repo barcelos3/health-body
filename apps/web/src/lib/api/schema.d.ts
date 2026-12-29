@@ -405,7 +405,8 @@ export interface paths {
         post?: never;
         /**
          * Delete Document
-         * @description Cancela um envio ou exclui um documento: apaga os objetos (quarentena e guardado), a linha e os eventos.
+         * @description Cancela um envio ou exclui um documento: apaga os objetos (quarentena e guardado), a linha e os eventos. Um
+         *     documento pronto entra na análise: excluí-lo pede a análise de novo (as notas mudam).
          */
         delete: operations["delete_document_v1_documents__document_id__delete"];
         options?: never;
@@ -536,7 +537,8 @@ export interface paths {
         head?: never;
         /**
          * Update Exam
-         * @description Corrige a data da coleta. Limpa os motivos de revisão da data (ausente, inválida ou futura).
+         * @description Corrige a data da coleta. Limpa os motivos de revisão da data (ausente, inválida ou futura). Num exame pronto,
+         *     pede a análise de novo (a data muda a ordem da série).
          */
         patch: operations["update_exam_v1_exams__exam_id__patch"];
         trace?: never;

@@ -128,6 +128,9 @@ class Settings(BaseSettings):
     broker_url: SecretStr | None = None
     document_task: str = "health_body.process_document"
     read_task: str = "health_body.read_document"  # Fase 3: leitura dos resultados
+    analysis_task: str = "health_body.analyze_person"  # Fase 4: status, tendência e notas
+    # Espera antes da análise, para juntar mudanças seguidas numa rodada só (decisão D10 do plano da Fase 4).
+    analysis_delay_seconds: int = 10
     extract_per_hour: int = 30  # pedidos de nova leitura (`POST /v1/documents/{id}/extract`) por pessoa
 
     @model_validator(mode="after")

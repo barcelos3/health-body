@@ -194,3 +194,18 @@ def test_nota_entre_0_e_100_e_a_ordem_da_entrada_nao_importa(results: list[Resul
         assert c.score == b.categories[c.category].score
     assert a.score is None or 0 <= a.score <= 100
     assert len(a.top_observation_ids) <= 3
+
+
+def test_coletas_no_mesmo_dia_nao_dependem_da_ordem_da_entrada() -> None:
+    from health_body_worker.analysis.score import classify_series
+
+    day = TODAY - timedelta(days=100)
+    rising = [
+        Result("o1", "ldl", "lipidios", day - timedelta(days=200), 110, None, LDL, None),
+        Result("o2", "ldl", "lipidios", day, 118, None, LDL, None),
+        Result("o3", "ldl", "lipidios", day, 125, None, LDL, None),  # mesmo dia, outro laboratório
+    ]
+    a = classify_series(rising, RULES)
+    b = classify_series(list(reversed(rising)), RULES)
+    assert a == b
+    assert a["o3"].status == "attention"  # 110 → 118 → 125 subindo, perto de 130

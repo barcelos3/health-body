@@ -3112,7 +3112,7 @@
     },
     "/v1/documents/{document_id}": {
       "delete": {
-        "description": "Cancela um envio ou exclui um documento: apaga os objetos (quarentena e guardado), a linha e os eventos.",
+        "description": "Cancela um envio ou exclui um documento: apaga os objetos (quarentena e guardado), a linha e os eventos. Um\ndocumento pronto entra na análise: excluí-lo pede a análise de novo (as notas mudam).",
         "operationId": "delete_document_v1_documents__document_id__delete",
         "parameters": [
           {
@@ -3602,7 +3602,7 @@
         ]
       },
       "patch": {
-        "description": "Corrige a data da coleta. Limpa os motivos de revisão da data (ausente, inválida ou futura).",
+        "description": "Corrige a data da coleta. Limpa os motivos de revisão da data (ausente, inválida ou futura). Num exame pronto,\npede a análise de novo (a data muda a ordem da série).",
         "operationId": "update_exam_v1_exams__exam_id__patch",
         "parameters": [
           {
