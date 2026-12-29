@@ -9,3 +9,4 @@ Textos de consentimento e de termos, versionados: `<tipo>/<versão>.md`. A vers�
 | `terms` | No cadastro (`2026-12-27` acrescentou a idade mínima de 18 anos) |
 | `health_data` | No cadastro, em caixa própria e desmarcada (LGPD, art. 11, I) |
 | `ai_processing` | No primeiro envio de PDF (Fase 2) |
+| `ai_insights` | Ao ligar os insights, em Insights ou em Privacidade (Fase 4). Separado da leitura: outra finalidade e outro conteúdo (o resumo dos resultados) |

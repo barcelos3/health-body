@@ -157,7 +157,7 @@ class PasswordResetDone(BaseModel):
     status: Literal["password_reset"]
 
 
-ConsentType = Literal["terms", "health_data", "ai_processing"]
+ConsentType = Literal["terms", "health_data", "ai_processing", "ai_insights"]
 
 
 class ConsentIn(Strict):

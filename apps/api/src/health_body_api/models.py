@@ -88,7 +88,7 @@ class Profile(Base):
 class Consent(Base):
     __tablename__ = "consents"
     __table_args__ = (
-        CheckConstraint("type IN ('terms', 'health_data', 'ai_processing')", name="type_valid"),
+        CheckConstraint("type IN ('terms', 'health_data', 'ai_processing', 'ai_insights')", name="type_valid"),
         # Só um consentimento ativo por tipo; o histórico de revogados permanece.
         Index("uq_consents_active", "user_id", "type", unique=True, postgresql_where=text("revoked_at IS NULL")),
     )

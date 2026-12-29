@@ -494,7 +494,8 @@
             "enum": [
               "terms",
               "health_data",
-              "ai_processing"
+              "ai_processing",
+              "ai_insights"
             ],
             "title": "Type",
             "type": "string"
@@ -535,7 +536,8 @@
             "enum": [
               "terms",
               "health_data",
-              "ai_processing"
+              "ai_processing",
+              "ai_insights"
             ],
             "title": "Type",
             "type": "string"
@@ -600,7 +602,8 @@
             "enum": [
               "terms",
               "health_data",
-              "ai_processing"
+              "ai_processing",
+              "ai_insights"
             ],
             "title": "Type",
             "type": "string"
@@ -4930,7 +4933,7 @@
     },
     "/v1/me/consents/{kind}": {
       "delete": {
-        "description": "Revoga um consentimento (e os que dependem dele). Revogar de novo não muda nada.",
+        "description": "Revoga um consentimento (e os que dependem dele). Revogar de novo não muda nada. Desligar os insights apaga os\njá escritos.",
         "operationId": "revoke_consent_v1_me_consents__kind__delete",
         "parameters": [
           {

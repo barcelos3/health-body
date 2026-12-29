@@ -5,6 +5,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 4, PR 9: consentimento `ai_insights` (decisão D2), separado da leitura. Termo versionado `catalog/consent/ai_insights/2026-12-28.md` (rascunho, pendente de revisão jurídica); migração `0014` aceita o tipo; depende só de `health_data`. Revogar `ai_insights`, direto ou pela revogação dos dados de saúde, apaga os insights já escritos na mesma transação. Privacidade: linha Insights da IA, ligada pelo diálogo do Penpot Insights / Consentimento, e efeitos de cada revogação no diálogo. e2e: ligar e desligar em Privacidade, com axe.
+
+### Alterado
+- Privacidade: a linha do consentimento de leitura passou a se chamar "Leitura automática por IA" (a finalidade antiga, "Explicações geradas por IA", agora é a dos insights) e o diálogo de revogação dela diz o efeito real (PDFs novos ficam sem leitura).
+
+### Adicionado
 - Fase 4, PR 8: web do estado por regra. Selos de estado (com a variante Sem faixa) e o detalhe de cada resultado no exame pronto, aviso fixo de valor crítico no exame, na página do analito e "N valores críticos" na lista de exames. Página do analito `/exames/analito/{slug}` (board Exame / LDL): última coleta, gráfico em SVG próprio com a faixa e o laboratório novo, períodos, sinal de mesma direção, resumo do período e histórico; "sem dados suficientes" com uma coleta só. Penpot: board Exame / LDL / Uma coleta / Desktop. e2e `fase-4.spec.ts`: os 5 laudos da série passam pela pipeline de verdade até a página do analito e o aviso crítico, com axe e sem rolagem lateral no celular.
 
 ### Alterado

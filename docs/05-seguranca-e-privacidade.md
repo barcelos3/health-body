@@ -38,7 +38,7 @@ Ameaças específicas do app:
 
 | Tema | Como atendemos |
 |---|---|
-| **Base legal** | Consentimento específico e destacado para dados de saúde (art. 11, I), separado do aceite de termos; consentimento adicional e revogável para uso de IA |
+| **Base legal** | Consentimento específico e destacado para dados de saúde (art. 11, I), separado do aceite de termos; consentimento adicional e revogável para cada uso de IA, por finalidade: `ai_processing` (leitura dos laudos) e `ai_insights` (insights escritos a partir de um resumo sem identificação, Fase 4). Revogar os insights apaga os já escritos |
 | **Minimização** | Só os campos necessários; remoção de identificação antes da IA; retenção definida |
 | **Direitos do titular** | Acesso e portabilidade (exportação JSON/PDF), correção (edição de resultados), eliminação (exclusão da conta com *crypto-shredding*), revogação de consentimento, informação sobre compartilhamento |
 | **Revogação (implementada no PR 7 da Fase 1)** | `DELETE /v1/me/consents/health_data` revoga também o de IA, bloqueia gravações novas de dados de saúde (o perfil, e os envios na Fase 2) e mantém os dados por 30 dias, com a data informada ao titular; o titular continua vendo os próprios dados. Os termos não se revogam isoladamente: deixar de aceitá-los é excluir a conta (Fase 6). Cada aceite e revogação fica na trilha de auditoria que o titular consulta em `GET /v1/me/audit` |

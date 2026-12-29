@@ -250,7 +250,7 @@ describe("segurança", () => {
 });
 
 describe("privacidade", () => {
-  const consents = (healthActive: boolean) => ({
+  const consents = (healthActive: boolean, insights = false) => ({
     consents: [
       { type: "terms", current_version: "2026-12-27", active: true, version: "2026-12-27", granted_at: ME.email_verified_at, revoked_at: null, needs_reaccept: false, revocable: false },
       {
@@ -258,6 +258,10 @@ describe("privacidade", () => {
         revoked_at: healthActive ? null : "2026-12-27T10:00:00Z", needs_reaccept: !healthActive, revocable: true,
       },
       { type: "ai_processing", current_version: "2026-12-28", active: false, version: null, granted_at: null, revoked_at: null, needs_reaccept: true, revocable: true },
+      {
+        type: "ai_insights", current_version: "2026-12-28", active: insights, version: insights ? "2026-12-28" : null,
+        granted_at: insights ? ME.email_verified_at : null, revoked_at: null, needs_reaccept: !insights, revocable: true,
+      },
     ],
     history: [],
     health_data_retained_until: healthActive ? null : "2027-01-26T10:00:00Z",
@@ -304,10 +308,41 @@ describe("privacidade", () => {
     inShell(<PrivacyPage />);
     const termsRow = (await screen.findByText("Termos de uso")).closest("li") as HTMLElement;
     expect(within(termsRow).queryByRole("button", { name: "Revogar" })).toBeNull();
-    const aiRow = screen.getByText("Inteligência artificial").closest("li") as HTMLElement;
+    const aiRow = screen.getByText("Leitura automática por IA").closest("li") as HTMLElement;
     fireEvent.click(within(aiRow).getByRole("button", { name: "Aceitar" }));
     await waitFor(() => expect(sent("POST", "/api/v1/me/consents")?.body).toEqual({ type: "ai_processing", version: "2026-12-28" }));
     expect(screen.getByRole("button", { name: /Exportar meus dados/ })).toBeDisabled();
+  });
+
+  it("ligar os insights passa pelo diálogo do termo; desligar avisa que apaga os já escritos", async () => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute("open", "");
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute("open");
+    };
+    let fail = true;
+    routes["POST /api/v1/me/consents"] = () => (fail ? ((fail = false), json(500, {})) : json(200, consents(true, true)));
+    routes["DELETE /api/v1/me/consents/ai_insights"] = () => json(200, consents(true, false));
+    inShell(<PrivacyPage />);
+    const row = async () => (await screen.findByText("Insights da IA")).closest("li") as HTMLElement;
+    fireEvent.click(within(await row()).getByRole("button", { name: "Aceitar" }));
+    const dialog = await screen.findByRole("dialog", { name: "Ligar os insights da IA?" });
+    expect(sent("POST", "/api/v1/me/consents")).toBeUndefined(); // só depois de confirmar no diálogo
+    expect(within(dialog).getByText(/Nada de nome, documentos, laboratório ou PDF/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: /termo completo dos insights \(versão 2026-12-28\)/ })).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Ligar insights" }));
+    expect(await within(dialog).findByRole("alert")).toBeInTheDocument(); // o erro fica no diálogo
+    fireEvent.click(within(dialog).getByRole("button", { name: "Ligar insights" }));
+    expect(await screen.findByText("Consentimento de insights da IA aceito.")).toBeInTheDocument();
+    expect(sent("POST", "/api/v1/me/consents")?.body).toEqual({ type: "ai_insights", version: "2026-12-28" });
+    expect(screen.queryByRole("dialog", { name: "Ligar os insights da IA?" })).toBeNull();
+    fireEvent.click(within(await row()).getByRole("button", { name: "Revogar" }));
+    const revoke = await screen.findByRole("dialog", { name: "Revogar o consentimento de insights da IA?" });
+    expect(within(revoke).getByText(/insights já escritos são apagados e a IA deixa de receber/)).toBeInTheDocument();
+    fireEvent.click(within(revoke).getByRole("button", { name: "Desligar e apagar insights" }));
+    expect(await screen.findByText("Consentimento de insights da IA revogado.")).toBeInTheDocument();
+    expect(sent("DELETE", "/api/v1/me/consents/ai_insights")).toBeDefined();
   });
 });
 

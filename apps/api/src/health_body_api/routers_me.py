@@ -236,7 +236,8 @@ async def grant_consent(
 
 @router.delete("/consents/{kind}", response_model=ConsentsOut)
 async def revoke_consent(kind: str, auth: AuthedDep, settings: SettingsDep, request: Request) -> ConsentsOut | Response:
-    """Revoga um consentimento (e os que dependem dele). Revogar de novo não muda nada."""
+    """Revoga um consentimento (e os que dependem dele). Revogar de novo não muda nada. Desligar os insights apaga os
+    já escritos."""
     if kind == "terms":
         return problem(409, "Para deixar de aceitar os termos, exclua a conta.", code="terms_not_revocable")
     if kind not in consent.REVOCABLE:
@@ -259,6 +260,10 @@ async def revoke_consent(kind: str, auth: AuthedDep, settings: SettingsDep, requ
             resource=f"{row.type}@{row.version}",
             ip_hash=ip_hash(request, settings),
         )
+    if "ai_insights" in kinds:
+        # Desligar os insights apaga os já escritos (D2), na mesma transação da revogação. Também quando a revogação
+        # vem em cascata da de dados de saúde. A RLS limita o DELETE à própria pessoa.
+        await auth.db.execute(text("DELETE FROM insights"))
     return await _consents(auth.db, settings)
 
 

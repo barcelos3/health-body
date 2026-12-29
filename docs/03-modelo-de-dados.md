@@ -46,7 +46,7 @@ erDiagram
 |---|---|---|
 | `users` | `id`, `email` (único, normalizado), `display_name`, `password_hash` (argon2id), `email_verified_at`, `mfa_secret_enc`, `status`, `created_at` | Segredo do MFA criptografado |
 | `profiles` | `user_id`, `birth_date_enc`, `sex_at_birth`, `height_cm`, `weight_kg`, `timezone` | Data de nascimento criptografada na coluna |
-| `consents` | `id`, `user_id`, `type` (`terms`, `health_data`, `ai_processing`), `version`, `granted_at`, `revoked_at` | Revogar `ai_processing` interrompe análises novas |
+| `consents` | `id`, `user_id`, `type` (`terms`, `health_data`, `ai_processing`, `ai_insights`), `version`, `granted_at`, `revoked_at` | Revogar `ai_processing` interrompe leituras novas; revogar `ai_insights` apaga os insights escritos (Fase 4, migração 0014) |
 | `documents` | `id`, `user_id`, `filename_enc`, `size_bytes`, `sha256`, `status` (Fase 2: `pending`, `uploaded`, `scanning`, `stored`, `rejected`, `expired`; Fase 3: `extracting`, `review`, `ready`, `failed`), `reject_reason`, `fail_reason`, `page_count`, `quarantine_key`, `storage_key`, `created_at`, `uploaded_at`, `stored_at` | `sha256` único por usuário, sem contar recusados e expirados (deduplicação, nunca entre pessoas); nome do arquivo cifrado |
 | `processing_events` | `id`, `document_id`, `user_id`, `stage`, `status`, `detail`, `at` | Alimenta o progresso em tempo real; some com o documento |
 | `user_keys` | `user_id`, `wrapped_dek`, `kek_version`, `created_at`, `rotated_at` | Chave de dados da pessoa embrulhada pela chave mestra ([ADR 0007](adr/0007-cifra-dos-documentos-na-aplicacao.md)); apagar a linha torna os arquivos ilegíveis |
