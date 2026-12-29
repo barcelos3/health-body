@@ -1,9 +1,9 @@
 """Reprocessamento pela versão das regras (Fase 4, PR 6; decisão D11)
 
 - `rules_rollouts`: as versões de `catalog/rules/` que o worker já mandou aplicar a todo mundo. Sem dados de pessoas
-  (só o número da versão, a data e quantas pessoas), mas com RLS e FORCE como toda tabela, e políticas explícitas:
-  o worker lê, grava e atualiza a contagem; a API não enxerga. Versão nova sem linha aqui: a varredura enfileira a análise de
-  todas as pessoas com documento pronto e grava a linha (uma vez só, `ON CONFLICT DO NOTHING`).
+  (só o número da versão, a data e quantas pessoas), mas com RLS e FORCE como toda tabela, e políticas
+  explícitas: o worker lê, grava e atualiza a contagem; a API não enxerga. Versão nova sem linha aqui: a varredura
+  enfileira a análise de todas as pessoas com documento pronto e grava a linha (uma vez só, `ON CONFLICT DO NOTHING`).
 - `analysis_users(depois_de, limite)`: só os ids das pessoas com documento pronto, em páginas. `SECURITY DEFINER`
   porque o worker não lê os documentos de todo mundo; lê `documents`, que não tem FORCE (o dono enxerga).
 
