@@ -4,6 +4,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Adicionado
+- Fase 4, PR 1: status por regra. `catalog/rules/v1.yaml` com os parâmetros versionados e marcados para revisão clínica, validado por `health_body_api.rules`. `health_body_worker.analysis.status`: faixa do laudo, senão a do catálogo pelo sexo e a idade, senão sem status; largura da faixa de um lado só pelo próprio limite (D6); crítico pelo catálogo; qualificador ("< 0,5") só decide quando todos os valores possíveis concordam. Testes de borda e de propriedades com Hypothesis (6.179.0, MPL-2.0, só nos testes).
+
+### Alterado
+- Catálogo: limites críticos de cloro, cálcio iônico, magnésio, fósforo e triglicérides (15 analitos com limite crítico), a revisar; a validação exige o limite crítico além da faixa.
+
 ### Alterado
 - Fase 4, PR 0: telas no Penpot. Status Chip com a variante Sem faixa; boards Exame analisado (coluna Estado e aviso de valor crítico), Insights, Insights desligados e o diálogo do consentimento de insights, desktop e celular. Plano da Fase 4 aprovado: D1 a D4 decididas pelo Diego com as recomendações.
 

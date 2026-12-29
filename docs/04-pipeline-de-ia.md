@@ -23,16 +23,23 @@ Cada etapa é idempotente e registrada em `processing_events`. O mesmo PDF nunca
 
 ## Status por resultado
 
-Seja `x` o valor, `[L, H]` a faixa de referência e `W = H − L`.
+Seja `x` o valor em unidade canônica e `[L, H]` a faixa de referência. Implementação: `apps/worker/src/health_body_worker/analysis/status.py`; parâmetros em [`catalog/rules/v1.yaml`](../catalog/rules/v1.yaml).
+
+- **Faixa:** a do laudo (`ref_source = lab`); sem ela, a do catálogo para o sexo e a idade; sem nenhuma, o resultado fica **sem status** ("Sem faixa"), nunca "normal".
+- **Largura `W`:** `H − L`; numa faixa de um lado só ("abaixo de 130", "acima de 40"), `W` é o próprio limite. Assim "10% de `W`" no LDL quer dizer 13 mg/dL.
+- **Limites:** os da faixa contam como dentro; os críticos contam como críticos.
 
 | Status | Regra |
 |---|---|
-| `critical` | `x` fora dos limites críticos do catálogo (ex.: potássio, glicose muito baixa/alta) |
+| `critical` | `x` nos limites críticos do catálogo ou além deles (ex.: potássio ≥ 6,2 mmol/L). Os críticos vêm sempre do catálogo, valem mesmo sem faixa e geram o aviso fixo |
 | `abnormal` | `x` fora da faixa por mais de 10% de `W` |
-| `attention` | `x` fora da faixa por até 10% de `W`, ou dentro da faixa e a menos de 10% de `W` de um limite com tendência de piora |
+| `attention` | `x` fora da faixa por até 10% de `W`, ou dentro da faixa e a até 10% de `W` de um limite com tendência de piora na direção dele |
 | `normal` | dentro da faixa |
+| sem status | sem faixa, sem número, ou qualificador que não decide (abaixo) |
 
-Os limiares ficam em configuração versionada e passam por **revisão de profissional de saúde** antes de qualquer lançamento.
+**Qualificador** ("< 0,5", "> 1000"): o valor pode ser qualquer um daquele lado. O status só sai se valer para todos os valores possíveis: tudo dentro da faixa dá `normal`; tudo fora, o status do número do laudo (o caso menos grave); parte dentro e parte fora fica sem status ("< 5" numa faixa de 3 a 10 pode ser normal ou baixo). Crítico só quando todo o intervalo está além do limite crítico.
+
+Os limiares ficam em configuração versionada e passam por **revisão de profissional de saúde** antes do beta (decisão D1 do plano da Fase 4).
 
 ## Pontuação de saúde (0 a 100)
 

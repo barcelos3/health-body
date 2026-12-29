@@ -1,0 +1,12 @@
+# Regras da análise (Fase 4). Revisão clínica pendente: nada aqui é referência clínica.
+# Formato e significado de cada campo: catalog/README.md, seção "Regras". Fórmulas: docs/04-pipeline-de-ia.md.
+version: 1
+clinical_review: pending
+
+status:
+  # Fora da faixa por até esta fração da largura W: "Atenção"; por mais: "Alterado". W = alto - baixo; numa faixa
+  # de um lado só ("abaixo de 130"), W = o próprio limite (decisão D6 do plano da Fase 4).
+  abnormal_margin: 0.10
+  # Dentro da faixa e a menos desta fração de W de um limite, com piora na direção dele: "Atenção". A piora vem da
+  # tendência (PR 2); sem ela, o resultado fica "Normal".
+  near_limit_margin: 0.10

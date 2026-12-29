@@ -21,7 +21,7 @@
 | D9 | **Guardrails dos insights** | Lista de termos e conferência em código; também um segundo modelo como juiz | **Só código no caminho da pessoa:** schema; toda evidência precisa existir e ser da pessoa; todo número e mês citado precisa bater com uma evidência citada (tolerância de arredondamento); lista versionada de termos proibidos (diagnóstico, nome de doença como conclusão, remédio, dose, "pare de", "comece a"); severidade no máximo a do pior status das evidências; texto de até 280 caracteres. Insight que falha é **descartado** e contado em `analysis_runs`. O **modelo juiz** entra só na avaliação do conjunto dourado (PR 12), fora do fluxo, para medir o que o código não pega. O aviso de valor crítico e o rodapé são texto fixo, nunca do modelo |
 | D10 | **Quando analisar** | A cada correção; ao confirmar o exame; por agendamento | **Ao confirmar o exame** (automático ou na revisão) e a cada correção depois da confirmação, numa tarefa do worker por pessoa, com espera curta para juntar mudanças seguidas (`analyze_person`, 30 s de *debounce*). Status, tendências e notas: sempre (são regras, sem custo). Insights: só com o consentimento `ai_insights`, no máximo 1 rodada por pessoa a cada 10 minutos e cache pelo hash do resumo (mesmo resumo, mesma resposta) |
 | D11 | **Reprocessamento** (tarefa 4.10) | Manual; automático pela versão | **Automático pela versão:** cada resultado e cada nota guardam a `rules_version`; ao subir uma versão nova do arquivo de regras ou do catálogo, a varredura reprocessa as pessoas com versão antiga, em lotes. Insights antigos ficam marcados "de uma versão anterior" e são gerados de novo na próxima rodada |
-| D12 | **Avisos de valor crítico** | Só na tela; também e-mail | **Só na tela nesta fase:** faixa fixa "Valor muito fora da faixa. Procure atendimento médico." no exame, na página do analito e na tela Insights, escrita por regra. E-mail ou push depende da decisão sobre notificações (Fase 5). Hoje só 10 analitos têm limite crítico no catálogo; o PR 1 completa os que fazem sentido clínico, marcados "a revisar" |
+| D12 | **Avisos de valor crítico** | Só na tela; também e-mail | **Só na tela nesta fase:** faixa fixa "Valor muito fora da faixa. Procure atendimento médico." no exame, na página do analito e na tela Insights, escrita por regra. E-mail ou push depende da decisão sobre notificações (Fase 5). Hoje só 10 analitos têm limite crítico no catálogo; o PR 1 completa os que fazem sentido clínico, marcados "a revisar". **Feito no PR 1:** cloro, cálcio iônico, magnésio, fósforo e triglicérides, 15 no total |
 
 ## 2. Desenho técnico
 
@@ -109,4 +109,5 @@
 | PR | Situação |
 |---|---|
 | Plano | Feito (#58) |
-| 0 · Telas no Penpot (seção 3) | Feito |
+| 0 · Telas no Penpot (seção 3) | Feito (#59) |
+| 1 · Regras versionadas, limites críticos completados e status por regra | Feito |

@@ -191,6 +191,12 @@ class Analyte(_Model):
             for bound in (self.critical.low, self.critical.high):
                 if bound is not None and not self.plausible.contains(bound):
                     raise ValueError(f"{self.slug}: limite crítico {bound} fora do intervalo plausível")
+            # O limite crítico fica além da faixa de qualquer sexo e idade (senão, "normal" e "crítico" se cruzam).
+            for r in self.reference:
+                if self.critical.low is not None and r.low is not None and self.critical.low >= r.low:
+                    raise ValueError(f"{self.slug}: limite crítico baixo {self.critical.low} dentro da faixa")
+                if self.critical.high is not None and r.high is not None and self.critical.high <= r.high:
+                    raise ValueError(f"{self.slug}: limite crítico alto {self.critical.high} dentro da faixa")
         return self
 
     def conversions(self) -> dict[str, Conversion]:

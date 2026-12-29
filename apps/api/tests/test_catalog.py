@@ -152,6 +152,8 @@ def test_diferencial_aponta_para_os_leucocitos(catalog: Catalog) -> None:
         ({"reference": [{"high": 20}]}, "fora do intervalo plausível"),
         ({"reference": [{"low": 1}, {"low": 2}]}, "faixa repetida"),
         ({"critical": {"low": 50}}, "fora do intervalo plausível"),
+        ({"critical": {"low": 1}}, "crítico baixo 1.0 dentro da faixa"),
+        ({"critical": {"high": 1.5}}, "crítico alto 1.5 dentro da faixa"),
         ({"reference": [{"low": 1, "age_min": 10}]}, "greater than or equal to 18"),
         ({"slug": "Com Espaço"}, "pattern"),
         ({"category": "outros"}, "category"),

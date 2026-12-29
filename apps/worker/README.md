@@ -52,5 +52,8 @@ Os testes leem todos os laudos sintéticos e conferem que cada valor do gabarito
 
 - **Normalização** (`normalize.py`, decisão D7): casa o nome com o catálogo (exato; nome muito parecido vai para revisão), lê o número no formato brasileiro com o qualificador (`<`, `>`), converte a unidade (e o % do leucograma diferencial pelo total de leucócitos), lê a faixa do laudo ou usa a do catálogo para o sexo e a idade, e marca os motivos de revisão: `ocr`, `low_confidence`, `implausible`, `unit_unknown`, `unmatched`, `fuzzy_match`, `not_numeric`, `value_not_in_source` e, no exame, data ausente, inválida ou futura. Nas respostas gravadas dos 36 laudos, os 494 resultados casam com o analito certo, sem nenhum motivo de revisão.
 
+**Análise** (`analysis/`, Fase 4): funções puras, sem banco nem rede, com os parâmetros de `catalog/rules/` (`health_body_api.rules`).
+- **Status** (`status.py`, tarefa 4.1): `classify` devolve `normal`, `attention`, `abnormal`, `critical` ou nenhum status com o motivo (`no_range`, `not_numeric`, `ambiguous_qualifier`), o lado da faixa e a faixa usada; `reference_for` escolhe a faixa gravada no resultado ou a do catálogo pelo sexo e a idade. Regras em [`docs/04-pipeline-de-ia.md`](../../docs/04-pipeline-de-ia.md#status-por-resultado). Testes de borda e de propriedades com Hypothesis (`tests/test_status.py`): afastar da faixa nunca melhora o status, dentro da faixa é sempre normal e fora nunca é, o qualificador nunca inventa um status diferente do número.
+
 O worker usa a configuração da API (`health_body_api.config`) para armazenamento, chaves e limites, pela dependência local `health-body-api`, para os dois nunca discordarem.
 
