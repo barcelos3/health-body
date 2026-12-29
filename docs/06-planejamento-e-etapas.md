@@ -109,6 +109,8 @@ Plano detalhado: [`plans/fase-3-extracao-dos-exames.md`](plans/fase-3-extracao-d
 
 ## Fase 4 · Análise inteligente (3 semanas)
 
+Plano detalhado: [`plans/fase-4-analise-inteligente.md`](plans/fase-4-analise-inteligente.md) (proposto em 28/12/2026).
+
 **Objetivo:** status, tendência por data, pontuação e insights.
 
 | # | Tarefa | Detalhe |

@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Plano da Fase 4 (análise inteligente) em `docs/plans/fase-4-analise-inteligente.md`: status por regra, tendência, pontuação, aviso de valor crítico e insights da IA com guardrails, em 14 PRs, com as decisões D1 a D12.
+
+### Adicionado
 - Fase 3, PR 12 (fecho da fase): e2e do fluxo inteiro em `apps/web/e2e/fase-3.spec.ts` (envio até Pronto, laudo com tentativa de injeção, laudo escaneado com OCR, sem consentimento de IA e isolamento entre duas pessoas), com o worker no provedor falso e as respostas gravadas; no CI, o job e2e instala o Tesseract e gera os escaneados. `HB_LLM_FAKE_FALLBACK` (só nos e2e): sem gravação, o provedor falso responde pelas colunas do texto. [Checklist OWASP Top 10 para LLM (2026)](docs/security/owasp-llm-top10.md). Pendência A1 do checklist ASVS V5 marcada como resolvida.
 
 ### Corrigido
