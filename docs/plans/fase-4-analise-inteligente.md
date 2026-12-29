@@ -1,6 +1,6 @@
 # Plano · Fase 4 · Análise inteligente
 
-- **Status:** aprovado em 28/12/2026 (D1 a D4 decididas pelo Diego com as recomendações; D5 a D12 aceitas)
+- **Status:** concluída em 29/12/2026 ([checklist OWASP Top 10 para LLM](../security/owasp-llm-top10.md#fase-4-insights), [ADR 0010](../adr/0010-insights-da-ia.md)); aprovado em 28/12/2026 (D1 a D4 decididas pelo Diego com as recomendações; D5 a D12 aceitas)
 - **Base:** [06 · Planejamento](../06-planejamento-e-etapas.md) (tarefas 4.1 a 4.10), [04 · Pipeline de IA](../04-pipeline-de-ia.md) (status, pontuação e insights), [03 · Modelo de dados](../03-modelo-de-dados.md), [ADR 0002](../adr/0002-ia-hibrida-regras-decidem.md), [ADR 0008](../adr/0008-provedor-de-ia-e-o-que-vai-para-ele.md), [checklist OWASP Top 10 para LLM](../security/owasp-llm-top10.md)
 - **Objetivo:** para cada resultado confirmado, um status calculado por regra; para cada analito com mais de uma coleta, a série e a tendência; notas por categoria e geral com a cobertura; aviso fixo nos valores críticos; e insights escritos pela IA que só citam o que as regras e os resultados mostram.
 - **Duração:** 3 semanas, em 14 PRs pequenos. Cada PR passa no CI e atualiza README, docs e CHANGELOG.
@@ -93,6 +93,7 @@
 - **Isolamento:** cada rota e tabela nova testada com duas pessoas; o cache de insights é por pessoa.
 - **e2e:** série de 5 coletas até as notas e a página do analito; valor crítico com o aviso; insights com o provedor falso; sem consentimento de insights.
 - **Cobertura:** API e worker mantêm o piso de 90%.
+- **Fecho (29/12/2026):** todos atendidos, menos a revisão clínica, que pela D1 é condição do beta e segue pendente com o [pacote do revisor](../clinical-review/pacote-fase-4.md). Cobertura no fecho: API 97%, worker 97%; e2e com 24 testes.
 
 ## 6. Riscos
 
@@ -124,4 +125,5 @@
 | 10 · Insights: resumo sem identificação, prompt `insights/v1`, schema, cache, intervalo de 10 min, `analysis_runs` e a gravação do modelo real para a série | Feito (#69) |
 | 11 · Guardrails (D9): severidade, termos proibidos versionados, datas, meses e durações, números; conjunto dourado de 33 casos | Feito (#70) |
 | 12a · API dos insights (`GET /v1/insights`, `POST /v1/insights/refresh`), tela Insights, insight na página do analito, e2e | Feito (#71) |
-| 12b · Avaliação com o modelo real e o juiz `gpt-4o` (4 cenários), prompt v2, guardrails g2, `HB_INSIGHTS_DEPLOYMENT`, pacote do revisor clínico | Feito |
+| 12b · Avaliação com o modelo real e o juiz `gpt-4o` (4 cenários), prompt v2, guardrails g2, `HB_INSIGHTS_DEPLOYMENT`, pacote do revisor clínico | Feito (#72) |
+| 13 · Fecho: checklist OWASP para os insights, ADR 0010 (modelo `gpt-4.1` nos insights aprovado pelo Diego em 29/12/2026), documentação | Feito |

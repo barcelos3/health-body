@@ -5,6 +5,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 4, PR 13 (fecho da fase): [ADR 0010](docs/adr/0010-insights-da-ia.md) (resumo sem identificação, guardrails em código, juiz só na avaliação, `gpt-4.1` nos insights); [checklist OWASP Top 10 para LLM](docs/security/owasp-llm-top10.md#fase-4-insights) revisto para os insights (LLM01, 02, 04, 06, 07, 08 e 10). Plano da Fase 4 concluído; a revisão clínica segue pendente como condição do beta.
+
+### Corrigido
+- e2e da Fase 3 ("envio até Pronto"): espera de até 15 s pelo exame, que às vezes passava dos 5 s com os e2e em paralelo.
+
+### Adicionado
 - Fase 4, PR 12b: avaliação dos insights com o modelo real e um modelo juiz (`insights_evaluation.py`, `scripts/evaluate_insights.py`, prompt do juiz `prompts/insights-judge/v1.md`), em 4 cenários da série sintética; workflow `avaliacao-ia` com `alvo: insights`. Relatório de 29/12/2026 em `docs/evaluations/2026-12-29-insights.md`: `gpt-4.1` com 100% aprovados pelo juiz e `gpt-4.1-mini` com 85%. `HB_INSIGHTS_DEPLOYMENT` (modelo só dos insights; recomendado `gpt-4.1`). Pacote do revisor clínico `docs/clinical-review/pacote-fase-4.md`, gerado das regras, do catálogo, dos guardrails, do prompt e da gravação real, com teste de que está em dia.
 
 ### Alterado

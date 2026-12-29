@@ -9,7 +9,7 @@ Você se cadastra, envia vários PDFs de resultados e recebe um painel com os va
 
 ## Status do projeto
 
-**Fase atual: 4 · Análise inteligente, em andamento** ([plano](docs/plans/fase-4-analise-inteligente.md) aprovado em 28/12/2026). Fase 3 concluída em 28/12/2026. Fase 2 concluída em 27/12/2026. Fase 1 concluída em 27/12/2026. ADRs 0001 a 0009 aceitas; a `main` só recebe mudanças por PR com o CI verde.
+**Fase atual: 5 · Dashboard de acompanhamento, a planejar.** Fase 4 concluída em 29/12/2026 ([plano](docs/plans/fase-4-analise-inteligente.md); revisão clínica pendente, condição do beta). Fase 3 concluída em 28/12/2026. Fase 2 concluída em 27/12/2026. Fase 1 concluída em 27/12/2026. ADRs 0001 a 0010 aceitas; a `main` só recebe mudanças por PR com o CI verde.
 
 | Fase | Entrega | Situação |
 |---|---|---|
@@ -17,7 +17,7 @@ Você se cadastra, envia vários PDFs de resultados e recebe um painel com os va
 | 1 | Cadastro, login com MFA, consentimentos, perfil | Concluída em 27/12/2026: API, telas web iguais ao Penpot, e2e com Playwright e [checklist ASVS 5.0](docs/security/asvs-5-autenticacao-e-sessao.md) com as decisões D1 a D8 aceitas em 27/12/2026 ([plano](docs/plans/fase-1-identidade-e-cadastro.md)) |
 | 2 | Espaço privado por usuário e envio de vários PDFs | Concluída em 27/12/2026: SeaweedFS no lugar do MinIO, envio direto ao armazenamento, validação isolada, ClamAV, cifra por pessoa (ADR 0007), progresso em tempo real, tela Documentos, e2e e [checklist ASVS 5.0 V5](docs/security/asvs-5-arquivos.md) ([plano](docs/plans/fase-2-armazenamento-e-envio-de-pdfs.md)) |
 | 3 | Extração dos resultados (texto/OCR + IA) e revisão assistida | Concluída em 28/12/2026: catálogo de 60 analitos, 72 laudos sintéticos, leitura (texto, OCR, remoção de identificação, IA, normalização) no worker, API de exames, telas de Documentos, Exames e Revisão com o pdf.js, avaliação (F1 do valor 100% nos laudos com texto), modelo de produção `gpt-4.1-mini` (ADR 0008), e2e e [checklist OWASP Top 10 para LLM](docs/security/owasp-llm-top10.md) ([plano](docs/plans/fase-3-extracao-dos-exames.md)) |
-| 4 | Status, tendência por data, pontuação e insights | Em andamento: telas no Penpot, status por regra, tendência, pontuação, banco, tarefa, API, web do estado por regra, consentimento, geração, guardrails, tela e avaliação dos insights, pacote do revisor clínico ([plano](docs/plans/fase-4-analise-inteligente.md)) |
+| 4 | Status, tendência por data, pontuação e insights | Concluída em 29/12/2026: estado por regra (com "Sem faixa"), tendência (Theil-Sen), pontuação por coleta, aviso fixo de valor crítico, página do analito, insights da IA com consentimento próprio, resumo sem identificação, guardrails em código e tela Insights, avaliação com modelo juiz (`gpt-4.1` nos insights, [ADR 0010](docs/adr/0010-insights-da-ia.md)), [pacote do revisor clínico](docs/clinical-review/pacote-fase-4.md) e [checklist OWASP para os insights](docs/security/owasp-llm-top10.md#fase-4-insights) ([plano](docs/plans/fase-4-analise-inteligente.md)) |
 | 5 | Dashboard de acompanhamento | Planejada |
 | 6 | Segurança e LGPD (direitos do titular, *pentest*) | Planejada |
 | 7 | Desempenho, observabilidade e infraestrutura (GitOps) | Planejada |

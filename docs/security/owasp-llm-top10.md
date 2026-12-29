@@ -1,12 +1,12 @@
 # Checklist OWASP Top 10 para aplicações com LLM (2026)
 
-Fecho da Fase 3. Confere a leitura dos laudos pela IA contra o [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/), edição de 2026. Mesmo formato dos checklists ASVS ([arquivos](asvs-5-arquivos.md), [autenticação e sessão](asvs-5-autenticacao-e-sessao.md)).
+Fecho das Fases 3 e 4. Confere a leitura dos laudos e os insights pela IA contra o [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/), edição de 2026. Mesmo formato dos checklists ASVS ([arquivos](asvs-5-arquivos.md), [autenticação e sessão](asvs-5-autenticacao-e-sessao.md)).
 
-- **Escopo:** o que existe na Fase 3. A IA só transcreve o laudo em JSON (extração); status, tendência e pontuação são regras (ADR 0002). Os insights escritos pela IA entram na Fase 4 e este checklist será revisto nela.
-- **Data:** 2026-12-28, sobre a `main` depois dos PRs #40 a #56 e do PR 12 da Fase 3.
+- **Escopo:** a tabela abaixo é a leitura dos laudos (Fase 3): a IA só transcreve o laudo em JSON; status, tendência e pontuação são regras (ADR 0002). Os insights escritos pela IA (Fase 4, [ADR 0010](../adr/0010-insights-da-ia.md)) estão na seção [Fase 4: insights](#fase-4-insights).
+- **Data:** 2026-12-28 (Fase 3, sobre a `main` depois dos PRs #40 a #57); revisto em 2026-12-29 para a Fase 4 (PRs #58 a #72).
 - **Riscos resumidos com palavras próprias**; o texto oficial está no link acima (licença CC BY-SA 4.0).
 - **Estados:** Atende · Parcial (atende com ressalva registrada) · Não atende · N/A (não se aplica).
-- **Evidência:** testes do worker em `apps/worker/tests/`, da API em `apps/api/tests/`, do web em `apps/web/src/**/*.test.tsx` e e2e em `apps/web/e2e/fase-3.spec.ts` e `fase-3-revisao.spec.ts`.
+- **Evidência:** testes do worker em `apps/worker/tests/`, da API em `apps/api/tests/`, do web em `apps/web/src/**/*.test.tsx` e e2e em `apps/web/e2e/fase-3.spec.ts`, `fase-3-revisao.spec.ts` e `fase-4.spec.ts`.
 
 | # | Risco | Estado | Como atendemos / evidência |
 |---|---|---|---|
@@ -21,8 +21,23 @@ Fecho da Fase 3. Confere a leitura dos laudos pela IA contra o [OWASP Top 10 for
 | LLM09 | **Fraquezas de vetores e embeddings** | N/A | Sem RAG, base vetorial ou embeddings |
 | LLM10 | **Tratamento inadequado da saída** | Atende | A resposta é validada por schema (`_Answer.model_validate_json`; inválida, o documento falha: `test_sem_resposta_valida_ou_sem_resultados_o_documento_falha`), os valores são normalizados por regras e gravados com consultas parametrizadas. Nada da saída vira HTML, SQL, comando ou URL: o web mostra texto pelo React (sem `dangerouslySetInnerHTML`), com a CSP de nonce (ADR 0006); o PDF é desenhado pelo pdf.js sem `eval` e sem XFA |
 
+## Fase 4: insights
+
+A IA escreve explicações curtas a partir de um resumo dos resultados que as regras já calcularam. Só com o consentimento `ai_insights`; o texto passa por guardrails em código antes de ser gravado; a tela mostra o aviso de valor crítico e o rodapé como texto fixo. Os riscos que não se aplicam aos insights de forma diferente da leitura (LLM03, LLM05, LLM09) ficam como na tabela acima.
+
+| # | Risco | Estado | Como atendemos / evidência |
+|---|---|---|---|
+| LLM01 | **Injeção de prompt** | Atende | O resumo não tem texto livre da pessoa nem do laudo: só nomes de exames do catálogo, números, faixas, estados, tendências, "há N meses" e a década da idade (`analysis/insights.py::build_summary`). O prompt manda tratar a entrada como dado. Sem ferramentas. A resposta passa pelo schema, pelos ids do resumo e pelos guardrails (`guardrails.py`). O prompt do juiz também trata a entrada como dado, e o juiz roda só na avaliação |
+| LLM02 | **Vazamento de informação sensível** | Parcial | Resumo sem nome, documento, laboratório, PDF nem data exata; o sexo só vai quando a faixa do catálogo depende dele; ids curtos ligados aos resultados só no worker (`test_insights.py::test_resumo_da_serie_nao_identifica_a_pessoa`, `test_analysis_run.py::test_insights_gravados_com_a_trilha_da_rodada_e_o_cache`). Sem `ai_insights`, o provedor não é chamado (`test_sem_consentimento_dos_insights_o_provedor_nao_e_chamado`); revogar apaga os insights escritos (`test_me.py::test_insights_sao_um_consentimento_separado_e_desligar_apaga_os_escritos`). Insights por pessoa com RLS (`test_analysis_api.py::test_insights_de_outra_pessoa_nao_aparecem`). **Ressalva:** a mesma da leitura (guarda de 30 dias do Azure OpenAI, revisão jurídica do termo `ai_insights`) |
+| LLM04 | **Cadeia de suprimentos** | Parcial | Modelo dos insights fixado por implantação (`HB_INSIGHTS_DEPLOYMENT`, `gpt-4.1`, ADR 0010); prompt (`prompts/insights/v2.md`) e lista dos guardrails (`catalog/insights/guardrails-v2.yaml`) versionados, e a versão dos dois vai em `analysis_runs`. Troca de modelo, prompt ou lista exige o workflow `avaliacao-ia` com `alvo: insights` (`docs/evaluations/2026-12-29-insights.md`). **Ressalva:** a do Pillow, como na leitura |
+| LLM06 | **Consumo sem limite** | Atende | No máximo uma chamada ao provedor a cada 10 minutos por pessoa (`HB_INSIGHTS_MIN_INTERVAL_SECONDS`), cache pelo hash do resumo, resumo com no máximo 120 resultados, 2.000 tokens de saída; `POST /v1/insights/refresh` responde `429` dentro do intervalo (`test_analysis_api.py::test_atualizar_insights_exige_consentimento_e_respeita_o_intervalo`). Tokens e custo ficam em `analysis_runs` (cerca de US$ 0,014 por rodada no `gpt-4.1`) |
+| LLM07 | **Desinformação** | Parcial | O estado, a tendência, a pontuação e o aviso de valor crítico são regras; a IA só explica. Guardrails em código: evidência obrigatória e do mesmo exame, severidade no máximo a do pior estado, termos de diagnóstico, doença, remédio, dose, instrução e urgência bloqueados, nenhuma data exata, meses e números conferidos com as evidências (`test_guardrails.py`, conjunto dourado de 37 casos). Cada insight mostra em que resultados se baseia e o rodapé diz que é informação educativa. Avaliação com o modelo real e um modelo juiz: 100% aprovados e 100% fiéis com o `gpt-4.1` (`docs/evaluations/`). **Ressalva:** a revisão clínica ainda não foi feita ([pacote do revisor](../clinical-review/pacote-fase-4.md)); antes do beta |
+| LLM08 | **Exposição do contexto oculto** | Atende | Os prompts dos insights e do juiz são públicos no repositório e não têm segredo nem dado de outra pessoa |
+| LLM10 | **Tratamento inadequado da saída** | Atende | Schema (`_Answer`, até 5 insights, título até 80 e texto até 280 caracteres, até 6 evidências pedidas e 12 aceitas, até 3 perguntas) e restrições no banco (migração `0011`). Os ids que o modelo cita são trocados por `observation_id` só no worker, e só os do resumo da própria pessoa; gravação com consultas parametrizadas. A API devolve só insights cujas evidências ainda estão na análise. O web mostra o texto pelo React, sem HTML, com a CSP de nonce |
+
 ## Pendências
 
 - **LLM02:** Modified Abuse Monitoring no Azure OpenAI e revisão jurídica do consentimento de IA, antes do beta.
 - **LLM04:** atualizar o Pillow quando sair a versão corrigida.
-- **Fase 4:** rever LLM01, LLM02, LLM07 e LLM10 para os insights escritos pela IA (citação de evidências, termos de diagnóstico bloqueados, números conferidos no código).
+- **Fase 4 (LLM07):** revisão clínica das regras, do catálogo, do prompt e da lista dos guardrails pelo [pacote do revisor](../clinical-review/pacote-fase-4.md), antes do beta.
+- **Fase 4 (LLM02):** incluir o termo `ai_insights` na revisão jurídica.

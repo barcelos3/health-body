@@ -72,7 +72,8 @@ test("envio até Pronto: o pedido de leitura liga a IA e o laudo vira exame com 
 
   await page.getByRole("button", { name: "Mais ações para hemograma-vida-clara.pdf" }).click();
   await page.getByRole("link", { name: "Ver resultados" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(/vida clara/i);
+  // Com os e2e em paralelo, o exame às vezes leva mais que os 5 s padrão para carregar (falhou assim em 29/12/2026).
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/vida clara/i, { timeout: 15_000 });
   await expect(page.getByText("Neutrófilos").first()).toBeVisible();
   await expect(page.getByText("7.439").first()).toBeVisible();
   await expect(page.getByText(/Não substitui avaliação médica/)).toBeVisible();

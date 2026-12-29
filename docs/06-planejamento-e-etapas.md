@@ -109,7 +109,7 @@ Plano detalhado: [`plans/fase-3-extracao-dos-exames.md`](plans/fase-3-extracao-d
 
 ## Fase 4 · Análise inteligente (3 semanas)
 
-Plano detalhado: [`plans/fase-4-analise-inteligente.md`](plans/fase-4-analise-inteligente.md) (aprovado em 28/12/2026).
+Plano detalhado: [`plans/fase-4-analise-inteligente.md`](plans/fase-4-analise-inteligente.md) (aprovado em 28/12/2026, **concluída em 29/12/2026**; insights na [ADR 0010](adr/0010-insights-da-ia.md) e no [checklist OWASP Top 10 para LLM](security/owasp-llm-top10.md#fase-4-insights); revisão clínica pendente, condição do beta, com o [pacote do revisor](clinical-review/pacote-fase-4.md)).
 
 **Objetivo:** status, tendência por data, pontuação e insights.
 
