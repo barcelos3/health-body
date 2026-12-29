@@ -126,4 +126,4 @@
 | 11 · Guardrails (D9): severidade, termos proibidos versionados, datas, meses e durações, números; conjunto dourado de 33 casos | Feito (#70) |
 | 12a · API dos insights (`GET /v1/insights`, `POST /v1/insights/refresh`), tela Insights, insight na página do analito, e2e | Feito (#71) |
 | 12b · Avaliação com o modelo real e o juiz `gpt-4o` (4 cenários), prompt v2, guardrails g2, `HB_INSIGHTS_DEPLOYMENT`, pacote do revisor clínico | Feito (#72) |
-| 13 · Fecho: checklist OWASP para os insights, ADR 0010 (modelo `gpt-4.1` nos insights aprovado pelo Diego em 29/12/2026), documentação | Feito |
+| 13 · Fecho: checklist OWASP para os insights, ADR 0010 (modelo `gpt-4.1` nos insights aprovado pelo Diego em 29/12/2026), documentação | Feito (#73) |
