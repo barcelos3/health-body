@@ -12,7 +12,8 @@ import os
 import secrets
 import uuid
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -24,7 +25,8 @@ from health_body_api.catalog import load_catalog
 from health_body_api.db import Database
 from health_body_api.rules import load_rules
 from health_body_api.security.crypto import ColumnCipher
-from health_body_worker.analysis.run import AnalysisDeps, analyze, rollout
+from health_body_worker.analysis.run import AnalysisDeps, InsightsConfig, analyze, rollout
+from health_body_worker.llm import FakeProvider, LLMError, LLMRequest, LLMResponse
 from health_body_worker.normalize import parse_reference, parse_value
 
 SERIES = Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "series"
@@ -158,7 +160,9 @@ async def test_serie_vira_status_notas_e_evento(
     runs = await _rows(worker_db, person.id, "SELECT trigger, outcome, rules_version FROM analysis_runs")
     assert [(r.trigger, r.outcome, r.rules_version) for r in runs] == [("exam_confirmed", "rules_only", RULES.version)]
     events = deps.publish.published  # type: ignore[attr-defined]
-    assert events == [{"kind": "analysis", "status": "updated", "critical": 1, "rules_version": RULES.version}]
+    assert events == [
+        {"kind": "analysis", "status": "updated", "critical": 1, "rules_version": RULES.version, "insights": False}
+    ]
 
 
 async def test_repetir_nao_duplica_e_pedido_antigo_pula(
@@ -274,3 +278,139 @@ async def test_perfil_decide_a_faixa_e_analito_fora_do_catalogo_fica_de_fora(
     # Nascimento ilegível (outra chave): a idade cai no padrão adulto e a análise segue.
     wrong = AnalysisDeps(db=worker_db, catalog=CATALOG, rules=RULES, cipher=ColumnCipher(os.urandom(32)))
     assert (await analyze(wrong, person.id, "refresh"))["results"] == 5 * 18
+
+
+# --- insights (Fase 4, PR 10) ---
+
+TODAY = date(2026, 12, 29)
+
+
+class Counting:
+    """O provedor falso dos e2e (insights pelo próprio resumo), contando as chamadas, ou um erro fixo."""
+
+    name = "fake"
+
+    def __init__(self, error: LLMError | None = None, content: str | None = None) -> None:
+        self.inner = FakeProvider(fallback=True)
+        self.calls: list[LLMRequest] = []
+        self.error, self.content = error, content
+
+    def complete_json(self, request: LLMRequest) -> LLMResponse:
+        self.calls.append(request)
+        if self.error is not None:
+            raise self.error
+        if self.content is not None:
+            return LLMResponse(self.content, "gpt-4.1-2025-04-14", 1_000, 200)
+        got = self.inner.complete_json(request)
+        return LLMResponse(got.content, "gpt-4.1-2025-04-14", 1_000, 200)
+
+
+def _with(deps: AnalysisDeps, provider: Counting, **kw: Any) -> AnalysisDeps:
+    cfg = InsightsConfig(provider=provider, model="gpt-4.1", today=kw.pop("today", TODAY), **kw)
+    return AnalysisDeps(db=deps.db, catalog=deps.catalog, rules=deps.rules, publish=Events(), insights=cfg)
+
+
+async def _consent(person: Any) -> None:
+    await person.sql(
+        "INSERT INTO consents (user_id, type, version) VALUES (:u, 'ai_insights', '2026-12-28')", u=person.id
+    )
+
+
+async def test_sem_consentimento_dos_insights_o_provedor_nao_e_chamado(
+    deps: AnalysisDeps, worker_db: Database, make_person: Callable[..., Any]
+) -> None:
+    person = await make_person()
+    await _load_series(person)
+    provider = Counting()
+    summary = await analyze(_with(deps, provider), person.id, "exam_confirmed")
+    assert summary["outcome"] == "rules_only" and summary["insights"] is None and provider.calls == []
+    assert await _rows(worker_db, person.id, "SELECT * FROM insights") == []
+
+
+async def test_insights_gravados_com_a_trilha_da_rodada_e_o_cache(
+    deps: AnalysisDeps, worker_db: Database, make_person: Callable[..., Any]
+) -> None:
+    person = await make_person()
+    last = await _load_series(person)
+    await _consent(person)
+    provider = Counting()
+    d = _with(deps, provider)
+    summary = await analyze(d, person.id, "consent")
+    assert summary["outcome"] == "insights" and summary["insights"] == 3 and len(provider.calls) == 1
+    assert "Teresa" not in provider.calls[0].user and "Vida Clara" not in provider.calls[0].user
+    rows = await _rows(
+        worker_db,
+        person.id,
+        "SELECT scope, analyte_slug, severity, evidence_observation_ids, rules_version, analysis_run_id FROM insights",
+    )
+    mine = {r.id for r in await _rows(worker_db, person.id, "SELECT id FROM observations")}
+    assert len(rows) == 3 and all(set(r.evidence_observation_ids) <= mine for r in rows)
+    # Cada insight do falso cita as 5 coletas de um analito com sequência longa, incluindo a última.
+    assert all(len(r.evidence_observation_ids) == 5 and r.scope == "analyte" for r in rows)
+    assert all(set(r.evidence_observation_ids) & set(last.values()) for r in rows)
+    run = (
+        await _rows(
+            worker_db,
+            person.id,
+            "SELECT id, trigger, outcome, provider, model, prompt_version, input_hash, tokens_in, tokens_out, "
+            "cost_estimate, discarded FROM analysis_runs",
+        )
+    )[0]
+    assert (run.trigger, run.outcome, run.provider, run.model, run.prompt_version) == (
+        "consent", "insights", "fake", "gpt-4.1-2025-04-14", "v1"
+    )  # fmt: skip
+    assert len(run.input_hash) == 64 and (run.tokens_in, run.tokens_out, run.discarded) == (1_000, 200, 0)
+    assert run.cost_estimate == Decimal("0.003960") and {r.analysis_run_id for r in rows} == {run.id}
+    assert d.publish.published[-1]["insights"] is True  # type: ignore[attr-defined]
+
+    # Mesmo resumo: sai do cache, sem chamar o provedor, e os insights ficam.
+    again = await analyze(d, person.id, "correction")
+    assert again["outcome"] == "cached" and len(provider.calls) == 1
+    assert len(await _rows(worker_db, person.id, "SELECT id FROM insights")) == 3
+    # Revogar e aceitar de novo apaga os insights (API) e invalida o cache: chama de novo, depois do intervalo.
+    await person.sql("DELETE FROM insights")
+    await person.sql("UPDATE consents SET revoked_at = now() WHERE type = 'ai_insights'")
+    await _consent(person)
+    soon = await analyze(d, person.id, "consent")
+    assert soon["outcome"] == "rules_only" and 0 < soon["insights_retry_in"] <= 600 and len(provider.calls) == 1
+    later = await analyze(_with(deps, provider, min_interval_seconds=0), person.id, "refresh")
+    assert later["outcome"] == "insights" and len(provider.calls) == 2
+
+
+async def test_erro_do_provedor_ou_resposta_ruim_mantem_os_insights_anteriores(
+    deps: AnalysisDeps, worker_db: Database, make_person: Callable[..., Any]
+) -> None:
+    person = await make_person()
+    await _load_series(person)
+    await _consent(person)
+    await analyze(_with(deps, Counting(), min_interval_seconds=0), person.id, "consent")
+    before = {r.id for r in await _rows(worker_db, person.id, "SELECT id FROM insights")}
+    assert len(before) == 3
+
+    # Outro mês: o resumo muda e o provedor é chamado. Erro passageiro: status gravado, insights mantidos, nova
+    # tentativa depois do intervalo.
+    flaky = Counting(LLMError("RateLimitError", transient=True))
+    out = await analyze(_with(deps, flaky, today=date(2027, 1, 20), min_interval_seconds=0), person.id, "refresh")
+    assert out["outcome"] == "provider_error" and out["insights_retry_in"] == 0 and out["critical"] == 1
+    assert {r.id for r in await _rows(worker_db, person.id, "SELECT id FROM insights")} == before
+
+    # Resposta sem nenhum insight admissível: nada é trocado e o descarte fica contado.
+    bad = Counting(content=json.dumps({"insights": [{
+        "scope": "overall", "analyte": None, "severity": "info", "title": "T", "body": "B", "evidence": ["r999"],
+        "questions_for_doctor": [],
+    }]}))  # fmt: skip
+    out = await analyze(_with(deps, bad, today=date(2027, 2, 20), min_interval_seconds=0), person.id, "refresh")
+    assert out["outcome"] == "no_valid_insights" and out["insights"] is None
+    assert {r.id for r in await _rows(worker_db, person.id, "SELECT id FROM insights")} == before
+    runs = await _rows(
+        worker_db, person.id, "SELECT outcome, discarded, discard_reasons FROM analysis_runs ORDER BY created_at"
+    )
+    assert [(r.outcome, r.discarded, r.discard_reasons) for r in runs] == [
+        ("insights", 0, []),
+        ("provider_error", 0, []),
+        ("no_valid_insights", 1, ["unknown_evidence"]),
+    ]
+    # Só lixo em todas as tentativas: também `no_valid_insights`, contado como "schema".
+    junk = Counting(content="não é JSON")
+    out = await analyze(_with(deps, junk, today=date(2027, 3, 20), min_interval_seconds=0), person.id, "refresh")
+    assert out["outcome"] == "no_valid_insights" and len(junk.calls) == 2

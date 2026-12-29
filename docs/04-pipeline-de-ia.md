@@ -66,30 +66,35 @@ Todos os parâmetros são configuráveis e a fórmula é pública na documentaç
 
 ## Insights
 
-Contrato de saída do modelo:
+**Entrada (Fase 4, PR 10; decisão D3):** o resumo sem identificação montado pelo worker (`analysis/insights.py`): para cada resultado da janela de 24 meses (até 6 coletas por analito, teto de 120), um id curto (`r1`), o identificador e o nome do analito no catálogo, valor na unidade canônica, qualificador, faixa, status, lado e `months_ago` ("há N meses", no lugar da data); para cada analito, a tendência calculada por regra (movimento, direção, variação em %, sequência e sinal); da pessoa, só a década da idade e, quando alguma faixa do catálogo depende dele, o sexo. Nenhum texto do laudo, nome, documento, laboratório ou data exata. Só o worker liga `r1` ao `observation_id`. O mesmo hash de entrada não chama o provedor de novo (cache); no máximo uma chamada a cada 10 minutos por pessoa.
+
+Contrato de saída do modelo (`packages/contracts/insights.schema.json`, prompt `apps/worker/prompts/insights/v1.md`):
 
 ```json
 {
   "insights": [
     {
-      "scope": "analyte|exam|overall",
+      "scope": "analyte|overall",
+      "analyte": "ldl ou null",
       "severity": "info|attention|important",
-      "title": "texto curto",
-      "body": "explicação em linguagem simples",
-      "evidence_observation_ids": ["uuid", "..."],
-      "questions_for_doctor": ["..."]
+      "title": "até 80 caracteres",
+      "body": "até 280 caracteres, em linguagem simples",
+      "evidence": ["r3", "r7"],
+      "questions_for_doctor": ["até 3"]
     }
   ]
 }
 ```
 
+O worker troca os ids curtos pelos `observation_id` antes de gravar em `insights` (`evidence_observation_ids`). Até 5 insights por rodada.
+
 **Guardrails (validados em código):**
-- Todo insight precisa citar ao menos uma `evidence_observation_id` existente do mesmo usuário.
+- Todo insight precisa citar ao menos um resultado do resumo da própria pessoa (PR 10); escopo e analito precisam bater com o resumo.
 - Números e datas citados no texto são conferidos com as observações; divergência descarta o insight.
 - Proibido: diagnóstico, nome de doença como conclusão, prescrição, dose, "pare de tomar". Lista de termos e verificação por classificador.
 - Resultados `critical` sempre geram o aviso fixo "procure atendimento médico", escrito por regra, não pelo modelo.
 - Rodapé permanente: "Informação educativa. Não substitui avaliação médica."
-- Prompt versionado (`prompt_version`), modelo e hash da entrada gravados em `analysis_runs`.
+- Prompt versionado (`prompt_version`), provedor, modelo, hash da entrada, tokens, custo estimado e descartes gravados em `analysis_runs` (PR 10). A conferência de números, meses, termos e severidade entra no PR 11.
 
 ## Privacidade na IA
 

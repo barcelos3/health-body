@@ -19,6 +19,7 @@ from health_body_api.config import Settings, get_settings
 from health_body_api.deps import Authed, get_authed, get_cipher, get_limiter, get_mailer, get_passwords, get_tokens
 from health_body_api.errors import problem, rate_limited
 from health_body_api.mail import Mailer, password_changed_email, send_safely
+from health_body_api.queue import request_analysis
 from health_body_api.routers_session import _set_refresh_cookie
 from health_body_api.schemas import (
     AuditEntry,
@@ -199,7 +200,7 @@ async def list_consents(auth: AuthedDep, settings: SettingsDep) -> ConsentsOut:
 
 @router.post("/consents", response_model=ConsentsOut)
 async def grant_consent(
-    body: ConsentIn, auth: AuthedDep, settings: SettingsDep, request: Request
+    body: ConsentIn, auth: AuthedDep, settings: SettingsDep, request: Request, background: BackgroundTasks
 ) -> ConsentsOut | Response:
     """Aceita (ou reaceita numa versão nova) um consentimento. Repetir o aceite da versão vigente não muda nada."""
     if body.version != consent.CURRENT_VERSIONS[body.type]:
@@ -231,6 +232,9 @@ async def grant_consent(
             resource=f"{body.type}@{body.version}",
             ip_hash=ip_hash(request, settings),
         )
+        if body.type == "ai_insights":
+            # Ligou os insights: uma análise já escreve os primeiros, sem esperar o próximo exame.
+            request_analysis(background, request, auth.user_id, "consent")
     return await _consents(s, settings)
 
 

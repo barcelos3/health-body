@@ -18,7 +18,7 @@ from health_body_api.security.crypto import ColumnCipher, parse_key
 from health_body_api.security.keys import KeyRing
 from health_body_api.storage import ObjectStore
 from health_body_worker import __version__
-from health_body_worker.analysis.run import AnalysisDeps, Trigger, analyze, rollout
+from health_body_worker.analysis.run import AnalysisDeps, InsightsConfig, Trigger, analyze, rollout
 from health_body_worker.celery_app import app, settings
 from health_body_worker.clamav import ScanResult, scan
 from health_body_worker.extract_text import Reading, read_isolated
@@ -167,8 +167,30 @@ async def _run_analysis(user_id: uuid.UUID, trigger: Trigger, requested_at: date
         cipher = (
             ColumnCipher(parse_key(api.data_encryption_key.get_secret_value())) if api.data_encryption_key else None
         )
-        deps = AnalysisDeps(db=base.db, catalog=load_catalog(), rules=load_rules(), cipher=cipher, publish=base.publish)
+        deps = AnalysisDeps(
+            db=base.db,
+            catalog=load_catalog(),
+            rules=load_rules(),
+            cipher=cipher,
+            publish=base.publish,
+            insights=_insights_config(),
+        )
         return await analyze(deps, user_id, trigger, requested_at)
+
+
+def _insights_config() -> InsightsConfig | None:
+    """Provedor e limites dos insights; `None` quando a IA está desligada (sem provedor ou `HB_INSIGHTS_ENABLED`)."""
+    provider = provider_from_settings(settings)
+    if provider is None or not settings.llm_deployment or not settings.insights_enabled:
+        return None
+    return InsightsConfig(
+        provider=provider,
+        model=settings.llm_deployment,
+        fallback_model=settings.llm_fallback_deployment,
+        min_interval_seconds=settings.insights_min_interval_seconds,
+        max_output_tokens=settings.insights_max_output_tokens,
+        response_format=settings.llm_response_format,
+    )
 
 
 @app.task(  # type: ignore[untyped-decorator]
@@ -182,7 +204,12 @@ async def _run_analysis(user_id: uuid.UUID, trigger: Trigger, requested_at: date
 def analyze_person(user_id: str, trigger: Trigger, requested_at: str | None = None) -> dict[str, Any]:
     """Fase 4: status, tendência e notas da pessoa. Só ids e o gatilho chegam pela fila."""
     when = datetime.fromisoformat(requested_at) if requested_at else None
-    return asyncio.run(_run_analysis(uuid.UUID(user_id), trigger, when))
+    summary = asyncio.run(_run_analysis(uuid.UUID(user_id), trigger, when))
+    if (retry := summary.get("insights_retry_in")) is not None:
+        # Dentro do intervalo dos insights (ou erro passageiro do provedor): uma rodada nova depois dele, sem a hora do
+        # pedido (não pula). Se o resumo não mudar até lá, ela sai `cached` e para.
+        analyze_person.apply_async(args=[user_id, "refresh", None], countdown=int(retry) + 1)
+    return summary
 
 
 async def _run_sweep() -> int:

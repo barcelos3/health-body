@@ -120,4 +120,5 @@
 | 6 · Tarefa `analyze_person`, disparos pela leitura e pela API, reprocessamento pela versão (migração 0012), evento `analysis` | Feito (#65) |
 | 7 · API: série do analito, tendências, notas, status no exame; tendência gravada em `analyte_trends` (migração 0013) | Feito (#66) |
 | 8 · Web: selos de estado, aviso crítico, página do analito, board de uma coleta só; e2e da série | Feito (#67) |
-| 9 · Consentimento `ai_insights` (D2): termo versionado, migração 0014, revogar apaga os insights, Privacidade e diálogo | Feito |
+| 9 · Consentimento `ai_insights` (D2): termo versionado, migração 0014, revogar apaga os insights, Privacidade e diálogo | Feito (#68) |
+| 10 · Insights: resumo sem identificação, prompt `insights/v1`, schema, cache, intervalo de 10 min, `analysis_runs` e a gravação do modelo real para a série | Feito |

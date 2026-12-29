@@ -13,6 +13,7 @@ A chave nunca é registrada em log; os erros guardam só o tipo e o código.
 
 import hashlib
 import json
+import os
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -156,7 +157,8 @@ class AzureOpenAIProvider:
 
 @dataclass
 class FakeProvider:
-    """Respostas gravadas em `<dir>/<chave>.json`; pedido sem gravação levanta erro claro."""
+    """Respostas gravadas em `<dir>/<chave>.json` (`directory` e, depois, `more`); pedido sem gravação levanta erro
+    claro. Uma pasta por versão de prompt: `tests/fixtures/llm/2026-12-v1` (leitura) e `insights-v1`."""
 
     directory: Path | None = None
     responses: dict[str, LLMResponse] = field(default_factory=dict)
@@ -165,18 +167,21 @@ class FakeProvider:
     # Só para os e2e (HB_LLM_FAKE_FALLBACK): sem gravação, responde lendo as colunas do próprio texto. O texto de OCR
     # muda com a versão do Tesseract, então um laudo escaneado nunca tem gravação. Não é leitura de verdade.
     fallback: bool = False
+    more: tuple[Path, ...] = ()
 
     def complete_json(self, request: LLMRequest) -> LLMResponse:
         self.received.append(request)
         key = request.key()
         if key in self.responses:
             return self.responses[key]
-        if self.directory is not None:
-            path = self.directory / f"{key}.json"
-            if path.exists():
+        for directory in (self.directory, *self.more):
+            path = directory / f"{key}.json" if directory is not None else None
+            if path is not None and path.exists():
                 saved = json.loads(path.read_text(encoding="utf-8"))
                 return LLMResponse(saved["content"], saved["model"], saved["tokens_in"], saved["tokens_out"])
         if self.fallback:
+            if request.schema_name == "health_insights":
+                return LLMResponse(_insights_answer(request.user), "fake-insights", 0, 0)
             return LLMResponse(_columns_answer(request.user), "fake-columns", 0, 0)
         raise LLMError(f"sem resposta gravada para {key[:12]}: rode scripts/record_llm.py", transient=False)
 
@@ -219,6 +224,49 @@ def _columns_answer(user: str) -> str:
     return json.dumps({"laboratory": laboratory, "collected_at": collected, "results": results}, ensure_ascii=False)
 
 
+_SEVERITY = {"normal": "info", "attention": "attention", "abnormal": "important", "critical": "important"}
+
+
+def _insights_answer(user: str) -> str:
+    """Insights montados do próprio resumo (provedor falso dos e2e): um por analito com sequência longa, com os números
+    da entrada; sem nenhum, um geral. Não é texto de verdade, só a forma certa para a pipeline e as telas."""
+    summary = json.loads(user)
+    by_analyte: dict[str, list[dict[str, Any]]] = {}
+    for r in summary["results"]:
+        by_analyte.setdefault(r["analyte"], []).append(r)
+    out: list[dict[str, Any]] = []
+    for t in summary["trends"]:
+        items = by_analyte.get(t["analyte"], [])
+        if not (t["signal"] and items) or len(out) == 3:
+            continue
+        first, last = items[0], items[-1]
+        out.append(
+            {
+                "scope": "analyte",
+                "analyte": t["analyte"],
+                "severity": _SEVERITY.get(last["status"], "info"),
+                "title": f"{last['name']} em sequência de {t['streak']} coletas"[:80],
+                "body": f"{last['name']} foi de {first['value']} para {last['value']} {last['unit']}."[:280],
+                "evidence": [r["id"] for r in items],
+                "questions_for_doctor": [],
+            }
+        )
+    if not out and summary["results"]:
+        first = summary["results"][0]
+        out.append(
+            {
+                "scope": "overall",
+                "analyte": None,
+                "severity": "info",
+                "title": "Resultados estáveis",
+                "body": "Os resultados não mostram sequências longas.",
+                "evidence": [first["id"]],
+                "questions_for_doctor": [],
+            }
+        )
+    return json.dumps({"insights": out}, ensure_ascii=False)
+
+
 def save_recording(directory: Path, request: LLMRequest, response: LLMResponse) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{request.key()}.json"
@@ -241,8 +289,9 @@ def provider_from_settings(settings: Any) -> LLMProvider | None:
     if settings.llm_provider == "none":
         return None
     if settings.llm_provider == "fake":
-        directory = Path(settings.llm_recordings_dir) if settings.llm_recordings_dir else None
-        return FakeProvider(directory, fallback=settings.llm_fake_fallback)
+        # Várias pastas separadas por ":" (uma por versão de prompt).
+        dirs = [Path(d) for d in (settings.llm_recordings_dir or "").split(os.pathsep) if d]
+        return FakeProvider(dirs[0] if dirs else None, fallback=settings.llm_fake_fallback, more=tuple(dirs[1:]))
     if not (settings.llm_endpoint and settings.llm_api_key and settings.llm_deployment):
         raise ValueError(
             "HB_LLM_ENDPOINT, HB_LLM_API_KEY e HB_LLM_DEPLOYMENT são obrigatórias com HB_LLM_PROVIDER=azure"

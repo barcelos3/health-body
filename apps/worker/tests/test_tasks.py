@@ -104,6 +104,35 @@ def test_analisar_pessoa_recebe_ids_gatilho_e_hora(monkeypatch: pytest.MonkeyPat
     assert TransientError in task.autoretry_for and task.max_retries == 8
 
 
+def test_insights_adiados_pedem_uma_rodada_nova_depois_do_intervalo(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fake(user_id: uuid.UUID, trigger: str, requested_at: object) -> dict[str, object]:
+        return {"outcome": "rules_only", "insights_retry_in": 42}
+
+    asked: list[dict[str, object]] = []
+    monkeypatch.setattr(tasks, "_run_analysis", fake)
+    monkeypatch.setattr(tasks.analyze_person, "apply_async", lambda **kw: asked.append(kw))
+    u = str(uuid.uuid4())
+    tasks.analyze_person.run(u, "consent", None)
+    assert asked == [{"args": [u, "refresh", None], "countdown": 43}]
+
+
+def test_configuracao_dos_insights(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tasks.settings, "llm_provider", "none")
+    assert tasks._insights_config() is None
+    monkeypatch.setattr(tasks.settings, "llm_provider", "fake")
+    monkeypatch.setattr(tasks.settings, "llm_deployment", "gpt-4.1")
+    monkeypatch.setattr(tasks.settings, "llm_fallback_deployment", "gpt-4.1-maior")
+    monkeypatch.setattr(tasks.settings, "insights_min_interval_seconds", 120)
+    cfg = tasks._insights_config()
+    assert cfg is not None and (cfg.model, cfg.fallback_model, cfg.min_interval_seconds) == (
+        "gpt-4.1",
+        "gpt-4.1-maior",
+        120,
+    )
+    monkeypatch.setattr(tasks.settings, "insights_enabled", False)
+    assert tasks._insights_config() is None
+
+
 def test_documento_recusado_nao_vai_para_a_leitura(monkeypatch: pytest.MonkeyPatch) -> None:
     async def fake(user_id: uuid.UUID, document_id: uuid.UUID) -> str:
         return "rejected"

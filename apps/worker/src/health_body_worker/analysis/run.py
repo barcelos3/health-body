@@ -2,21 +2,28 @@
 
 `analyze` lê a série (`analyte_series`), calcula o status de cada resultado, as notas em cada data de coleta e grava
 tudo numa transação: status, lado e motivo em `observations`, as notas em `score_snapshots` e a tendência de cada
-analito em `analyte_trends` (as duas trocadas inteiras) e a rodada em `analysis_runs`. Os insights da IA entram no
-PR 10; aqui eles só ficam marcados como "de uma versão anterior" quando as regras mudam.
+analito em `analyte_trends` (as duas trocadas inteiras) e a rodada em `analysis_runs`. Insights de uma versão
+anterior das regras ficam marcados (`stale`).
 
 - **Uma rodada de cada vez por pessoa:** bloqueio do PostgreSQL na transação (`pg_advisory_xact_lock`).
 - **Mudanças seguidas, uma rodada (D10):** o pedido leva a hora; se já houve uma análise depois dela, pula.
 - **Aviso de valor crítico (D12):** o status `critical` gravado é o aviso; a tela mostra o texto fixo. O evento
   `analysis` conta quantos há, para a tela atualizar.
 - **Regras novas (D11):** `rollout` registra a versão em `rules_rollouts` e devolve quem precisa de análise.
+- **Insights (PR 10; D2, D3, D10):** só com o consentimento `ai_insights` ativo e o provedor configurado. Mesmo
+  resumo (`input_hash`) que uma rodada depois do último aceite: `cached`, sem chamar o provedor. Senão, no máximo uma
+  chamada a cada `min_interval_seconds` por pessoa; dentro do intervalo, a rodada fica `rules_only` e devolve
+  `insights_retry_in` para a tarefa pedir de novo depois. Com pelo menos um insight admitido, os da pessoa são
+  trocados; sem nenhum (`no_valid_insights`) ou com erro do provedor (`provider_error`), ficam os anteriores. Tudo na
+  mesma transação das regras: um erro do provedor não desfaz o status. A rodada guarda provedor, modelo, versão do
+  prompt, hash da entrada, tokens, custo e os descartes (tarefa 4.8).
 """
 
 from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Any, Literal
 
 import structlog
@@ -27,16 +34,31 @@ from health_body_api.catalog import Catalog
 from health_body_api.db import Database
 from health_body_api.rules import Rules
 from health_body_api.security.crypto import ColumnCipher, CryptoError
+from health_body_worker.analysis import insights as ai
 from health_body_worker.analysis.score import Result, classify_series, history
-from health_body_worker.analysis.status import reference_for
-from health_body_worker.analysis.trend import Point, compute
+from health_body_worker.analysis.status import StatusResult, reference_for
+from health_body_worker.analysis.trend import Point, Trend, compute
+from health_body_worker.llm import LLMError, LLMProvider, ResponseFormat
 from health_body_worker.normalize import Person
 from health_body_worker.pipeline import Publisher, _no_publish
+from health_body_worker.pricing import cost
 
 _log = structlog.get_logger("analysis")
 
 Trigger = Literal["exam_confirmed", "correction", "exam_deleted", "rules_changed", "consent", "refresh"]
 _LOCK = "health_body.analysis"
+
+
+@dataclass(frozen=True)
+class InsightsConfig:
+    provider: LLMProvider
+    model: str
+    fallback_model: str | None = None
+    min_interval_seconds: int = 600  # D10: uma chamada a cada 10 minutos por pessoa
+    max_output_tokens: int = 2_000
+    response_format: ResponseFormat = "json_object"
+    prompt_version: str = ai.PROMPT_VERSION
+    today: date | None = None  # só nos testes: o resumo diz "há N meses" a partir deste dia
 
 
 @dataclass
@@ -46,6 +68,7 @@ class AnalysisDeps:
     rules: Rules
     cipher: ColumnCipher | None = None
     publish: Publisher = field(default=_no_publish)
+    insights: InsightsConfig | None = None
 
 
 async def _person(deps: AnalysisDeps, s: AsyncSession, user: uuid.UUID) -> Person | None:
@@ -95,17 +118,23 @@ async def _series(deps: AnalysisDeps, s: AsyncSession, person: Person) -> list[R
     return out
 
 
-def _trends(results: list[Result], deps: AnalysisDeps) -> list[dict[str, Any]]:
+def _trend_map(results: list[Result], deps: AnalysisDeps) -> dict[str, Trend]:
     """A tendência de cada analito com 2 coletas ou mais, com a faixa da coleta mais recente."""
     by_analyte: dict[str, list[Result]] = {}
     for r in sorted(results, key=lambda r: (r.day, r.observation_id)):
         by_analyte.setdefault(r.analyte, []).append(r)
-    out = []
+    out: dict[str, Trend] = {}
     for slug, items in sorted(by_analyte.items()):
         points = [Point(r.day, r.value, r.qualifier is not None, r.lab) for r in items if r.value is not None]
         t = compute(points, items[-1].reference, deps.rules.trend)
-        if t is None:
-            continue
+        if t is not None:
+            out[slug] = t
+    return out
+
+
+def _trends(trend_map: dict[str, Trend]) -> list[dict[str, Any]]:
+    out = []
+    for slug, t in trend_map.items():
         out.append(
             {
                 "a": slug,
@@ -214,7 +243,8 @@ async def analyze(
                 ),
                 rows,
             )
-        trends = _trends(results, deps)
+        trend_map = _trend_map(results, deps)
+        trends = _trends(trend_map)
         await s.execute(text("DELETE FROM analyte_trends"))
         if trends:
             await s.execute(
@@ -229,25 +259,200 @@ async def analyze(
         await s.execute(
             text("UPDATE insights SET stale = true WHERE rules_version <> :v AND NOT stale"), {"v": version}
         )
-        await s.execute(
-            text(
-                "INSERT INTO analysis_runs (user_id, trigger, rules_version, outcome) VALUES (:u, :t, :v, 'rules_only')"
-            ),
-            {"u": user, "t": trigger, "v": version},
-        )
+        step = await _insights(deps, s, user, person, results, statuses, trend_map)
+        run_id = (
+            await s.execute(
+                text(
+                    "INSERT INTO analysis_runs (user_id, trigger, rules_version, outcome, provider, model, "
+                    "prompt_version, input_hash, tokens_in, tokens_out, cost_estimate, discarded, discard_reasons) "
+                    "VALUES (:u, :t, :v, :o, :p, :m, :pv, :h, :ti, :to, :c, :d, :dr) RETURNING id"
+                ),
+                {"u": user, "t": trigger, "v": version, **step.run_columns()},
+            )
+        ).scalar_one()
+        if step.replace:
+            await s.execute(text("DELETE FROM insights"))
+            await s.execute(
+                text(
+                    "INSERT INTO insights (user_id, analysis_run_id, scope, analyte_slug, severity, title, body, "
+                    "evidence_observation_ids, questions_for_doctor, rules_version) VALUES (:u, :r, :sc, :a, :sev, "
+                    ":t, :b, :ev, :q, :v)"
+                ),
+                [
+                    {
+                        "u": user,
+                        "r": run_id,
+                        "sc": i.scope,
+                        "a": i.analyte_slug,
+                        "sev": i.severity,
+                        "t": i.title,
+                        "b": i.body,
+                        "ev": [uuid.UUID(o) for o in i.evidence_observation_ids],
+                        "q": list(i.questions_for_doctor),
+                        "v": version,
+                    }
+                    for i in step.insights
+                ],
+            )
     critical = sum(1 for st in statuses.values() if st.status == "critical")
-    summary = {
-        "outcome": "rules_only",
+    summary: dict[str, Any] = {
+        "outcome": step.outcome,
         "results": len(results),
         "critical": critical,
         "snapshots": len(rows),
         "trends": len(trends),
+        "insights": len(step.insights) if step.replace else None,
     }
+    if step.retry_in is not None:
+        summary["insights_retry_in"] = step.retry_in
     await deps.publish(
-        user, [{"kind": "analysis", "status": "updated", "critical": critical, "rules_version": version}]
+        user,
+        [
+            {
+                "kind": "analysis",
+                "status": "updated",
+                "critical": critical,
+                "rules_version": version,
+                "insights": step.outcome in ("insights", "cached"),
+            }
+        ],
     )
     _log.info("analysis_done", user_id=str(user), trigger=trigger, **summary)
     return summary
+
+
+Outcome = Literal["rules_only", "insights", "cached", "no_valid_insights", "provider_error"]
+
+
+@dataclass
+class _Step:
+    """O que a etapa dos insights decidiu: as colunas da rodada e, se for o caso, os insights novos."""
+
+    outcome: Outcome = "rules_only"
+    provider: str | None = None
+    model: str | None = None
+    prompt_version: str | None = None
+    input_hash: str | None = None
+    tokens_in: int = 0
+    tokens_out: int = 0
+    discarded: tuple[str, ...] = ()
+    insights: tuple[ai.Insight, ...] = ()
+    retry_in: int | None = None
+
+    @property
+    def replace(self) -> bool:
+        return self.outcome == "insights"
+
+    def run_columns(self) -> dict[str, Any]:
+        return {
+            "o": self.outcome,
+            "p": self.provider,
+            "m": self.model,
+            "pv": self.prompt_version,
+            "h": self.input_hash,
+            "ti": self.tokens_in,
+            "to": self.tokens_out,
+            "c": cost(self.model, self.tokens_in, self.tokens_out) if self.model else None,
+            "d": len(self.discarded),
+            "dr": list(self.discarded),
+        }
+
+
+async def _insights(
+    deps: AnalysisDeps,
+    s: AsyncSession,
+    user: uuid.UUID,
+    person: Person,
+    results: list[Result],
+    statuses: dict[str, StatusResult],
+    trends: dict[str, Trend],
+) -> _Step:
+    cfg = deps.insights
+    if cfg is None or not results:
+        return _Step()
+    granted = (
+        await s.execute(text("SELECT max(granted_at) FROM consents WHERE type = 'ai_insights' AND revoked_at IS NULL"))
+    ).scalar()
+    if granted is None:
+        return _Step()
+    today = cfg.today or datetime.now(UTC).date()
+    summary = ai.build_summary(
+        results, statuses, trends, deps.catalog, today=today, sex=person.sex, birth=person.birth_date
+    )
+    if not summary.ids:
+        return _Step()
+    digest = summary.input_hash(cfg.prompt_version)
+    hit = (
+        await s.execute(
+            text(
+                "SELECT 1 FROM analysis_runs WHERE input_hash = :h AND prompt_version = :pv AND created_at >= :g "
+                "AND outcome IN ('insights', 'cached', 'no_valid_insights') LIMIT 1"
+            ),
+            {"h": digest, "pv": cfg.prompt_version, "g": granted},
+        )
+    ).first()
+    if hit is not None:
+        return _Step("cached", prompt_version=cfg.prompt_version, input_hash=digest)
+    last_call = (
+        await s.execute(
+            text(
+                "SELECT max(created_at) FROM analysis_runs "
+                "WHERE outcome IN ('insights', 'no_valid_insights', 'provider_error')"
+            )
+        )
+    ).scalar()
+    if last_call is not None:
+        now = (await s.execute(text("SELECT now()"))).scalar_one()
+        wait = cfg.min_interval_seconds - int((now - last_call).total_seconds())
+        if wait > 0:
+            return _Step(retry_in=wait)
+    provider = cfg.provider.name
+    try:
+        gen = ai.generate(
+            summary,
+            cfg.provider,
+            model=cfg.model,
+            fallback_model=cfg.fallback_model,
+            max_output_tokens=cfg.max_output_tokens,
+            prompt_version=cfg.prompt_version,
+            response_format=cfg.response_format,
+        )
+    except LLMError as exc:
+        # Passageiro (rede, limite de taxa): os insights anteriores ficam e a tarefa pede de novo depois do intervalo.
+        _log.warning("insights_provider_error", user_id=str(user), error=str(exc), transient=exc.transient)
+        retry = cfg.min_interval_seconds if exc.transient else None
+        return _Step(
+            "provider_error",
+            provider=provider,
+            model=cfg.model,
+            retry_in=retry,
+            prompt_version=cfg.prompt_version,
+            input_hash=digest,
+        )
+    if not gen.ok:
+        # Nenhuma resposta dentro do schema. Só erros do provedor: `provider_error`; senão, nada aproveitável.
+        only_provider = all(e.endswith(":provider") for e in gen.attempt_errors)
+        return _Step(
+            "provider_error" if only_provider else "no_valid_insights",
+            provider=provider,
+            model=cfg.model,
+            tokens_in=gen.tokens_in,
+            tokens_out=gen.tokens_out,
+            discarded=("schema",) if not only_provider else (),
+            prompt_version=cfg.prompt_version,
+            input_hash=digest,
+        )
+    return _Step(
+        "insights" if gen.insights else "no_valid_insights",
+        provider=provider,
+        model=gen.model,
+        tokens_in=gen.tokens_in,
+        tokens_out=gen.tokens_out,
+        discarded=gen.discarded,
+        insights=gen.insights,
+        prompt_version=cfg.prompt_version,
+        input_hash=digest,
+    )
 
 
 async def rollout(db: Database, version: int, page: int = 500) -> list[uuid.UUID]:

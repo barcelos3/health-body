@@ -306,6 +306,9 @@ def test_provedor_pela_configuracao() -> None:
     assert isinstance(
         provider_from_settings(settings(llm_provider="fake", llm_recordings_dir="gravacoes")), FakeProvider
     )
+    # Uma pasta por versão de prompt, separadas por ":"; a primeira é a principal e as outras são lidas depois.
+    many = provider_from_settings(settings(llm_provider="fake", llm_recordings_dir="leitura:insights"))
+    assert isinstance(many, FakeProvider) and many.directory == Path("leitura") and many.more == (Path("insights"),)
     with pytest.raises(ValueError, match="HB_LLM_ENDPOINT"):
         provider_from_settings(settings(llm_provider="azure"))
     key = SimpleNamespace(get_secret_value=lambda: "k")
