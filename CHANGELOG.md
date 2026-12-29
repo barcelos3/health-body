@@ -4,6 +4,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Alterado
+- Fase 4, PR 0: telas no Penpot. Status Chip com a variante Sem faixa; boards Exame analisado (coluna Estado e aviso de valor crítico), Insights, Insights desligados e o diálogo do consentimento de insights, desktop e celular. Plano da Fase 4 aprovado: D1 a D4 decididas pelo Diego com as recomendações.
+
+### Corrigido
+- Teste da auditoria de correção que falhava por acaso: procurava o valor no JSON inteiro da entrada, inclusive no horário.
+- Teste do convite de MFA que falhava por acaso: conferia o foco antes do efeito que o move.
+
 ### Adicionado
 - Plano da Fase 4 (análise inteligente) em `docs/plans/fase-4-analise-inteligente.md`: status por regra, tendência, pontuação, aviso de valor crítico e insights da IA com guardrails, em 14 PRs, com as decisões D1 a D12.
 
