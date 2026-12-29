@@ -1,6 +1,6 @@
 # Plano · Fase 5 · Dashboard
 
-- **Status:** proposto em 29/12/2026, aguardando a aprovação do Diego (D1 a D4 pedem decisão; D5 a D12 têm recomendação)
+- **Status:** aprovado em 29/12/2026 (D1 a D4 decididas pelo Diego com as recomendações; D5 a D12 aceitas)
 - **Base:** [06 · Planejamento](../06-planejamento-e-etapas.md) (tarefas 5.1 a 5.9), [plano da Fase 4](fase-4-analise-inteligente.md) (a API de notas, tendências, série e insights já existe), [04 · Pipeline de IA](../04-pipeline-de-ia.md), [ADR 0002](../adr/0002-ia-hibrida-regras-decidem.md), [ADR 0010](../adr/0010-insights-da-ia.md), boards do Penpot **Resumo** e **Tendências** (Desktop e Mobile, já desenhados)
 - **Objetivo:** um painel que conta a história da saúde da pessoa: a nota geral e por categoria com a cobertura, o exame em destaque, os insights, os resultados mais recentes, como tudo mudou entre as coletas, a comparação de datas e de exames, um relatório para levar à consulta e a navegação completa no celular. Tudo vem do que as regras e a IA já calculam; esta fase não muda nenhuma regra de saúde.
 - **Duração:** 2 a 3 semanas, em 13 PRs pequenos. Cada PR passa no CI e atualiza README, docs e CHANGELOG.

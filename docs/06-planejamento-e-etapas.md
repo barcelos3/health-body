@@ -131,7 +131,7 @@ Plano detalhado: [`plans/fase-4-analise-inteligente.md`](plans/fase-4-analise-in
 
 ## Fase 5 · Dashboard (2 semanas)
 
-Plano detalhado: [`plans/fase-5-dashboard.md`](plans/fase-5-dashboard.md) (proposto em 29/12/2026).
+Plano detalhado: [`plans/fase-5-dashboard.md`](plans/fase-5-dashboard.md) (aprovado em 29/12/2026).
 
 **Objetivo:** painel que conta a história da saúde do usuário.
 
