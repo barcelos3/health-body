@@ -55,5 +55,8 @@ class Settings(BaseSettings):
     # Insights (Fase 4, D10): uma chamada ao provedor a cada `insights_min_interval_seconds` por pessoa, com o mesmo
     # deployment da leitura (ADR 0008). "false" desliga os insights mesmo com o consentimento.
     insights_enabled: bool = True
+    # Deployment dos insights; sem ele, o da leitura. Na avaliação de 29/12/2026, o gpt-4.1 escreveu insights bem
+    # melhores que o gpt-4.1-mini (juiz: 97% contra 72% aprovados) por cerca de US$ 0,014 a rodada (docs/evaluations).
+    insights_deployment: str | None = None
     insights_min_interval_seconds: int = 600
     insights_max_output_tokens: int = 2_000

@@ -1,17 +1,26 @@
 name: avaliacao-ia
 
-# Avaliação da leitura com o modelo REAL nos laudos SINTÉTICOS (Fase 3, PR 11; decisão D8). Só manual: rode a cada
-# mudança de prompt ou de modelo e cole o relatório no PR. Precisa dos segredos do ambiente `avaliacao-ia`
+# Avaliação com o modelo REAL só com dados SINTÉTICOS. Só manual: rode a cada mudança de prompt, de guardrails ou de
+# modelo e cole o relatório no PR. `alvo`: a leitura dos laudos (Fase 3, PR 11; decisão D8) ou os insights, com o
+# modelo juiz (Fase 4, PR 12b). Precisa dos segredos do ambiente `avaliacao-ia`
 # (HB_EVAL_LLM_ENDPOINT e HB_EVAL_LLM_API_KEY, de um recurso de testes, nunca o de produção). Nenhum dado real passa por
 # aqui: os laudos são os de tests/fixtures/pdfs e os escaneados gerados deles.
 
 on:
   workflow_dispatch:
     inputs:
+      alvo:
+        description: O que avaliar
+        type: choice
+        options: [leitura, insights]
+        default: leitura
       models:
         description: Deployments, separados por vírgula
         required: true
         default: gpt-4.1-mini
+      judge:
+        description: Modelo juiz (só insights)
+        default: gpt-4o
       scanned:
         description: Incluir os laudos escaneados (OCR)
         type: boolean
@@ -42,14 +51,15 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Tesseract (OCR em português)
-        if: inputs.scanned
+        if: inputs.alvo == 'leitura' && inputs.scanned
         run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends tesseract-ocr tesseract-ocr-por
       - name: Laudos escaneados
-        if: inputs.scanned
+        if: inputs.alvo == 'leitura' && inputs.scanned
         working-directory: .
         run: uv run -q scripts/synthetic/scan_lab_pdfs.py
       - run: uv sync --frozen
-      - name: Avaliar
+      - name: Avaliar a leitura
+        if: inputs.alvo == 'leitura'
         env:
           HB_LLM_ENDPOINT: ${{ secrets.HB_EVAL_LLM_ENDPOINT }}
           HB_LLM_API_KEY: ${{ secrets.HB_EVAL_LLM_API_KEY }}
@@ -60,6 +70,18 @@ jobs:
           args=(--models "$MODELS" --reasoning-effort "$EFFORT" --out "$RUNNER_TEMP/avaliacao.md")
           if [ "$SCANNED" = "true" ]; then args+=(--scanned); fi
           uv run python scripts/evaluate_llm.py "${args[@]}" 2> "$RUNNER_TEMP/erros.txt"
+          cat "$RUNNER_TEMP/avaliacao.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Avaliar os insights
+        if: inputs.alvo == 'insights'
+        env:
+          HB_LLM_ENDPOINT: ${{ secrets.HB_EVAL_LLM_ENDPOINT }}
+          HB_LLM_API_KEY: ${{ secrets.HB_EVAL_LLM_API_KEY }}
+          MODELS: ${{ inputs.models }}
+          JUDGE: ${{ inputs.judge }}
+          EFFORT: ${{ inputs.reasoning_effort }}
+        run: |
+          uv run python scripts/evaluate_insights.py --models "$MODELS" --judge "$JUDGE" --reasoning-effort "$EFFORT" \
+            --out "$RUNNER_TEMP/avaliacao.md" 2> "$RUNNER_TEMP/erros.txt"
           cat "$RUNNER_TEMP/avaliacao.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: always()

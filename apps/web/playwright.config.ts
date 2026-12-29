@@ -69,7 +69,7 @@ export default defineConfig({
         // Fase 3: a leitura usa o provedor falso com as respostas gravadas do modelo real (laudos sintéticos); sem
         // gravação (escaneados, cujo texto muda com o Tesseract), ele responde pelas colunas do próprio texto.
         HB_LLM_PROVIDER: "fake",
-        HB_LLM_RECORDINGS_DIR: "../../tests/fixtures/llm/2026-12-v1:../../tests/fixtures/llm/insights-v1",
+        HB_LLM_RECORDINGS_DIR: "../../tests/fixtures/llm/2026-12-v1:../../tests/fixtures/llm/insights-v2",
         HB_LLM_FAKE_FALLBACK: "true",
         HB_LLM_DEPLOYMENT: "gpt-4.1-mini",
         HB_LLM_FALLBACK_DEPLOYMENT: "gpt-4o",

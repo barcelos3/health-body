@@ -123,5 +123,5 @@
 | 9 · Consentimento `ai_insights` (D2): termo versionado, migração 0014, revogar apaga os insights, Privacidade e diálogo | Feito (#68) |
 | 10 · Insights: resumo sem identificação, prompt `insights/v1`, schema, cache, intervalo de 10 min, `analysis_runs` e a gravação do modelo real para a série | Feito (#69) |
 | 11 · Guardrails (D9): severidade, termos proibidos versionados, datas, meses e durações, números; conjunto dourado de 33 casos | Feito (#70) |
-| 12a · API dos insights (`GET /v1/insights`, `POST /v1/insights/refresh`), tela Insights, insight na página do analito, e2e | Feito |
-| 12b · Avaliação com o modelo real, modelo juiz no conjunto dourado, pacote para o revisor clínico | A fazer |
+| 12a · API dos insights (`GET /v1/insights`, `POST /v1/insights/refresh`), tela Insights, insight na página do analito, e2e | Feito (#71) |
+| 12b · Avaliação com o modelo real e o juiz `gpt-4o` (4 cenários), prompt v2, guardrails g2, `HB_INSIGHTS_DEPLOYMENT`, pacote do revisor clínico | Feito |

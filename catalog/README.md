@@ -5,7 +5,7 @@ Dados versionados que a aplicação lê. Mudanças aqui passam por PR com revis�
 - `consent/`: textos dos consentimentos, um arquivo por tipo e versão (Fase 1).
 - `analytes/`: catálogo de analitos (Fase 3, tarefa 3.1).
 - `rules/`: regras da análise, uma versão por arquivo (Fase 4).
-- `insights/`: termos proibidos dos guardrails dos insights, uma versão por arquivo (Fase 4, PR 11). Separados das regras para que mudar a lista não reprocesse o status de todo mundo; a rodada grava a versão junto com a do prompt.
+- `insights/`: termos proibidos dos guardrails dos insights, uma versão por arquivo (Fase 4, PR 11; em vigor a `guardrails-v2.yaml`, do PR 12b). Separados das regras para que mudar a lista não reprocesse o status de todo mundo; a rodada grava a versão junto com a do prompt.
 
 ## Analitos (`analytes/`)
 

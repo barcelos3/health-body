@@ -111,7 +111,7 @@ def test_janela_e_teto_ficam_com_os_piores_primeiro(monkeypatch: pytest.MonkeyPa
 def test_hash_da_entrada() -> None:
     a, b = _summary(), _summary()
     assert a.input_hash() == b.input_hash() and len(a.input_hash()) == 64
-    assert a.input_hash("v2") != a.input_hash()
+    assert a.input_hash("v9") != a.input_hash()
     assert _summary(today=date(2027, 1, 3)).input_hash() != a.input_hash()  # "há N meses" muda na virada do mês
 
 

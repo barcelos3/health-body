@@ -37,7 +37,7 @@ from health_body_worker.analysis.status import SEVERITY, StatusResult
 from health_body_worker.analysis.trend import Trend
 from health_body_worker.llm import LLMError, LLMProvider, LLMRequest, ResponseFormat
 
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"  # v2: de 1 a 6 evidências por insight (com a v1, o modelo citava 14 num insight geral)
 PROMPTS = Path(__file__).resolve().parents[3] / "prompts" / "insights"
 SCHEMA_PATH = Path(__file__).resolve().parents[5] / "packages" / "contracts" / "insights.schema.json"
 SCHEMA_NAME = "health_insights"
@@ -105,6 +105,7 @@ class Generation:
     tokens_in: int = 0
     tokens_out: int = 0
     attempt_errors: tuple[str, ...] = field(default_factory=tuple)
+    rejected: tuple[tuple[str, str], ...] = ()  # (motivo, título e texto), para a avaliação; nunca vai para o banco
 
 
 @cache
@@ -290,6 +291,7 @@ def generate(
             continue
         admitted: list[Insight] = []
         discarded: list[str] = []
+        rejected: list[tuple[str, str]] = []
         from health_body_worker.analysis.guardrails import check  # o módulo dos guardrails importa este
 
         for raw in answer.insights:
@@ -297,10 +299,20 @@ def generate(
             reason = got if isinstance(got, str) else check(got, summary)
             if reason is not None:
                 discarded.append(reason)
+                questions = "".join(f" · Pergunta: {q}" for q in raw.questions_for_doctor)
+                rejected.append((reason, f"{raw.title}: {raw.body}{questions}"))
             elif not isinstance(got, str):
                 admitted.append(got)
         return Generation(
-            True, tuple(admitted), tuple(discarded), response.model, attempt, tokens_in, tokens_out, tuple(errors)
+            True,
+            tuple(admitted),
+            tuple(discarded),
+            response.model,
+            attempt,
+            tokens_in,
+            tokens_out,
+            tuple(errors),
+            tuple(rejected),
         )
     return Generation(
         False, attempts=len(plan), tokens_in=tokens_in, tokens_out=tokens_out, attempt_errors=tuple(errors)

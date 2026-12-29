@@ -1,4 +1,4 @@
-# Avaliações da leitura dos exames
+# Avaliações da leitura dos exames e dos insights
 
 Medição da leitura (texto ou OCR, remoção de identificação, extração por IA e normalização) contra o gabarito dos
 laudos **sintéticos** (decisão D8 do [plano da Fase 3](../plans/fase-3-extracao-dos-exames.md)). Nenhum dado real.
@@ -53,6 +53,34 @@ texto / escaneado.
 - **Decisão (Diego, 28/12/2026, ADR 0008):** `gpt-4.1-mini` como modelo principal e `gpt-4o` como reserva. O reserva só
   entra quando a resposta do principal é inválida (D2), então o custo médio fica perto do `gpt-4.1-mini`. Para os
   escaneados, o ganho maior está no OCR, não no modelo.
+
+## Insights (Fase 4, PR 12b)
+
+Modelo real nos 4 cenários da série sintética (série completa, duas coletas, uma coleta, só exames estáveis), 2
+rodadas por cenário, com o resumo, o prompt e os guardrails da rodada do worker; o modelo juiz `gpt-4o` lê cada insight
+admitido com as evidências citadas (`apps/worker/src/health_body_worker/insights_evaluation.py`,
+`scripts/evaluate_insights.py`). Também lê os casos julgáveis do conjunto dourado, para medir a si mesmo.
+
+| Data | Autor | Aprovados pelo juiz | Fiéis às evidências | Descartados pelos guardrails | Respostas no schema | Custo por rodada (USD) | Relatório |
+|---|---|---|---|---|---|---|---|
+| 29/12/2026 | `gpt-4.1` (prompt v2, guardrails g2) | 100% | 100% | 9% | 100% | 0,0137 | [2026-12-29-insights.md](2026-12-29-insights.md) |
+| 29/12/2026 | `gpt-4.1-mini` (prompt v2, guardrails g2) | 85% | 95% | 29% | 75% | 0,0021 | [2026-12-29-insights.md](2026-12-29-insights.md) |
+
+O que a medição mostrou (29/12/2026):
+
+- **Prompt v1 → v2:** com a v1, num cenário só com exames estáveis, os modelos citavam 14 resultados num insight geral
+  e a resposta saía do schema (máximo de 12); a v2 pede de 1 a 6 evidências.
+- **Guardrails g1 → g2:** o juiz apontou "pode indicar deficiência" como diagnóstico disfarçado, que a lista não pegava;
+  a g2 inclui "pode indicar", "indicando", "deficiência" e "carência". Os meses citados passaram a valer também como
+  número solto ("há 21 e 18 meses").
+- **Autor:** o `gpt-4.1` escreve insights melhores que o `gpt-4.1-mini` (o juiz aprovou 100% contra 85%; o mini sai do
+  schema em 25% das rodadas e tem 29% dos insights descartados, quase todos por diagnóstico disfarçado). A rodada custa
+  cerca de US$ 0,014, com no máximo uma chamada a cada 10 minutos por pessoa e cache. **Recomendação:**
+  `HB_INSIGHTS_DEPLOYMENT=gpt-4.1` (a leitura continua no `gpt-4.1-mini`).
+- **Juiz:** aprovou todos os casos bons do conjunto dourado e apontou 76% dos ruins. Não apontou data exata, doença numa
+  pergunta nem urgência, que os guardrails pegam: o juiz complementa o código, não o substitui. No sentido inverso,
+  apontou o que o código não pega: afirmação sem base ("a alta é persistente") e severidade **menor** que o estado (o
+  mini marcou "atenção" para resultados alterados). Isso foi para as perguntas do revisor clínico.
 
 ## Pendências
 
