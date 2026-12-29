@@ -102,13 +102,15 @@ def test_qualificador_critico_so_quando_todo_o_intervalo_e_critico() -> None:
 
 def test_perto_do_limite_com_piora_vira_atencao() -> None:
     rules = StatusRules(abnormal_margin=0.1, near_limit_margin=0.1)
-    assert classify(97, None, TWO, None, rules, worsening=True) == StatusResult("attention", "high", reference=TWO)
-    assert classify(72, None, TWO, None, rules, worsening=True).side == "low"
-    assert classify(97, None, TWO, None, rules).status == "normal"  # sem piora, normal
-    assert classify(85, None, TWO, None, rules, worsening=True).status == "normal"  # longe dos limites
-    assert classify(125, None, HIGH, None, rules, worsening=True).side == "high"
+    assert classify(97, None, TWO, None, rules, approaching="high") == StatusResult("attention", "high", reference=TWO)
+    assert classify(72, None, TWO, None, rules, approaching="low").side == "low"
+    assert classify(97, None, TWO, None, rules).status == "normal"  # sem tendência, normal
+    assert classify(97, None, TWO, None, rules, approaching="low").status == "normal"  # indo para o outro lado
+    assert classify(85, None, TWO, None, rules, approaching="high").status == "normal"  # longe dos limites
+    assert classify(125, None, HIGH, None, rules, approaching="high").side == "high"
+    assert classify(10, None, HIGH, None, rules, approaching="low").status == "normal"  # não há limite de baixo
     # Com qualificador, "perto" não tem sentido: fica normal.
-    assert classify(98, "<", Reference(None, 99, "lab"), None, rules, worsening=True).status == "normal"
+    assert classify(98, "<", Reference(None, 99, "lab"), None, rules, approaching="high").status == "normal"
 
 
 def test_faixa_de_um_lado_no_zero_nao_tem_margem() -> None:

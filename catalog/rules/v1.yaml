@@ -10,3 +10,11 @@ status:
   # Dentro da faixa e a menos desta fração de W de um limite, com piora na direção dele: "Atenção". A piora vem da
   # tendência (PR 2); sem ela, o resultado fica "Normal".
   near_limit_margin: 0.10
+
+trend:
+  # Variação no período menor que esta fração de W: "Estável" (sem faixa, a escala é a média dos valores).
+  stable_margin: 0.05
+  # Passo entre duas coletas menor que esta fração de W não conta como subida nem descida na sequência.
+  step_flat_margin: 0.01
+  # Coletas seguidas na mesma direção para o sinal "atenção à direção" do board Tendências.
+  streak_min: 3

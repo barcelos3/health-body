@@ -40,6 +40,9 @@ Parâmetros da análise da Fase 4, um arquivo por versão (`v1.yaml`, `v2.yaml`.
 | Campo | O que é |
 |---|---|
 | `status.abnormal_margin` | Fora da faixa por até esta fração da largura `W`: Atenção; por mais: Alterado |
-| `status.near_limit_margin` | Dentro da faixa e a menos desta fração de `W` de um limite, com piora na direção dele: Atenção |
+| `status.near_limit_margin` | Dentro da faixa e a menos desta fração de `W` de um limite, com a tendência indo na direção dele: Atenção |
+| `trend.stable_margin` | Variação no período menor que esta fração de `W`: Estável |
+| `trend.step_flat_margin` | Passo entre duas coletas menor que esta fração de `W` não conta na sequência |
+| `trend.streak_min` | Coletas seguidas na mesma direção para o sinal "atenção à direção" |
 
 As fórmulas estão em [`docs/04-pipeline-de-ia.md`](../docs/04-pipeline-de-ia.md). Para validar: `cd apps/api && uv run pytest tests/test_rules.py`.

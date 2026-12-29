@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 4, PR 2: tendência por analito (`health_body_worker.analysis.trend`): variação total, em % e contra a coleta anterior; inclinação Theil-Sen com 3 coletas ou mais; estável abaixo de 5% da largura da faixa; melhorando ou piorando em relação à faixa; sequência de coletas na mesma direção (sinal a partir de 3); aviso de laboratório diferente. Parâmetros em `trend` de `catalog/rules/v1.yaml`. O status recebe de que limite a tendência se aproxima (`approaching`) no lugar de um "piorando" genérico.
+
+### Adicionado
 - Fase 4, PR 1: status por regra. `catalog/rules/v1.yaml` com os parâmetros versionados e marcados para revisão clínica, validado por `health_body_api.rules`. `health_body_worker.analysis.status`: faixa do laudo, senão a do catálogo pelo sexo e a idade, senão sem status; largura da faixa de um lado só pelo próprio limite (D6); crítico pelo catálogo; qualificador ("< 0,5") só decide quando todos os valores possíveis concordam. Testes de borda e de propriedades com Hypothesis (6.179.0, MPL-2.0, só nos testes).
 
 ### Alterado

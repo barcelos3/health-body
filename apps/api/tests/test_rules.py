@@ -10,13 +10,17 @@ def test_regras_do_repositorio_carregam_e_estao_a_revisar() -> None:
     assert rules.version == 1
     assert rules.clinical_review == "pending"  # decisão D1: revisão clínica antes do beta
     assert rules.status.abnormal_margin == 0.10 and rules.status.near_limit_margin == 0.10
+    assert rules.trend.stable_margin == 0.05 and rules.trend.streak_min == 3
 
 
 def _write(directory: Path, name: str, text: str) -> None:
     (directory / name).write_text(text, encoding="utf-8")
 
 
-VALID = "version: {v}\nclinical_review: pending\nstatus: {{abnormal_margin: 0.1, near_limit_margin: 0.1}}\n"
+VALID = (
+    "version: {v}\nclinical_review: pending\nstatus: {{abnormal_margin: 0.1, near_limit_margin: 0.1}}\n"
+    "trend: {{stable_margin: 0.05, step_flat_margin: 0.01, streak_min: 3}}\n"
+)
 
 
 def test_sem_versao_pedida_vale_a_mais_nova(tmp_path: Path) -> None:
@@ -34,7 +38,7 @@ def test_sem_versao_pedida_vale_a_mais_nova(tmp_path: Path) -> None:
         ({"v1.yaml": VALID.format(v=1)}, 3, "versão 3"),
         ({"v2.yaml": VALID.format(v=1)}, None, "o arquivo diz version 1"),
         (
-            {"v1.yaml": "version: 1\nclinical_review: pending\nstatus: {abnormal_margin: 2, near_limit_margin: 0}\n"},
+            {"v1.yaml": VALID.format(v=1).replace("abnormal_margin: 0.1", "abnormal_margin: 2")},
             None,
             "less than or equal",
         ),
