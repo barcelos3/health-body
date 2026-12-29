@@ -13,7 +13,7 @@ erDiagram
     analytes ||--o{ analyte_synonyms : possui
     users ||--o{ analysis_runs : recebe
     analysis_runs ||--o{ insights : produz
-    users ||--o{ category_scores : acumula
+    users ||--o{ score_snapshots : acumula
     users ||--o{ audit_logs : registra
     documents ||--o{ processing_events : acompanha
 ```
@@ -53,12 +53,16 @@ erDiagram
 | `exams` | `id`, `user_id`, `document_id` (único), `lab_name`, `collected_at`, `status` (`review`, `ready`), `review_reasons`, `confirmed_at` | Uma data de coleta por exame; é a base da análise temporal. Gravado pelo worker; a API só lê |
 | `analytes` | `slug` (chave estável), `loinc`, `name_pt`, `category`, `canonical_unit`, `decimals`, `units` (JSON: unidade normalizada → fator e deslocamento), `percent_of`, `reference` (JSON: faixas por sexo e idade), `critical_low`, `critical_high`, `plausible_min`, `plausible_max`, `clinical_review` | Catálogo curado em `catalog/analytes/*.yaml`, carregado por `make catalog` (Fase 3). Todos leem; só o dono escreve (RLS com política de leitura) |
 | `analyte_synonyms` | `text_norm` (nome normalizado, chave), `analyte_slug`, `text` | "Glicemia de jejum", "Glicose em jejum"...; um nome normalizado aponta para um analito só |
-| `observations` | `id`, `user_id`, `exam_id`, `analyte_slug` (vazio se não casou com o catálogo), `name_text`, `value_text`, `value_num`, `value_qualifier` (`<`, `>`...), `unit`, `unit_canonical_value`, `reference_text`, `ref_low`, `ref_high` (na unidade canônica), `ref_source` (`lab`, `catalog`), `flag` (marcação do laudo), `status` (Fase 4), `confidence`, `source_page`, `source_segment`, `source_bbox`, `review_reasons`, `corrected_at` (corrigido pela pessoa), `confirmed_at` | A API só muda o que a revisão precisa (migração 0010): analito, valor, qualificador, unidade, faixa, motivos e datas de correção e confirmação.  Índice `(user_id, analyte_slug)`; nunca guarda o texto livre do laudo inteiro |
+| `observations` | `id`, `user_id`, `exam_id`, `analyte_slug` (vazio se não casou com o catálogo), `name_text`, `value_text`, `value_num`, `value_qualifier` (`<`, `>`...), `unit`, `unit_canonical_value`, `reference_text`, `ref_low`, `ref_high` (na unidade canônica), `ref_source` (`lab`, `catalog`), `flag` (marcação do laudo), `status`, `status_side` (`low`, `high`), `status_reason` (sem status: `no_range`, `not_numeric`, `ambiguous_qualifier`), `rules_version` (Fase 4, gravados pelo worker), `confidence`, `source_page`, `source_segment`, `source_bbox`, `review_reasons`, `corrected_at` (corrigido pela pessoa), `confirmed_at` | A API só muda o que a revisão precisa (migração 0010): analito, valor, qualificador, unidade, faixa, motivos e datas de correção e confirmação.  Índice `(user_id, analyte_slug)`; nunca guarda o texto livre do laudo inteiro |
 | `extraction_runs` | `id`, `user_id`, `document_id`, `provider`, `model`, `prompt_version`, `input_hash`, `outcome`, `attempts`, `tokens_in`, `tokens_out`, `ocr_pages`, `cost_estimate` | Cada leitura pela IA; também é a chave do cache por pessoa (D9 da Fase 3) |
-| `analysis_runs` | `id`, `user_id`, `trigger_exam_id`, `model`, `prompt_version`, `input_hash`, `created_at` | Reprodutibilidade e auditoria da IA |
-| `insights` | `id`, `analysis_run_id`, `scope` (`exam`, `analyte`, `overall`), `severity`, `title`, `body`, `evidence_observation_ids[]`, `questions_for_doctor[]` | Evidência obrigatória |
-| `category_scores` | `user_id`, `category`, `score`, `computed_at`, `coverage`, `trend` | Visão resumida para o dashboard |
+| `score_snapshots` | `id`, `user_id`, `collected_at`, `category` (nula: nota geral), `score` (nula: sem dados suficientes), `coverage` (geral: categorias com nota; categoria: analitos), `trend_adjust`, `top_observation_ids[]`, `rules_version`, `computed_at` | A nota em cada data de coleta (Fase 4, migração 0011); uma por pessoa, data e categoria. O worker troca todas a cada análise; a API só lê |
+| `analysis_runs` | `id`, `user_id`, `trigger` (`exam_confirmed`, `correction`, `exam_deleted`, `rules_changed`, `consent`, `refresh`), `rules_version`, `outcome`, `provider`, `model`, `prompt_version`, `input_hash`, `tokens_in`, `tokens_out`, `cost_estimate`, `discarded`, `discard_reasons[]`, `created_at` | Reprodutibilidade e auditoria da IA (tarefa 4.8); também é a chave do cache dos insights por pessoa |
+| `insights` | `id`, `user_id`, `analysis_run_id`, `scope` (`analyte`, `exam`, `overall`), `analyte_slug` (só no escopo `analyte`), `severity` (`info`, `attention`, `important`), `title` (até 80), `body` (até 280), `evidence_observation_ids[]` (pelo menos 1), `questions_for_doctor[]` (até 3), `rules_version`, `stale` | Evidência obrigatória também no banco. A API lê e apaga (desligar os insights, D2 da Fase 4). Apagar um resultado apaga na hora os insights que o citavam (gatilho `observations_drop_insights`) |
 | `audit_logs` | `id`, `user_id`, `actor`, `action`, `resource`, `ip_hash`, `at` | Só acrescenta; visível ao usuário |
+
+### Visão `analyte_series` (Fase 4)
+
+Os resultados que entram na análise: exame `ready`, com `collected_at`, analito e valor na unidade canônica. Colunas: `user_id`, `analyte_slug`, `category`, `collected_at`, `observation_id`, `exam_id`, `value`, `value_qualifier`, `ref_low`, `ref_high`, `ref_source`, `status`, `status_side`, `lab_name`. É `security_invoker`, então a RLS das tabelas vale para quem consulta. Resultados de um exame ainda em revisão ficam de fora até a pessoa confirmar.
 
 ## Categorias de analitos (MVP)
 

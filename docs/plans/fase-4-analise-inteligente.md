@@ -39,9 +39,9 @@
 
 ### 2.3 Banco (migração 0011)
 - `observations.status` (`normal`, `attention`, `abnormal`, `critical`, ou nulo "sem faixa") e `observations.rules_version`.
-- `score_snapshots` (`user_id`, `collected_at`, `category` ou nulo para a geral, `score`, `coverage`, `trend`, `top_observation_ids[]`, `rules_version`), no lugar da `category_scores` do documento 03, para guardar o histórico.
+- `score_snapshots` (`user_id`, `collected_at`, `category` ou nulo para a geral, `score`, `coverage`, `trend_adjust`, `top_observation_ids[]`, `rules_version`), no lugar da `category_scores` do documento 03, para guardar o histórico.
 - `analysis_runs` (`user_id`, `trigger`, `model`, `prompt_version`, `input_hash`, `tokens_in`, `tokens_out`, `cost_estimate`, `discarded`, `discard_reasons[]`, `created_at`) e `insights` (`analysis_run_id`, `user_id`, `scope`, `analyte_slug`, `severity`, `title`, `body`, `evidence_observation_ids[]`, `questions_for_doctor[]`, `rules_version`, `stale`), como no documento 03.
-- Visão `analyte_series` (resultados confirmados por pessoa e analito, em ordem de coleta).
+- Visão `analyte_series` (resultados de exames prontos, com data, analito e número; o worker não marca `confirmed_at` nos exames que ficam prontos sem revisão, então o critério é o exame `ready`).
 - Todas com RLS e `FORCE`, teste de duas pessoas. O texto dos insights fica sem cifra de aplicação, como os resultados em `observations`: vem de um resumo já sem identificação, e o disco do banco é cifrado em repouso na nuvem (Fase 7). Excluir um exame apaga as notas e insights que dependem dele e reanalisa.
 
 ### 2.4 API (prefixo `/v1`)
@@ -114,4 +114,5 @@
 | 1 · Regras versionadas, limites críticos completados e status por regra | Feito (#60) |
 | 2 · Tendência: variação, Theil-Sen, direção, sequência | Feito (#61) |
 | 3 · Pontuação por resultado, analito, categoria e geral, por data de coleta, com cobertura e explicação | Feito (#62) |
-| 4 · Série sintética de 5 coletas da mesma pessoa, com o esperado conferido pelas regras | Feito |
+| 4 · Série sintética de 5 coletas da mesma pessoa, com o esperado conferido pelas regras | Feito (#63) |
+| 5 · Banco: migração 0011, RLS, gatilho dos insights e visão `analyte_series` | Feito |
