@@ -54,4 +54,5 @@ analytes:
     units: {mg/dL: 1, mmol/L: 88.57}
     synonyms: [Triglicerídeos, Triglicerídios, Triglicerídeo, TG]
     reference: [{high: 150}]
+    critical: {high: 1000}
     plausible: {min: 10, max: 10000}

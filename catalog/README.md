@@ -4,6 +4,7 @@ Dados versionados que a aplicação lê. Mudanças aqui passam por PR com revis�
 
 - `consent/`: textos dos consentimentos, um arquivo por tipo e versão (Fase 1).
 - `analytes/`: catálogo de analitos (Fase 3, tarefa 3.1).
+- `rules/`: regras da análise, uma versão por arquivo (Fase 4).
 
 ## Analitos (`analytes/`)
 
@@ -20,7 +21,7 @@ Um arquivo por categoria (`hemograma`, `glicose`, `lipidios`, `figado`, `rins`, 
 | `units` | Unidades aceitas e a conversão para a canônica: um número (fator) ou `{factor, offset}`. A canônica precisa estar na lista com fator 1 |
 | `percent_of` | Para o leucograma diferencial: o laudo pode trazer o valor em %, convertido pelo total de leucócitos |
 | `reference` | Faixas por sexo (`F`, `M` ou os dois) e idade (a partir de 18 anos). Pode ter só `low` ou só `high` |
-| `critical` | Limites críticos (opcional) |
+| `critical` | Limites críticos (opcional). Precisam ficar além da faixa de qualquer sexo e idade; o valor no limite já é crítico e gera o aviso fixo "Procure atendimento médico". 15 analitos têm |
 | `plausible` | Intervalo fisicamente possível. Valor fora dele vai para revisão |
 
 ### Como mudar
@@ -31,3 +32,14 @@ Um arquivo por categoria (`hemograma`, `glicose`, `lipidios`, `figado`, `rins`, 
 4. Remover um analito exige migração revisada: o script avisa e termina com erro em vez de apagar.
 
 Os códigos LOINC vêm do LOINC (aviso de direitos autorais no [`NOTICE`](../NOTICE)).
+
+## Regras (`rules/`)
+
+Parâmetros da análise da Fase 4, um arquivo por versão (`v1.yaml`, `v2.yaml`...), validados por `health_body_api.rules`. Vale a versão mais nova; cada resultado e cada nota guardam a versão com que foram calculados, e uma versão nova faz o worker reprocessar tudo. **Marcadas `clinical_review: pending` até a revisão clínica (antes do beta).** Não mude uma versão já publicada: crie a próxima.
+
+| Campo | O que é |
+|---|---|
+| `status.abnormal_margin` | Fora da faixa por até esta fração da largura `W`: Atenção; por mais: Alterado |
+| `status.near_limit_margin` | Dentro da faixa e a menos desta fração de `W` de um limite, com piora na direção dele: Atenção |
+
+As fórmulas estão em [`docs/04-pipeline-de-ia.md`](../docs/04-pipeline-de-ia.md). Para validar: `cd apps/api && uv run pytest tests/test_rules.py`.

@@ -29,6 +29,7 @@ analytes:
     units: {mmol/L: 1, mEq/L: 1}
     synonyms: [Cloreto, Cl]
     reference: [{low: 98, high: 107}]
+    critical: {low: 80, high: 120}
     plausible: {min: 60, max: 150}
   - slug: calcio
     loinc: 17861-6
@@ -48,6 +49,7 @@ analytes:
     units: {mmol/L: 1, mg/dL: 0.2495}
     synonyms: [Cálcio ionizado, Ca++, Ca iônico]
     reference: [{low: 1.15, high: 1.32}]
+    critical: {low: 0.8, high: 1.6}
     plausible: {min: 0.4, max: 3}
   - slug: magnesio
     loinc: 19123-9
@@ -57,6 +59,7 @@ analytes:
     units: {mg/dL: 1, mmol/L: 2.431, mEq/L: 1.2155}
     synonyms: [Mg, Magnésio sérico]
     reference: [{low: 1.6, high: 2.6}]
+    critical: {low: 1.0, high: 4.7}
     plausible: {min: 0.3, max: 10}
   - slug: fosforo
     loinc: 2777-1
@@ -66,4 +69,5 @@ analytes:
     units: {mg/dL: 1, mmol/L: 3.097}
     synonyms: [Fosfato, Fósforo inorgânico, P]
     reference: [{low: 2.5, high: 4.5}]
+    critical: {low: 1.0}
     plausible: {min: 0.3, max: 20}
