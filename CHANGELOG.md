@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Plano da Fase 5 · Dashboard (`docs/plans/fase-5-dashboard.md`): 12 decisões (D1 a D4 aguardam o Diego), desenho técnico, telas no Penpot e 13 PRs.
+
+### Adicionado
 - Fase 4, PR 13 (fecho da fase): [ADR 0010](docs/adr/0010-insights-da-ia.md) (resumo sem identificação, guardrails em código, juiz só na avaliação, `gpt-4.1` nos insights); [checklist OWASP Top 10 para LLM](docs/security/owasp-llm-top10.md#fase-4-insights) revisto para os insights (LLM01, 02, 04, 06, 07, 08 e 10). Plano da Fase 4 concluído; a revisão clínica segue pendente como condição do beta.
 
 ### Corrigido
