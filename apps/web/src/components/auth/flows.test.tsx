@@ -300,7 +300,8 @@ describe("convite para ativar o MFA (decisão D1)", () => {
     setSession("tok", 600);
     routes["/api/v1/me"] = me(false);
     render(<MfaInvite />);
-    expect(await screen.findByRole("heading", { name: "Proteja sua conta" })).toHaveFocus();
+    const heading = await screen.findByRole("heading", { name: "Proteja sua conta" });
+    await waitFor(() => expect(heading).toHaveFocus()); // o foco vem num efeito depois de desenhar
     expect(screen.getByRole("link", { name: "Ativar agora" })).toHaveAttribute(
       "href",
       "/verificacao-em-duas-etapas?origem=convite",

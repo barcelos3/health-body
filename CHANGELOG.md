@@ -9,6 +9,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ### Corrigido
 - Teste da auditoria de correção que falhava por acaso: procurava o valor no JSON inteiro da entrada, inclusive no horário.
+- Teste do convite de MFA que falhava por acaso: conferia o foco antes do efeito que o move.
 
 ### Adicionado
 - Plano da Fase 4 (análise inteligente) em `docs/plans/fase-4-analise-inteligente.md`: status por regra, tendência, pontuação, aviso de valor crítico e insights da IA com guardrails, em 14 PRs, com as decisões D1 a D12.
