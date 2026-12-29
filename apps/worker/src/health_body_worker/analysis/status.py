@@ -10,8 +10,8 @@ críticos do catálogo. Saída: `normal`, `attention`, `abnormal`, `critical` ou
    catálogo, nunca do laudo.
 4. **Fora da faixa:** até `abnormal_margin` vezes W fora, `attention`; mais que isso, `abnormal`. Os limites da faixa
    contam como dentro.
-5. **Perto do limite:** dentro da faixa, a menos de `near_limit_margin` vezes W de um limite e com piora na direção
-   dele (vem da tendência), `attention`. Sem piora informada, `normal`.
+5. **Perto do limite:** dentro da faixa, a menos de `near_limit_margin` vezes W de um limite e com a tendência indo
+   na direção dele (`approaching`, de `trend.py`), `attention`. Sem tendência, `normal`.
 6. **Qualificador:** "< x" quer dizer qualquer valor até x; "> x", qualquer valor a partir de x. O status só sai se
    for o mesmo para todos os valores possíveis do lado de fora (usando o valor mais perto da faixa, o caso menos
    grave) ou se todos estiverem dentro. Se uma parte cair dentro e outra fora, fica sem status
@@ -104,9 +104,9 @@ def classify(
     critical: Limits | None,
     rules: StatusRules,
     *,
-    worsening: bool = False,
+    approaching: Side | None = None,
 ) -> StatusResult:
-    """Status do resultado. `worsening`: a tendência mostra o valor indo na direção do limite mais perto."""
+    """Status do resultado. `approaching`: de que limite a tendência está se aproximando (`trend.Trend.approaching`)."""
     if value is None or not math.isfinite(value):
         return StatusResult(None, reason="not_numeric", reference=reference)
     lo, hi = _interval(value, qualifier)
@@ -130,11 +130,9 @@ def classify(
     if lo < low or hi > high:
         return StatusResult(None, reason="ambiguous_qualifier", reference=reference)
 
-    if worsening and lo == hi:
+    if approaching is not None and lo == hi:
         near = rules.near_limit_margin * reference.width
-        to_high, to_low = high - value, value - low
-        if _within(to_high, near) and to_high <= to_low:
-            return StatusResult("attention", "high", reference=reference)
-        if _within(to_low, near):
-            return StatusResult("attention", "low", reference=reference)
+        gap = high - value if approaching == "high" else value - low
+        if _within(gap, near):
+            return StatusResult("attention", approaching, reference=reference)
     return StatusResult("normal", reference=reference)

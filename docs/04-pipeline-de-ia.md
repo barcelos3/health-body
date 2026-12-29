@@ -33,13 +33,23 @@ Seja `x` o valor em unidade canônica e `[L, H]` a faixa de referência. Impleme
 |---|---|
 | `critical` | `x` nos limites críticos do catálogo ou além deles (ex.: potássio ≥ 6,2 mmol/L). Os críticos vêm sempre do catálogo, valem mesmo sem faixa e geram o aviso fixo |
 | `abnormal` | `x` fora da faixa por mais de 10% de `W` |
-| `attention` | `x` fora da faixa por até 10% de `W`, ou dentro da faixa e a até 10% de `W` de um limite com tendência de piora na direção dele |
+| `attention` | `x` fora da faixa por até 10% de `W`, ou dentro da faixa e a até 10% de `W` de um limite, com a tendência indo na direção dele |
 | `normal` | dentro da faixa |
 | sem status | sem faixa, sem número, ou qualificador que não decide (abaixo) |
 
 **Qualificador** ("< 0,5", "> 1000"): o valor pode ser qualquer um daquele lado. O status só sai se valer para todos os valores possíveis: tudo dentro da faixa dá `normal`; tudo fora, o status do número do laudo (o caso menos grave); parte dentro e parte fora fica sem status ("< 5" numa faixa de 3 a 10 pode ser normal ou baixo). Crítico só quando todo o intervalo está além do limite crítico.
 
 Os limiares ficam em configuração versionada e passam por **revisão de profissional de saúde** antes do beta (decisão D1 do plano da Fase 4).
+
+## Tendência
+
+Para cada analito com 2 ou mais coletas, em unidade canônica. Implementação: `apps/worker/src/health_body_worker/analysis/trend.py`; parâmetros em `trend` de [`catalog/rules/v1.yaml`](../catalog/rules/v1.yaml).
+
+- **Variação:** da primeira para a última coleta (absoluta e em %) e da penúltima para a última. Valores com qualificador ("< 0,5") ficam fora da conta.
+- **Inclinação:** com 3 coletas ou mais, Theil-Sen (mediana das inclinações entre todos os pares, por ano), que não se deixa levar por um valor fora do padrão; com 2, a reta entre elas.
+- **Estável:** a variação pela reta no período menor que 5% de `W` (sem faixa, 5% da média dos valores).
+- **Melhorando ou piorando:** faixa de dois lados, chegar mais perto do centro é melhorar; só limite de cima, subir é piorar; só limite de baixo, descer é piorar. Sem faixa, só "subindo" ou "descendo".
+- **Atenção à direção:** 3 ou mais coletas seguidas, até a última, na mesma direção (passos menores que 1% de `W` quebram a sequência). Laboratórios diferentes na série são avisados, sem ajuste nos valores.
 
 ## Pontuação de saúde (0 a 100)
 

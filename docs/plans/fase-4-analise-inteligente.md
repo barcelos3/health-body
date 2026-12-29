@@ -110,4 +110,5 @@
 |---|---|
 | Plano | Feito (#58) |
 | 0 · Telas no Penpot (seção 3) | Feito (#59) |
-| 1 · Regras versionadas, limites críticos completados e status por regra | Feito |
+| 1 · Regras versionadas, limites críticos completados e status por regra | Feito (#60) |
+| 2 · Tendência: variação, Theil-Sen, direção, sequência | Feito |

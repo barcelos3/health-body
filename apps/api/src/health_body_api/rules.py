@@ -30,10 +30,17 @@ class StatusRules(_Model):
     near_limit_margin: Fraction
 
 
+class TrendRules(_Model):
+    stable_margin: Fraction
+    step_flat_margin: Fraction
+    streak_min: Annotated[int, Field(ge=2)]
+
+
 class Rules(_Model):
     version: Annotated[int, Field(ge=1)]
     clinical_review: Literal["pending", "reviewed"]
     status: StatusRules
+    trend: TrendRules
 
 
 class RulesError(ValueError):
