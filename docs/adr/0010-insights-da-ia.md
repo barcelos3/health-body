@@ -1,0 +1,22 @@
+# ADR 0010 · Insights da IA: resumo sem identificação, guardrails em código e juiz só na avaliação
+
+- **Status:** aceita em 2026-12-29 (Diego, PR 13 da [Fase 4](../plans/fase-4-analise-inteligente.md)). Detalha, para os insights, o que a [ADR 0002](0002-ia-hibrida-regras-decidem.md) e a [ADR 0008](0008-provedor-de-ia-e-o-que-vai-para-ele.md) dizem para a IA em geral.
+- **Contexto:**
+  - Na Fase 4, o app passa a mostrar textos curtos escritos por uma IA sobre os resultados ao longo do tempo (os insights). Diferente da leitura, em que a IA só transcreve, aqui ela escreve para a pessoa: o risco é diagnóstico, prescrição, número inventado ou alarme.
+  - O estado de cada resultado, a tendência, a pontuação e o aviso de valor crítico já são regras (PRs 1 a 7). A IA só precisa explicar o que as regras calcularam.
+  - A avaliação de 29/12/2026 (`docs/evaluations/2026-12-29-insights.md`) mediu dois modelos autores e um modelo juiz na série sintética.
+- **Decisão:**
+  - **Consentimento próprio** (`ai_insights`, decisão D2): separado da leitura, depende só do de dados de saúde. Sem ele, o provedor não é chamado; desligar apaga os insights escritos.
+  - **O que vai ao provedor** (D3): um resumo montado pelo worker com o nome do exame no catálogo, valor canônico, faixa, estado e tendência calculados por regra, "há N meses" no lugar das datas, a década da idade e o sexo só quando a faixa do catálogo depende dele. Nenhum texto do laudo, nome, documento, laboratório ou PDF. Cada resultado vai com um id curto (`r1`) que só o worker liga ao `observation_id`. Mesmo provedor e região da leitura (ADR 0008).
+  - **Modelo dos insights:** `gpt-4.1` (`HB_INSIGHTS_DEPLOYMENT`), separado da leitura, que segue no `gpt-4.1-mini`. Na avaliação, o juiz aprovou 100% dos insights do `gpt-4.1` contra 85% do `gpt-4.1-mini`, que também saiu do schema em 25% das rodadas e teve 29% dos insights descartados. O custo é cerca de US$ 0,014 por rodada, com no máximo uma chamada a cada 10 minutos por pessoa e cache pelo hash do resumo (D10).
+  - **Guardrails só em código no caminho da pessoa** (D9): schema, ids do resumo, evidência do mesmo exame, severidade no máximo a do pior estado citado, termos proibidos de uma lista versionada (`catalog/insights/guardrails-v<n>.yaml`), nenhuma data exata, meses e números conferidos com as evidências. Insight que falha é descartado e contado em `analysis_runs`; sem nenhum válido, ficam os anteriores. A rodada grava a versão do prompt e a da lista (`v2+g2`), e o cache depende das duas.
+  - **Modelo juiz só na avaliação:** `gpt-4o` (prompt `apps/worker/prompts/insights-judge/v1.md`), no workflow `avaliacao-ia` e no `scripts/evaluate_insights.py`, nunca no caminho da pessoa. Ele lê cada insight com as evidências citadas e aponta o que o código não pega (afirmação sem base, diagnóstico disfarçado, alarme, severidade minimizada); também é medido no conjunto dourado. O que ele aponta vira versão nova do prompt ou da lista, com nova avaliação.
+  - **Texto fixo em volta:** o aviso de valor crítico (D12) e o rodapé "Informação educativa. Não substitui avaliação médica." são da tela, nunca do modelo. Cada insight mostra em que resultados se baseia.
+- **Alternativas:**
+  - Juiz no caminho da pessoa (um segundo modelo aprova cada insight antes de gravar): pega mais casos de texto sem base, mas dobra o custo e a latência, adiciona um modelo cuja falha também precisaria de tratamento, e na avaliação deixou passar datas exatas, doença numa pergunta e urgência, que o código pega. Recusada por ora; volta a ser considerada se a avaliação mostrar texto sem base passando com frequência.
+  - `gpt-4.1-mini` também nos insights: sete vezes mais barato, mas com qualidade medida pior e mais descartes (menos insights para a pessoa). Recusada.
+  - Mandar as datas exatas e o laboratório (texto mais natural, "em mar/26"): mais dado sensível para o provedor. Recusada (D3).
+- **Consequências:**
+  - Toda troca de modelo, prompt ou lista de termos exige rodar a avaliação e registrar o relatório em `docs/evaluations/`.
+  - A lista de termos é conservadora: alguns textos corretos são descartados ("indicando necessidade de atenção"). O revisor clínico decide se algum termo sai.
+  - Nada disso substitui a revisão clínica (D1), pendente antes do beta: o [pacote do revisor](../clinical-review/pacote-fase-4.md) reúne regras, catálogo, prompt, lista e exemplos.
