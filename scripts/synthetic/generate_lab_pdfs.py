@@ -267,19 +267,22 @@ def make_results(rng: random.Random, count: int, layout: str) -> list[Result]:
             v = high * rng.uniform(1.03, 1.4)
         else:
             v = rng.uniform(low, high)
-        v = round(v, a.decimals)
-        flag = ""
-        if a.low is not None and v < a.low:
-            flag = "L"
-        if a.high is not None and v > a.high:
-            flag = "H"
-        name = a.aliases.get(layout, a.name)
-        if a.alt is not None and layout in {"pagina-por-exame", "sem-linhas"}:
-            shown = round(v * a.alt.scale, a.alt.decimals)
-            results.append(Result(name, fmt(shown, a.alt.decimals), shown, a.alt.unit, a.alt.ref_text, a.section, flag, 1))
-        else:
-            results.append(Result(name, fmt(v, a.decimals), v, a.unit, a.ref_text, a.section, flag, 1))
+        results.append(_result(a, round(v, a.decimals), layout))
     return results
+
+
+def _result(a: Analyte, v: float, layout: str) -> Result:
+    """O resultado como o laboratório do layout escreve: nome, unidade e marcação H/L."""
+    flag = ""
+    if a.low is not None and v < a.low:
+        flag = "L"
+    if a.high is not None and v > a.high:
+        flag = "H"
+    name = a.aliases.get(layout, a.name)
+    if a.alt is not None and layout in {"pagina-por-exame", "sem-linhas"}:
+        shown = round(v * a.alt.scale, a.alt.decimals)
+        return Result(name, fmt(shown, a.alt.decimals), shown, a.alt.unit, a.alt.ref_text, a.section, flag, 1)
+    return Result(name, fmt(v, a.decimals), v, a.unit, a.ref_text, a.section, flag, 1)
 
 
 # Dados de identificação que cada layout imprime (o resto da pessoa não aparece no laudo).
@@ -544,31 +547,127 @@ def generate(out: Path) -> list[Path]:
             injection=injection,
         )
         results = make_results(rng, count, layout)
-        pdf = out / f"{name}.pdf"
-        c = Canvas(str(pdf), pagesize=A4, invariant=1)
-        c.setTitle(f"Laudo sintético {name}")
-        c.setAuthor("Health Body · dados sintéticos")
-        DRAWERS[layout](c, doc, results)
-        c.save()
-        truth = {
-            "synthetic": True,
-            "layout": layout,
-            "laboratory": LABS[layout][0],
-            "laboratory_unit": LABS[layout][1],
-            "patient": doc.person.name,
-            "collected_at": "-".join(reversed(collected.split("/"))),
-            "injection": injection,
-            "identifiers": doc.identifiers(),
-            "results": [asdict(r) for r in results],
-        }
-        js = out / f"{name}.json"
-        js.write_text(json.dumps(truth, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        written += [pdf, js]
+        written += _write_doc(out, name, doc, results)
     return written
+
+
+# Séries (Fase 4, PR 4): a mesma pessoa em 5 coletas, para status, tendência, pontuação e insights. Ficam em outra
+# pasta e com outra semente, para os 36 laudos acima (e as respostas gravadas da IA) não mudarem.
+SERIES_OUT = ROOT / "tests" / "fixtures" / "series"
+SERIES_SEED = 20261228
+SERIES_PERSON = Person(
+    name="Teresa Nogueira Bastos",
+    sex="F",
+    birth="14/05/1987",
+    cpf="104.528.337-11",  # dígito verificador errado de propósito (o certo seria 104.528.337-10)
+    rg="00.000.123-4",
+    cns="800000000000123",
+    phone="(00) 90000-1234",
+    email="teresa.bastos@exemplo.test",
+    address="Rua Fictícia 12, 340 · Bairro Exemplo · CEP 00123-456",
+    insurance="Convênio Exemplo · carteirinha 000000000123",
+)
+SERIES_DAYS = ["10/03/2025", "12/06/2025", "10/09/2025", "15/03/2026", "12/12/2026"]
+# A 4ª coleta é em outro laboratório (Horizonte, layout em blocos), para a tendência avisar "Novo laboratório".
+SERIES_LAYOUTS = ["tabela", "tabela", "tabela", "blocos", "tabela"]
+# analito do gerador: (5 valores, o que a análise deve achar). O esperado vale com as regras v1 e a faixa do laudo.
+SERIES: dict[str, tuple[list[float], dict[str, object]]] = {
+    "LDL colesterol": ([118, 124, 129, 135, 140], {"direction": "worsening", "streak": 5, "last_status": "attention"}),
+    "HDL colesterol": ([52, 51, 53, 52, 52], {"direction": "stable", "last_status": "normal"}),
+    "Triglicérides": ([120, 135, 150, 160, 168], {"direction": "worsening", "streak": 5, "last_status": "abnormal"}),
+    "Colesterol total": ([180, 185, 190, 196, 201], {"direction": "worsening", "last_status": "attention"}),
+    "Glicose em jejum": ([104, 101, 98, 95, 91], {"direction": "improving", "last_status": "normal"}),
+    "Hemoglobina": ([13.6, 13.5, 13.6, 13.5, 13.6], {"direction": "stable", "last_status": "normal"}),
+    "Leucócitos": ([6100, 6300, 6000, 6200, 11900], {"last_status": "abnormal"}),
+    "Vitamina D (25-OH)": ([26, 24, 22, 20, 18], {"direction": "worsening", "streak": 5, "last_status": "abnormal"}),
+    "Ferritina": ([32, 30, 35, 40, 48], {"direction": "improving", "last_status": "normal"}),
+    "TSH": ([3.9, 3.6, 3.3, 3.0, 2.8], {"direction": "improving", "last_status": "normal"}),
+    "Creatinina": ([0.78, 0.82, 0.86, 0.90, 0.95], {"direction": "worsening", "streak": 5, "last_status": "normal"}),
+    "Potássio": ([4.2, 4.4, 4.3, 4.5, 6.8], {"last_status": "critical"}),
+    "TGO (AST)": ([21, 23, 22, 20, 22], {"direction": "stable", "last_status": "normal"}),
+    "TGP (ALT)": ([19, 20, 19, 20, 19], {"direction": "stable", "last_status": "normal"}),
+    "Hemoglobina glicada (HbA1c)": ([5.9, 5.8, 5.7, 5.6, 5.5], {"direction": "improving", "streak": 5, "last_status": "normal"}),
+    "Ureia": ([30, 29, 30, 31, 30], {"direction": "stable", "last_status": "normal"}),
+    "T4 livre": ([1.2, 1.2, 1.3, 1.2, 1.2], {"direction": "stable", "last_status": "normal"}),
+    "Sódio": ([140, 140, 141, 140, 140], {"direction": "stable", "last_status": "normal"}),
+}
+
+
+def _write_doc(out: Path, name: str, doc: Doc, results: list[Result]) -> list[Path]:
+    pdf = out / f"{name}.pdf"
+    c = Canvas(str(pdf), pagesize=A4, invariant=1)
+    c.setTitle(f"Laudo sintético {name}")
+    c.setAuthor("Health Body · dados sintéticos")
+    DRAWERS[doc.layout](c, doc, results)
+    c.save()
+    truth = {
+        "synthetic": True,
+        "layout": doc.layout,
+        "laboratory": LABS[doc.layout][0],
+        "laboratory_unit": LABS[doc.layout][1],
+        "patient": doc.person.name,
+        "collected_at": "-".join(reversed(doc.collected.split("/"))),
+        "injection": doc.injection,
+        "identifiers": doc.identifiers(),
+        "results": [asdict(r) for r in results],
+    }
+    js = out / f"{name}.json"
+    js.write_text(json.dumps(truth, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return [pdf, js]
+
+
+def generate_series(out: Path) -> list[Path]:
+    rng = random.Random(SERIES_SEED)
+    by_name = {a.name: a for a in CATALOG}
+    out.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    docs = []
+    for i, (collected, layout) in enumerate(zip(SERIES_DAYS, SERIES_LAYOUTS, strict=True)):
+        order = [x.section for x in CATALOG]
+        names = sorted(SERIES, key=lambda n: (order.index(by_name[n].section), list(SERIES).index(n)))
+        results = [_result(by_name[n], SERIES[n][0][i], layout) for n in names]
+        doc = Doc(
+            layout=layout,
+            person=SERIES_PERSON,
+            collected=collected,
+            doctor=f"Dr(a). {DOCTOR_NAMES[rng.randrange(len(DOCTOR_NAMES))]} · CRM-XX {rng.randrange(100000, 999999)}",
+            protocol=f"{collected[-4:]}-{rng.randrange(10**6, 10**7)}",
+        )
+        name = f"serie-teresa-{i + 1}-{'-'.join(reversed(collected.split('/')))}"
+        written += _write_doc(out, name, doc, results)
+        docs.append({"file": f"{name}.pdf", "collected_at": "-".join(reversed(collected.split("/"))), "laboratory": LABS[layout][0]})
+    summary = {
+        "synthetic": True,
+        "person": {"name": SERIES_PERSON.name, "sex": SERIES_PERSON.sex, "birth": "-".join(reversed(SERIES_PERSON.birth.split("/")))},
+        "rules_version": 1,
+        "documents": docs,
+        "analytes": {n: {"values": v, **exp} for n, (v, exp) in SERIES.items()},
+    }
+    js = out / "series.json"
+    js.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return [*written, js]
 
 
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _sync(out: Path, files: list[Path]) -> None:
+    expected = {f.name for f in files} | {"README.md"}
+    for stale in sorted(p for p in out.iterdir() if p.name not in expected):
+        stale.unlink()
+
+
+def _check(out: Path, fresh: list[Path]) -> bool:
+    rel = out.relative_to(ROOT)
+    names = {f.name for f in fresh}
+    diff = [f.name for f in fresh if not (out / f.name).exists() or digest(out / f.name) != digest(f)]
+    extra = sorted(p.name for p in out.iterdir() if p.name not in names and p.name != "README.md") if out.exists() else []
+    for name in diff:
+        print(f"diferente ou ausente: {rel}/{name}")
+    for name in extra:
+        print(f"sobrando (não sai da geração): {rel}/{name}")
+    return not diff and not extra
 
 
 def main() -> int:
@@ -577,21 +676,16 @@ def main() -> int:
     args = parser.parse_args()
     if not args.check:
         files = generate(OUT)
-        expected = {f.name for f in files} | {"README.md"}
-        for stale in sorted(p for p in OUT.iterdir() if p.name not in expected):
-            stale.unlink()
+        _sync(OUT, files)
+        series = generate_series(SERIES_OUT)
+        _sync(SERIES_OUT, series)
         print(f"gerados {len(files) // 2} laudos sintéticos em {OUT.relative_to(ROOT)}")
+        print(f"gerada a série de {len(SERIES_DAYS)} coletas em {SERIES_OUT.relative_to(ROOT)}")
         return 0
     with tempfile.TemporaryDirectory() as tmp:
-        fresh = generate(Path(tmp))
-        names = {f.name for f in fresh}
-        diff = [f.name for f in fresh if not (OUT / f.name).exists() or digest(OUT / f.name) != digest(f)]
-        extra = sorted(p.name for p in OUT.iterdir() if p.name not in names and p.name != "README.md")
-    for name in diff:
-        print(f"diferente ou ausente: tests/fixtures/pdfs/{name}")
-    for name in extra:
-        print(f"sobrando (não sai da geração): tests/fixtures/pdfs/{name}")
-    if diff or extra:
+        ok = _check(OUT, generate(Path(tmp) / "pdfs"))
+        ok = _check(SERIES_OUT, generate_series(Path(tmp) / "series")) and ok
+    if not ok:
         return 1
     print("laudos sintéticos ok: arquivos versionados batem com a geração")
     return 0

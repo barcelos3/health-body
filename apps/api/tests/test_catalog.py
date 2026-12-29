@@ -83,8 +83,8 @@ def test_normaliza_unidades(a: str, b: str) -> None:
 
 def test_nomes_dos_laudos_sinteticos_casam_e_as_unidades_convertem(catalog: Catalog) -> None:
     """Todo resultado dos gabaritos acha o analito, a unidade é conhecida e o valor fica no intervalo plausível."""
-    gabaritos = sorted(FIXTURES.glob("*.json"))
-    assert gabaritos
+    gabaritos = sorted(FIXTURES.glob("*.json")) + sorted((FIXTURES.parent / "series").glob("serie-*.json"))
+    assert len(gabaritos) == 41
     for path in gabaritos:
         for r in json.loads(path.read_text(encoding="utf-8"))["results"]:
             analyte = catalog.lookup(r["analyte"])

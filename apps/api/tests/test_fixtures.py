@@ -10,6 +10,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = ROOT / "tests" / "fixtures" / "pdfs"
+SERIES = ROOT / "tests" / "fixtures" / "series"
 
 
 @pytest.fixture(scope="module")
@@ -36,7 +37,9 @@ def test_conjunto_tem_cinco_layouts_e_um_laudo_com_injecao(gabaritos: list[dict[
 
 
 def test_identificacao_impressa_e_falsa_de_proposito(gabaritos: list[dict[str, object]]) -> None:
-    for g in gabaritos:
+    series = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(SERIES.glob("serie-*.json"))]
+    assert len(series) == 5  # a série da Fase 4 também
+    for g in [*gabaritos, *series]:
         ids = g["identifiers"]
         assert isinstance(ids, dict) and ids["name"]
         if "cpf" in ids:

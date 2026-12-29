@@ -102,6 +102,7 @@
 | Faixas diferentes entre laboratórios na mesma série | Tendência falsa | Status sempre pela faixa da própria coleta; "novo laboratório" marcado no gráfico |
 | Nota com poucos dados | Falsa precisão | Mínimos de cobertura (D8); "baseada em N de 9 categorias" |
 | Custo dos insights | Gasto sem controle | Uma rodada a cada 10 minutos por pessoa, cache pelo resumo, teto de tokens, custo em `analysis_runs` |
+| Nome da pessoa igual a parte do nome do laboratório ("Clara" e "Laboratório Vida Clara") | A remoção de identificação mascara também o laboratório, e ele se perde | Achado no PR 4; nada vaza (é máscara a mais). Tratar na remoção de identificação antes do beta; a série usa outro nome |
 | Fase maior que 3 semanas | Atraso | O gráfico pode sair como tabela; o modelo juiz pode ficar para a Fase 5 |
 
 ## 7. Andamento
@@ -112,4 +113,5 @@
 | 0 · Telas no Penpot (seção 3) | Feito (#59) |
 | 1 · Regras versionadas, limites críticos completados e status por regra | Feito (#60) |
 | 2 · Tendência: variação, Theil-Sen, direção, sequência | Feito (#61) |
-| 3 · Pontuação por resultado, analito, categoria e geral, por data de coleta, com cobertura e explicação | Feito |
+| 3 · Pontuação por resultado, analito, categoria e geral, por data de coleta, com cobertura e explicação | Feito (#62) |
+| 4 · Série sintética de 5 coletas da mesma pessoa, com o esperado conferido pelas regras | Feito |

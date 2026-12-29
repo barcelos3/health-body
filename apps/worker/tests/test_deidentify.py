@@ -17,7 +17,7 @@ from health_body_worker.extract_text import Page, Segment, read_isolated
 from health_body_worker.ocr import ocr_pages
 
 FIXTURES = Path(__file__).resolve().parents[3] / "tests" / "fixtures"
-TEXT_PDFS = sorted((FIXTURES / "pdfs").glob("*.pdf"))
+TEXT_PDFS = sorted((FIXTURES / "pdfs").glob("*.pdf")) + sorted((FIXTURES / "series").glob("*.pdf"))
 SCANNED_PDFS = sorted((FIXTURES / "pdfs-scanned").glob("*.pdf"))
 CATALOG = load_catalog()
 NAMES = frozenset(CATALOG.name_index())
