@@ -181,11 +181,12 @@ async def _run_analysis(user_id: uuid.UUID, trigger: Trigger, requested_at: date
 def _insights_config() -> InsightsConfig | None:
     """Provedor e limites dos insights; `None` quando a IA está desligada (sem provedor ou `HB_INSIGHTS_ENABLED`)."""
     provider = provider_from_settings(settings)
-    if provider is None or not settings.llm_deployment or not settings.insights_enabled:
+    model = settings.insights_deployment or settings.llm_deployment
+    if provider is None or not model or not settings.insights_enabled:
         return None
     return InsightsConfig(
         provider=provider,
-        model=settings.llm_deployment,
+        model=model,
         fallback_model=settings.llm_fallback_deployment,
         min_interval_seconds=settings.insights_min_interval_seconds,
         max_output_tokens=settings.insights_max_output_tokens,

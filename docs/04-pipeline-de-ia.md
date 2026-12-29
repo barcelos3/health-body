@@ -92,12 +92,12 @@ O worker troca os ids curtos pelos `observation_id` antes de gravar em `insights
 1. Schema (título até 80 caracteres, texto até 280, até 3 perguntas, pelo menos uma evidência) e caracteres de controle.
 2. Evidências do resumo da própria pessoa; escopo e analito batendo com elas (`unknown_evidence`, `unknown_analyte`, `scope_mismatch`, `analyte_not_in_evidence`).
 3. Severidade no máximo a do pior status das evidências: normal dá `info`, atenção dá `attention`, fora da faixa ou crítico dá `important` (`severity_inflated`).
-4. Termos proibidos da lista versionada `catalog/insights/guardrails-v1.yaml`, no título, no texto e nas perguntas, sem acentos e em minúsculas: diagnóstico, nome de doença, remédio e suplemento, dose, instrução de tratamento ("pare de", "comece a", dieta) e urgência (`forbidden_*`). A lista é conservadora e está `revisado: false` até a revisão clínica.
+4. Termos proibidos da lista versionada `catalog/insights/guardrails-v2.yaml`, no título, no texto e nas perguntas, sem acentos e em minúsculas: diagnóstico, nome de doença, remédio e suplemento, dose, instrução de tratamento ("pare de", "comece a", dieta) e urgência (`forbidden_*`). A lista é conservadora e está `revisado: false` até a revisão clínica.
 5. Nenhuma data exata (nome de mês ou ano), porque o resumo só tem "há N meses" (`exact_date`).
 6. Meses: "há N meses" e durações ("em 21 meses") precisam ser o `months_ago` de uma evidência ou a distância entre duas; anos, o arredondamento de um desses (`month_mismatch`).
 7. Todo outro número precisa bater, com a tolerância do arredondamento escrito, com valor, limites, diferença ou variação em % entre evidências, a tendência do exame (variação, sequência, coletas) ou um número do nome do exame; milhar com ponto ("11.900") vale (`number_mismatch`).
 
-A rodada grava a versão do prompt junto com a da lista (`v1+g1`): mudou um dos dois, o cache deixa de valer. O conjunto dourado `tests/fixtures/insights-golden/v1.json` (33 casos: 9 bons e 24 ruins, cada um com o motivo esperado) roda no CI.
+A rodada grava a versão do prompt junto com a da lista (hoje `v2+g2`): mudou um dos dois, o cache deixa de valer. O conjunto dourado `tests/fixtures/insights-golden/v1.json` (37 casos: 10 bons e 27 ruins, cada um com o motivo esperado) roda no CI.
 
 - Resultados `critical` sempre geram o aviso fixo "procure atendimento médico", escrito por regra, não pelo modelo.
 - Rodapé permanente: "Informação educativa. Não substitui avaliação médica."
@@ -116,5 +116,5 @@ A rodada grava a versão do prompt junto com a da lista (`v1+g1`): mudou um dos 
 | Extração | Conjunto de PDFs **sintéticos** de vários laboratórios e formatos (com e sem camada de texto), com gabarito; métrica F1 por campo, meta ≥ 98% nos numéricos. Medido em [`docs/evaluations/`](evaluations/README.md): 100% nos laudos com texto; 74,2% nos escaneados (OCR), que vão todos para a revisão |
 | Normalização | Teste unitário do catálogo (sinônimos, unidades, conversões) |
 | Status e score | Testes baseados em propriedades e casos de borda; revisão clínica por amostra |
-| Insights | Conjunto dourado com verificação automática dos guardrails e revisão humana por amostra a cada mudança de prompt ou modelo |
+| Insights | No CI: conjunto dourado dos guardrails e a resposta real gravada. A cada mudança de prompt, guardrails ou modelo: workflow **avaliacao-ia** (`alvo: insights`) com o modelo real em 4 cenários da série sintética e um **modelo juiz** (`gpt-4o`, prompt `apps/worker/prompts/insights-judge/v1.md`) que lê cada insight com as evidências e aponta o que o código não pega (afirmação sem base, diagnóstico disfarçado, alarme, severidade); o juiz também é medido no conjunto dourado. Relatórios em [`docs/evaluations/`](evaluations/README.md). Revisão clínica pelo [pacote do revisor](clinical-review/pacote-fase-4.md) |
 | Regressão | Executa na CI; mudança de modelo ou prompt exige passar pelo conjunto dourado |

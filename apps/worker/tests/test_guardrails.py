@@ -77,7 +77,7 @@ def test_rodada_descarta_e_conta_pelo_motivo() -> None:
 
 def test_lista_de_termos() -> None:
     terms = g.load_terms()
-    assert terms.version == 1 and len(terms.patterns) > 40
+    assert terms.version == g.VERSION == 2 and len(terms.patterns) > 40
     assert all(reason.startswith("forbidden_") for reason, _ in terms.patterns)
     assert g.normalize("DIAGNÓSTICO Pré-Diabetes") == "diagnostico pre-diabetes"
     hit = [r for r, p in terms.patterns if p.search(g.normalize("glicose em jejum"))]

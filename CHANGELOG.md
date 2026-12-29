@@ -5,6 +5,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 4, PR 12b: avaliação dos insights com o modelo real e um modelo juiz (`insights_evaluation.py`, `scripts/evaluate_insights.py`, prompt do juiz `prompts/insights-judge/v1.md`), em 4 cenários da série sintética; workflow `avaliacao-ia` com `alvo: insights`. Relatório de 29/12/2026 em `docs/evaluations/2026-12-29-insights.md`: `gpt-4.1` com 100% aprovados pelo juiz e `gpt-4.1-mini` com 85%. `HB_INSIGHTS_DEPLOYMENT` (modelo só dos insights; recomendado `gpt-4.1`). Pacote do revisor clínico `docs/clinical-review/pacote-fase-4.md`, gerado das regras, do catálogo, dos guardrails, do prompt e da gravação real, com teste de que está em dia.
+
+### Alterado
+- Prompt dos insights `v2`: de 1 a 6 evidências por insight (com a v1, um insight geral citava 14 e saía do schema). Gravação nova em `tests/fixtures/llm/insights-v2/` (a da v1 saiu).
+- Guardrails `g2` (`catalog/insights/guardrails-v2.yaml`): "pode indicar", "indicando", "deficiência" e "carência", que o juiz apontou como diagnóstico disfarçado; meses citados valem como número solto. Conjunto dourado com 4 casos novos (37). A rodada grava `v2+g2`.
+
+### Adicionado
 - Fase 4, PR 12a: insights nas telas. API `GET /v1/insights` (todos ou por analito, com as evidências resolvidas, a base em coletas, quando foram atualizados, quando dá para atualizar e o aviso crítico) e `POST /v1/insights/refresh` (consentimento obrigatório e intervalo de 10 minutos, `429` com `Retry-After`). Web: tela `/insights` (Penpot Insights, Desligados e Consentimento), com os cartões de severidade, "Em que se baseia", perguntas para o médico, o aviso fixo de valor crítico e o rodapé; ligar e atualizar consultam de novo até a rodada terminar. Página do analito com "O que a IA notou". Item Insights do menu com link. e2e: ligar na tela até os insights escritos, axe, botão desligado no intervalo, a página do analito e o celular sem rolagem lateral.
 
 ### Adicionado

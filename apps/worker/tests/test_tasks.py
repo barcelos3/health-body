@@ -129,6 +129,8 @@ def test_configuracao_dos_insights(monkeypatch: pytest.MonkeyPatch) -> None:
         "gpt-4.1-maior",
         120,
     )
+    monkeypatch.setattr(tasks.settings, "insights_deployment", "gpt-4.1-insights")
+    assert tasks._insights_config().model == "gpt-4.1-insights"  # type: ignore[union-attr]
     monkeypatch.setattr(tasks.settings, "insights_enabled", False)
     assert tasks._insights_config() is None
 

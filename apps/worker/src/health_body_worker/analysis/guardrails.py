@@ -36,7 +36,7 @@ import yaml
 
 from health_body_worker.analysis.insights import Insight, Summary
 
-VERSION = 1
+VERSION = 2  # v2: "pode indicar", "indicando", "deficiência" e "carência" (avaliação de 29/12/2026)
 CATALOG = Path(__file__).resolve().parents[5] / "catalog" / "insights"
 
 _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
@@ -104,7 +104,8 @@ def _evidence(insight: Insight, summary: Summary) -> list[dict[str, Any]]:
 
 def _allowed_numbers(cited: list[dict[str, Any]], trends: Mapping[str, dict[str, Any]]) -> list[float]:
     values = [float(r["value"]) for r in cited if r["value"] is not None]
-    out = list(values)
+    # Os meses das evidências também valem soltos: "há 21 e 18 meses" só tem "meses" depois do segundo número.
+    out = list(values) + [float(m) for m in _allowed_months(cited)]
     for r in cited:
         out += [float(r[k]) for k in ("low", "high") if r[k] is not None]
         out += [float(n) for n in re.findall(r"\d+(?:[.,]\d+)?", r["name"].replace(",", "."))]

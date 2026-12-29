@@ -13,65 +13,26 @@ Uso:
 """
 
 import argparse
-import json
 import os
 import sys
-from datetime import date
 from pathlib import Path
-from types import SimpleNamespace
-from typing import Any, cast
+from typing import Any
 
 from record_llm import Recorder, _read_env_file  # mesma pasta
 
 from health_body_api.catalog import load_catalog
 from health_body_api.rules import load_rules
 from health_body_worker.analysis import insights as ai
-from health_body_worker.analysis.run import AnalysisDeps, _trend_map
-from health_body_worker.analysis.score import Result, classify_series
-from health_body_worker.analysis.status import Reference
+from health_body_worker.insights_evaluation import TODAY, scenario_summary
 from health_body_worker.llm import AzureOpenAIProvider
-from health_body_worker.normalize import parse_reference, parse_value
 
 ROOT = Path(__file__).resolve().parents[3]
-SERIES = ROOT / "tests" / "fixtures" / "series"
 RECORDINGS = ROOT / "tests" / "fixtures" / "llm" / f"insights-{ai.PROMPT_VERSION}"
-TODAY = date(2026, 12, 29)
 
 
 def series_summary() -> ai.Summary:
-    """O resumo da série como o worker monta, a partir dos gabaritos dos laudos (o que está impresso)."""
-    catalog, rules = load_catalog(), load_rules()
-    meta = json.loads((SERIES / "series.json").read_text(encoding="utf-8"))
-    results: list[Result] = []
-    for i, d in enumerate(meta["documents"]):
-        doc = json.loads((SERIES / d["file"].replace(".pdf", ".json")).read_text(encoding="utf-8"))
-        for j, r in enumerate(doc["results"]):
-            analyte = catalog.lookup(r["analyte"])
-            qualifier, value = parse_value(r["value_text"])
-            if analyte is None or value is None:
-                continue
-            low, high = parse_reference(r["reference_text"])
-            results.append(
-                Result(
-                    f"d{i}-r{j}",
-                    analyte.slug,
-                    analyte.category,
-                    date.fromisoformat(doc["collected_at"]),
-                    analyte.to_canonical(value, r["unit"]),
-                    qualifier,
-                    Reference(
-                        analyte.to_canonical(low, r["unit"]) if low is not None else None,
-                        analyte.to_canonical(high, r["unit"]) if high is not None else None,
-                        "lab",
-                    ),
-                    analyte.critical,
-                    doc["laboratory"],
-                )
-            )
-    statuses = classify_series(results, rules)
-    trends = _trend_map(results, cast(AnalysisDeps, SimpleNamespace(rules=rules)))
-    sex, birth = meta["person"]["sex"], date.fromisoformat(meta["person"]["birth"])
-    return ai.build_summary(results, statuses, trends, catalog, today=TODAY, sex=sex, birth=birth)
+    """O resumo da série completa como o worker monta (o mesmo do cenário `serie-completa` da avaliação)."""
+    return scenario_summary("serie-completa", load_catalog(), load_rules(), TODAY)
 
 
 def _show(gen: ai.Generation, summary: ai.Summary) -> None:
