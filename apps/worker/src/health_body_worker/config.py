@@ -52,3 +52,8 @@ class Settings(BaseSettings):
     # Fase 4: espera antes da análise que segue uma leitura pronta (a API usa HB_ANALYSIS_DELAY_SECONDS, igual).
     analysis_delay_seconds: int = 10  # só e2e: o provedor "fake" responde pelas colunas do texto quando falta gravação
     llm_response_format: Literal["json_object", "json_schema"] = "json_object"  # ver LLMRequest.response_format
+    # Insights (Fase 4, D10): uma chamada ao provedor a cada `insights_min_interval_seconds` por pessoa, com o mesmo
+    # deployment da leitura (ADR 0008). "false" desliga os insights mesmo com o consentimento.
+    insights_enabled: bool = True
+    insights_min_interval_seconds: int = 600
+    insights_max_output_tokens: int = 2_000

@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 4, PR 10: geração dos insights no worker (`analysis/insights.py`; tarefas 4.6 e 4.8). Resumo sem identificação (D3): analito, valor, faixa, status e tendência, "há N meses" no lugar das datas, idade em décadas e sexo só quando a faixa do catálogo depende dele; ids curtos (`r1`) ligados aos resultados só no worker. Prompt versionado `prompts/insights/v1.md` e schema `packages/contracts/insights.schema.json`. Só com o consentimento `ai_insights`; cache pelo hash da entrada (desde o último aceite) e no máximo uma chamada a cada 10 minutos por pessoa (`HB_INSIGHTS_MIN_INTERVAL_SECONDS`), com nova rodada agendada depois do intervalo. `analysis_runs` guarda provedor, modelo, versão do prompt, hash, tokens, custo e descartes; sem resposta válida, ficam os insights anteriores. Ligar os insights pede uma análise (gatilho `consent`). Gravação do `gpt-4.1` para a série sintética (`scripts/record_insights.py`, `tests/fixtures/llm/insights-v1/`); `HB_LLM_RECORDINGS_DIR` aceita várias pastas separadas por ":". A conferência de números, meses, termos proibidos e severidade (D9) vem no PR 11, antes de qualquer tela.
+
+### Adicionado
 - Fase 4, PR 9: consentimento `ai_insights` (decisão D2), separado da leitura. Termo versionado `catalog/consent/ai_insights/2026-12-28.md` (rascunho, pendente de revisão jurídica); migração `0014` aceita o tipo; depende só de `health_data`. Revogar `ai_insights`, direto ou pela revogação dos dados de saúde, apaga os insights já escritos na mesma transação. Privacidade: linha Insights da IA, ligada pelo diálogo do Penpot Insights / Consentimento, e efeitos de cada revogação no diálogo. e2e: ligar e desligar em Privacidade, com axe.
 
 ### Alterado

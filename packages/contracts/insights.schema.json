@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/barcelos3/health-body/packages/contracts/insights.schema.json",
+  "title": "Insights sobre os resultados de uma pessoa (Fase 4)",
+  "description": "O que o modelo de linguagem devolve a partir do resumo sem identificação. Cada insight cita os resultados em que se baseia pelos ids curtos do resumo (r1, r2). O estado de cada resultado, a tendência e o aviso de valor crítico vêm de regras; o modelo só explica. Formato compatível com o modo estrito: campos obrigatórios, nulos explícitos e nenhuma propriedade extra.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["insights"],
+  "properties": {
+    "insights": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["scope", "analyte", "severity", "title", "body", "evidence", "questions_for_doctor"],
+        "properties": {
+          "scope": {"type": "string", "enum": ["analyte", "overall"], "description": "Sobre um exame (analyte) ou sobre o conjunto (overall)."},
+          "analyte": {"type": ["string", "null"], "description": "O campo analyte do resumo quando scope é analyte; null quando é overall."},
+          "severity": {"type": "string", "enum": ["info", "attention", "important"], "description": "Nunca mais grave que o estado dos resultados citados."},
+          "title": {"type": "string", "maxLength": 80},
+          "body": {"type": "string", "maxLength": 280},
+          "evidence": {"type": "array", "minItems": 1, "maxItems": 12, "items": {"type": "string"}, "description": "Ids dos resultados do resumo (r1, r2) em que o texto se baseia."},
+          "questions_for_doctor": {"type": "array", "maxItems": 3, "items": {"type": "string"}, "description": "Perguntas que a pessoa pode levar à consulta."}
+        }
+      }
+    }
+  }
+}

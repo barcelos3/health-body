@@ -4,7 +4,7 @@ import uuid
 from datetime import date, datetime, timedelta
 
 import pytest
-from conftest import ADULT_BIRTH, CHROME_LINUX, Api
+from conftest import ADULT_BIRTH, CHROME_LINUX, Api, FakeQueue
 
 from health_body_api.consent import CURRENT_VERSIONS
 
@@ -152,6 +152,8 @@ async def _insights(api: Api, uid: uuid.UUID) -> int:
 async def test_insights_sao_um_consentimento_separado_e_desligar_apaga_os_escritos(api: Api) -> None:
     email, h = await user(api)
     uid = await api.user_id(email)
+    queue = FakeQueue()
+    api.app.state.queue = queue
     other_email, _ = await user(api)
     other = await api.user_id(other_email)
     r = await api.http.post("/v1/me/consents", json={"type": "ai_insights", "version": VIN}, headers=h)
