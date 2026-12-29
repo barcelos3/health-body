@@ -155,7 +155,9 @@ async def test_corrigir_valor_e_unidade_recalcula_e_audita_sem_o_valor(doc_api: 
 
     audit = (await api.http.get("/v1/me/audit", headers=h)).json()
     entry = next(e for e in audit["items"] if e["action"] == "observation_corrected")
-    assert "5.1" not in json.dumps(entry) and "92" not in json.dumps(entry)
+    # Só os campos de texto livre podem carregar o valor; `id` e `at` (horário) contêm dígitos por acaso.
+    free = json.dumps({k: v for k, v in entry.items() if k not in ("id", "at")})
+    assert "5.1" not in free and "5,1" not in free and "92" not in free
     user = await _me(api, h)
     rows = await api.admin_exec(
         "SELECT resource FROM audit_logs WHERE action = 'observation_corrected' AND user_id = :u", user, u=user
