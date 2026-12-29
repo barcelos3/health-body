@@ -88,13 +88,20 @@ Contrato de saída do modelo (`packages/contracts/insights.schema.json`, prompt 
 
 O worker troca os ids curtos pelos `observation_id` antes de gravar em `insights` (`evidence_observation_ids`). Até 5 insights por rodada.
 
-**Guardrails (validados em código):**
-- Todo insight precisa citar ao menos um resultado do resumo da própria pessoa (PR 10); escopo e analito precisam bater com o resumo.
-- Números e datas citados no texto são conferidos com as observações; divergência descarta o insight.
-- Proibido: diagnóstico, nome de doença como conclusão, prescrição, dose, "pare de tomar". Lista de termos e verificação por classificador.
+**Guardrails (validados em código, `apps/worker/src/health_body_worker/analysis/guardrails.py`; Fase 4, PR 11, decisão D9):** cada insight passa, na ordem, e a primeira falha descarta e conta o motivo em `analysis_runs.discard_reasons`:
+1. Schema (título até 80 caracteres, texto até 280, até 3 perguntas, pelo menos uma evidência) e caracteres de controle.
+2. Evidências do resumo da própria pessoa; escopo e analito batendo com elas (`unknown_evidence`, `unknown_analyte`, `scope_mismatch`, `analyte_not_in_evidence`).
+3. Severidade no máximo a do pior status das evidências: normal dá `info`, atenção dá `attention`, fora da faixa ou crítico dá `important` (`severity_inflated`).
+4. Termos proibidos da lista versionada `catalog/insights/guardrails-v1.yaml`, no título, no texto e nas perguntas, sem acentos e em minúsculas: diagnóstico, nome de doença, remédio e suplemento, dose, instrução de tratamento ("pare de", "comece a", dieta) e urgência (`forbidden_*`). A lista é conservadora e está `revisado: false` até a revisão clínica.
+5. Nenhuma data exata (nome de mês ou ano), porque o resumo só tem "há N meses" (`exact_date`).
+6. Meses: "há N meses" e durações ("em 21 meses") precisam ser o `months_ago` de uma evidência ou a distância entre duas; anos, o arredondamento de um desses (`month_mismatch`).
+7. Todo outro número precisa bater, com a tolerância do arredondamento escrito, com valor, limites, diferença ou variação em % entre evidências, a tendência do exame (variação, sequência, coletas) ou um número do nome do exame; milhar com ponto ("11.900") vale (`number_mismatch`).
+
+A rodada grava a versão do prompt junto com a da lista (`v1+g1`): mudou um dos dois, o cache deixa de valer. O conjunto dourado `tests/fixtures/insights-golden/v1.json` (33 casos: 9 bons e 24 ruins, cada um com o motivo esperado) roda no CI.
+
 - Resultados `critical` sempre geram o aviso fixo "procure atendimento médico", escrito por regra, não pelo modelo.
 - Rodapé permanente: "Informação educativa. Não substitui avaliação médica."
-- Prompt versionado (`prompt_version`), provedor, modelo, hash da entrada, tokens, custo estimado e descartes gravados em `analysis_runs` (PR 10). A conferência de números, meses, termos e severidade entra no PR 11.
+- Prompt versionado (`prompt_version`), provedor, modelo, hash da entrada, tokens, custo estimado e descartes gravados em `analysis_runs` (PR 10).
 
 ## Privacidade na IA
 

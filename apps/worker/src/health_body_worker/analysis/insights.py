@@ -13,9 +13,9 @@ Puro: sem banco nem rede além do provedor recebido. `analysis/run.py` chama, gr
 3. **Pedido:** o prompt versionado em `prompts/insights/<versão>.md` e o schema
    `packages/contracts/insights.schema.json`, em modo JSON conferido no código, como a extração. Duas tentativas com o
    modelo principal e uma com o de reserva.
-4. **Admissão mínima:** o schema e os ids. Insight com evidência desconhecida, analito fora do resumo ou escopo
-   inconsistente é descartado e contado. A conferência de números, meses, termos proibidos e severidade (D9) vem no
-   PR 11, em `guardrails.py`, antes de qualquer tela mostrar os insights (PR 12).
+4. **Admissão:** o schema e os ids (evidência desconhecida, analito fora do resumo ou escopo inconsistente) e depois
+   os guardrails de `guardrails.py` (D9: números, meses, termos proibidos, severidade). O que falha é descartado e
+   contado pelo motivo.
 """
 
 from __future__ import annotations
@@ -290,11 +290,14 @@ def generate(
             continue
         admitted: list[Insight] = []
         discarded: list[str] = []
+        from health_body_worker.analysis.guardrails import check  # o módulo dos guardrails importa este
+
         for raw in answer.insights:
             got = _admit(raw, summary)
-            if isinstance(got, str):
-                discarded.append(got)
-            else:
+            reason = got if isinstance(got, str) else check(got, summary)
+            if reason is not None:
+                discarded.append(reason)
+            elif not isinstance(got, str):
                 admitted.append(got)
         return Generation(
             True, tuple(admitted), tuple(discarded), response.model, attempt, tokens_in, tokens_out, tuple(errors)

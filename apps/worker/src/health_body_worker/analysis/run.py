@@ -34,6 +34,7 @@ from health_body_api.catalog import Catalog
 from health_body_api.db import Database
 from health_body_api.rules import Rules
 from health_body_api.security.crypto import ColumnCipher, CryptoError
+from health_body_worker.analysis import guardrails
 from health_body_worker.analysis import insights as ai
 from health_body_worker.analysis.score import Result, classify_series, history
 from health_body_worker.analysis.status import StatusResult, reference_for
@@ -381,18 +382,20 @@ async def _insights(
     )
     if not summary.ids:
         return _Step()
-    digest = summary.input_hash(cfg.prompt_version)
+    # O que a rodada grava e o cache compara: o prompt e a lista dos guardrails (mudou um dos dois, chama de novo).
+    recorded = f"{cfg.prompt_version}+g{guardrails.VERSION}"
+    digest = summary.input_hash(recorded)
     hit = (
         await s.execute(
             text(
                 "SELECT 1 FROM analysis_runs WHERE input_hash = :h AND prompt_version = :pv AND created_at >= :g "
                 "AND outcome IN ('insights', 'cached', 'no_valid_insights') LIMIT 1"
             ),
-            {"h": digest, "pv": cfg.prompt_version, "g": granted},
+            {"h": digest, "pv": recorded, "g": granted},
         )
     ).first()
     if hit is not None:
-        return _Step("cached", prompt_version=cfg.prompt_version, input_hash=digest)
+        return _Step("cached", prompt_version=recorded, input_hash=digest)
     last_call = (
         await s.execute(
             text(
@@ -426,7 +429,7 @@ async def _insights(
             provider=provider,
             model=cfg.model,
             retry_in=retry,
-            prompt_version=cfg.prompt_version,
+            prompt_version=recorded,
             input_hash=digest,
         )
     if not gen.ok:
@@ -439,7 +442,7 @@ async def _insights(
             tokens_in=gen.tokens_in,
             tokens_out=gen.tokens_out,
             discarded=("schema",) if not only_provider else (),
-            prompt_version=cfg.prompt_version,
+            prompt_version=recorded,
             input_hash=digest,
         )
     return _Step(
@@ -450,7 +453,7 @@ async def _insights(
         tokens_out=gen.tokens_out,
         discarded=gen.discarded,
         insights=gen.insights,
-        prompt_version=cfg.prompt_version,
+        prompt_version=recorded,
         input_hash=digest,
     )
 

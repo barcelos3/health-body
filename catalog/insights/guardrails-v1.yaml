@@ -1,0 +1,86 @@
+# Guardrails dos insights (Fase 4, PR 11; decisão D9). Versão 1.
+#
+# Cada padrão é uma expressão regular aplicada ao título, ao texto e às perguntas do insight, já em minúsculas e sem
+# acentos ("diagnóstico" vira "diagnostico"), com \b nas pontas. Casou: o insight é descartado com o motivo da
+# categoria. A lista é conservadora de propósito: um insight a menos é melhor que um diagnóstico ou uma prescrição.
+# Mudou a lista: suba `version` (a rodada grava a versão junto com a do prompt e o cache deixa de valer).
+#
+# revisado: false até a revisão clínica (D1).
+version: 1
+revisado: false
+categories:
+  diagnosis:
+    reason: forbidden_diagnosis
+    patterns:
+      - "voce tem"
+      - "voce esta com"
+      - "diagnostic\\w*"
+      - "indica(m)? que voce"
+      - "confirma(m)?"
+      - "e sinal de"
+      - "caracteriza(m)?"
+  disease:
+    reason: forbidden_disease
+    patterns:
+      - "(pre-?)?diabet\\w*"
+      - "anemi\\w*"
+      - "hipo ?tireoid\\w*"
+      - "hiper ?tireoid\\w*"
+      - "dislipidemi\\w*"
+      - "hipercolesterolemi\\w*"
+      - "hipertrigliceridemi\\w*"
+      - "insuficiencia \\w+"
+      - "doenca\\w*"
+      - "cirrose"
+      - "hepatite\\w*"
+      - "esteatose"
+      - "gota"
+      - "osteoporose"
+      - "leucemi\\w*"
+      - "cancer"
+      - "tumor\\w*"
+      - "infecc?ao\\w*"
+      - "sindrome\\w*"
+      - "hipercalemi\\w*"
+      - "hiperpotassemi\\w*"
+      - "hipovitaminose"
+  medication:
+    reason: forbidden_medication
+    patterns:
+      - "remedi\\w*"
+      - "medicament\\w*"
+      - "medicac\\w*"
+      - "estatina\\w*"
+      - "\\w*statina"
+      - "metformina"
+      - "insulina"
+      - "suplement\\w*"
+      - "levotiroxina"
+      - "antibiotic\\w*"
+      - "tom(e|ar|ando) (um|uma|o|a|\\d)"
+  dose:
+    reason: forbidden_dose
+    patterns:
+      - "dose\\w*"
+      - "dosagem"
+      - "\\d+([.,]\\d+)? ?(mg|mcg|ui|g) (por|ao|a cada|de \\d+ em \\d+)"
+      - "comprimido\\w*"
+      - "capsula\\w*"
+  instruction:
+    reason: forbidden_instruction
+    patterns:
+      - "par(e|ar) de"
+      - "comec(e|ar) a"
+      - "suspend(a|er)"
+      - "interromp(a|er)"
+      - "(aumente|reduza|diminua|corte|evite|elimine) (o|a|os|as|seu|sua) "
+      - "dieta\\w*"
+      - "jejum intermitente"
+  urgency:
+    reason: forbidden_urgency
+    patterns:
+      - "urgent\\w*"
+      - "emergencia"
+      - "pronto[- ]socorro"
+      - "procure atendimento"
+      - "imediatamente"
