@@ -153,7 +153,7 @@ Todas exigem `Authorization: Bearer` e respondem `no-store`. Documento de outra 
 
 ### Exames e resultados (Fase 3)
 
-Todas exigem `Authorization: Bearer`, respondem `no-store` e só enxergam os exames da pessoa (id de outra pessoa: `404`). O worker grava; a API só corrige e confirma (migração `0010`). O que veio do laudo (`name_text`, `value_text`, `reference_text`, página e caixa) nunca muda.
+Todas exigem `Authorization: Bearer`, respondem `no-store` e só enxergam os exames da pessoa (id de outra pessoa: `404`). O worker grava; a API só corrige e confirma (migração `0010`). A análise da Fase 4 (migração `0011`) fica em `score_snapshots`, `analysis_runs` e `insights`, gravados pelo worker; a API lê as três e só apaga insights. O que veio do laudo (`name_text`, `value_text`, `reference_text`, página e caixa) nunca muda.
 
 | Rota | O que faz |
 |---|---|

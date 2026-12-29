@@ -18,6 +18,7 @@ from datetime import date, datetime
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -328,7 +329,7 @@ class Exam(Base):
 
 
 class Observation(Base):
-    """Um resultado: como está no laudo e convertido para a unidade canônica do analito. O status é da Fase 4."""
+    """Um resultado: como está no laudo e convertido para a unidade canônica do analito, com o status por regra."""
 
     __tablename__ = "observations"
     __table_args__ = (
@@ -339,6 +340,11 @@ class Observation(Base):
             "status IS NULL OR status IN ('normal', 'attention', 'abnormal', 'critical')", name="obs_status_valid"
         ),
         CheckConstraint("confidence BETWEEN 0 AND 1", name="confidence_range"),
+        CheckConstraint("status_side IS NULL OR status_side IN ('low', 'high')", name="status_side_valid"),
+        CheckConstraint(
+            "status_reason IS NULL OR status_reason IN ('no_range', 'not_numeric', 'ambiguous_qualifier')",
+            name="status_reason_valid",
+        ),
         Index("ix_observations_exam", "exam_id"),
         Index("ix_observations_user_analyte", "user_id", "analyte_slug"),
     )
@@ -359,6 +365,9 @@ class Observation(Base):
     ref_source: Mapped[str | None] = mapped_column(Text)
     flag: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str | None] = mapped_column(Text)
+    status_side: Mapped[str | None] = mapped_column(Text)  # de que lado da faixa ("low", "high")
+    status_reason: Mapped[str | None] = mapped_column(Text)  # por que não há status
+    rules_version: Mapped[int | None] = mapped_column(SmallInteger)
     confidence: Mapped[float] = mapped_column(Numeric(4, 3))
     source_page: Mapped[int] = mapped_column(SmallInteger)
     source_segment: Mapped[int] = mapped_column(Integer)
@@ -397,7 +406,108 @@ class ExtractionRun(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
 
 
+_CATEGORIES = (
+    "('hemograma', 'glicose', 'lipidios', 'figado', 'rins', 'tireoide', 'vitaminas-minerais', 'inflamacao', "
+    "'eletrolitos')"
+)
+
+
+class ScoreSnapshot(Base):
+    """A nota de uma pessoa numa data de coleta (Fase 4): a geral (categoria nula) e a de cada categoria."""
+
+    __tablename__ = "score_snapshots"
+    __table_args__ = (
+        CheckConstraint(f"category IS NULL OR category IN {_CATEGORIES}", name="snapshot_category_valid"),
+        CheckConstraint("score IS NULL OR score BETWEEN 0 AND 100", name="snapshot_score_range"),
+        Index(
+            "uq_score_snapshots_day",
+            "user_id",
+            "collected_at",
+            "category",
+            unique=True,
+            postgresql_nulls_not_distinct=True,
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"))
+    collected_at: Mapped[date] = mapped_column(Date)
+    category: Mapped[str | None] = mapped_column(Text)
+    score: Mapped[float | None] = mapped_column(Numeric(5, 2))
+    coverage: Mapped[int] = mapped_column(SmallInteger)  # geral: categorias com nota; categoria: analitos
+    trend_adjust: Mapped[float | None] = mapped_column(Numeric(5, 2))
+    top_observation_ids: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(Uuid), server_default="{}")
+    rules_version: Mapped[int] = mapped_column(SmallInteger)
+    computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+
+
+class AnalysisRun(Base):
+    """Cada análise de uma pessoa (Fase 4, tarefa 4.8): o gatilho, as regras e, com insights, o que foi à IA."""
+
+    __tablename__ = "analysis_runs"
+    __table_args__ = (
+        CheckConstraint(
+            "trigger IN ('exam_confirmed', 'correction', 'exam_deleted', 'rules_changed', 'consent', 'refresh')",
+            name="analysis_trigger_valid",
+        ),
+        CheckConstraint(
+            "outcome IN ('rules_only', 'insights', 'cached', 'no_valid_insights', 'provider_error')",
+            name="analysis_outcome_valid",
+        ),
+        Index("ix_analysis_runs_user_created", "user_id", "created_at"),
+        Index("ix_analysis_runs_user_hash", "user_id", "input_hash"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, server_default=_UUID_DEFAULT)
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"))
+    trigger: Mapped[str] = mapped_column(Text)
+    rules_version: Mapped[int] = mapped_column(SmallInteger)
+    outcome: Mapped[str] = mapped_column(Text)
+    provider: Mapped[str | None] = mapped_column(Text)
+    model: Mapped[str | None] = mapped_column(Text)
+    prompt_version: Mapped[str | None] = mapped_column(Text)
+    input_hash: Mapped[str | None] = mapped_column(Text)
+    tokens_in: Mapped[int] = mapped_column(Integer, server_default="0")
+    tokens_out: Mapped[int] = mapped_column(Integer, server_default="0")
+    cost_estimate: Mapped[float | None] = mapped_column(Numeric(10, 6))
+    discarded: Mapped[int] = mapped_column(SmallInteger, server_default="0")
+    discard_reasons: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+
+
+class Insight(Base):
+    """Um insight aprovado pelos guardrails (Fase 4): sempre com evidência e texto curto (decisão D9)."""
+
+    __tablename__ = "insights"
+    __table_args__ = (
+        CheckConstraint("scope IN ('analyte', 'exam', 'overall')", name="insight_scope_valid"),
+        CheckConstraint("severity IN ('info', 'attention', 'important')", name="insight_severity_valid"),
+        CheckConstraint("(scope = 'analyte') = (analyte_slug IS NOT NULL)", name="insight_analyte_scope"),
+        CheckConstraint("cardinality(evidence_observation_ids) >= 1", name="insight_has_evidence"),
+        CheckConstraint("char_length(title) BETWEEN 1 AND 80", name="insight_title_length"),
+        CheckConstraint("char_length(body) BETWEEN 1 AND 280", name="insight_body_length"),
+        CheckConstraint("cardinality(questions_for_doctor) <= 3", name="insight_questions_max"),
+        Index("ix_insights_user", "user_id", "created_at"),
+        Index("ix_insights_evidence", "evidence_observation_ids", postgresql_using="gin"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, server_default=_UUID_DEFAULT)
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"))
+    analysis_run_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("analysis_runs.id", ondelete="CASCADE"))
+    scope: Mapped[str] = mapped_column(Text)
+    analyte_slug: Mapped[str | None] = mapped_column(Text, ForeignKey("analytes.slug"))
+    severity: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(Text)
+    evidence_observation_ids: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(Uuid))
+    questions_for_doctor: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    rules_version: Mapped[int] = mapped_column(SmallInteger)
+    stale: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+
+
 __all__ = [
+    "AnalysisRun",
     "AnalyteSynonym",
     "AuditLog",
     "AuthSession",
@@ -407,11 +517,13 @@ __all__ = [
     "EmailToken",
     "Exam",
     "ExtractionRun",
+    "Insight",
     "MfaRecoveryCode",
     "Observation",
     "ProcessingEvent",
     "Profile",
     "RefreshToken",
+    "ScoreSnapshot",
     "User",
     "UserKey",
 ]

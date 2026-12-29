@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 4, PR 5: banco da análise (migração `0011`). `observations` ganha `status_side`, `status_reason` e `rules_version`, gravados pelo worker. Tabelas `score_snapshots` (nota geral e por categoria em cada data de coleta), `analysis_runs` e `insights` (evidência obrigatória, título até 80 e texto até 280 caracteres, no máximo 3 perguntas, sem grau "crítico"), com RLS e FORCE; a API lê e só apaga insights. Gatilho que apaga os insights de um resultado apagado. Visão `analyte_series` (`security_invoker`) com os resultados que entram na análise.
+
+### Adicionado
 - Fase 4, PR 4: série sintética de 5 coletas da mesma pessoa (`tests/fixtures/series/`), com 18 analitos piorando, melhorando, estáveis, um alterado e um crítico na última coleta, e um laboratório diferente na 4ª. `series.json` traz o que a análise deve achar; `apps/worker/tests/test_series.py` confere com as regras. Os 36 laudos de `tests/fixtures/pdfs/` não mudaram.
 
 ### Adicionado

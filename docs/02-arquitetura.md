@@ -57,7 +57,7 @@ As decisões formais estão em [`docs/adr`](adr/).
 Detalhes em [04 · Pipeline de IA](04-pipeline-de-ia.md). Em resumo: validação e antivírus, extração, normalização, status por regra, tendência, score e insights. Cada etapa grava o estado em `processing_events` e publica o progresso para o navegador por Server-Sent Events.
 
 ### 4. Dashboard
-A API lê visões pré-calculadas (`analyte_series`, `category_scores`) com cache no Redis e invalidação a cada novo processamento. O gráfico por analito usa a série temporal ordenada por data de coleta, com a faixa de referência sombreada.
+A API lê a visão `analyte_series` e as notas pré-calculadas em `score_snapshots` com cache no Redis e invalidação a cada novo processamento. O gráfico por analito usa a série temporal ordenada por data de coleta, com a faixa de referência sombreada.
 
 ## Desempenho
 
