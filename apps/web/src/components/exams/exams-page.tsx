@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { AppShell } from "@/components/account/account-shell";
+import { StatusChip } from "@/components/status-chip/status-chip";
 import { Icon } from "@/components/ui/icon";
 import { listExams, type ExamSummary } from "@/lib/api/exams";
 import { genericMessage } from "@/lib/api/problems";
 import { formatIsoDay } from "@/lib/format";
 
-/* Exames lidos dos laudos (Fase 3). Mesmo layout de tabela do Penpot (Exames / Desktop); a situação de cada
-   resultado, a nota da categoria e o histórico entram na Fase 4. */
+/* Exames lidos dos laudos (Fase 3). Mesmo layout de tabela do Penpot (Exames / Desktop). Fase 4: exame pronto com
+   valor crítico ganha o selo, para a pessoa não perder o aviso. */
 
 export const EDUCATIONAL = "Informação educativa. Não substitui avaliação médica.";
 
@@ -64,6 +65,9 @@ function ExamRow({ exam }: { exam: ExamSummary }) {
             <span className="text-xs text-attention-fg">
               {toConfirm} {toConfirm === 1 ? "valor a confirmar" : "valores a confirmar"}
             </span>
+          )}
+          {!review && exam.critical > 0 && (
+            <StatusChip status="critical" label={exam.critical === 1 ? "1 valor crítico" : `${exam.critical} valores críticos`} />
           )}
         </span>
         <Icon name="chevron-right" className="hidden text-fg-secondary lg:block" />

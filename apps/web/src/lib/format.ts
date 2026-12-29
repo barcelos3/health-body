@@ -46,3 +46,9 @@ export function formatIsoDay(isoDay: string): string {
   const [y, m, d] = isoDay.split("-").map(Number);
   return `${d} ${MONTHS[m - 1]} ${y}`;
 }
+
+/** "mar/25" a partir de "aaaa-mm-dd", para eixos e resumos curtos. */
+export function formatMonthYear(isoDay: string): string {
+  const [y, m] = isoDay.split("-").map(Number);
+  return `${MONTHS[m - 1]}/${String(y).slice(-2)}`;
+}

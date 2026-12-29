@@ -1,6 +1,7 @@
 /** Textos e formatos das telas de exames (Fase 3), em pt-BR. A API manda números, códigos e motivos. */
 
 import type { Observation } from "@/lib/api/exams";
+import type { ChipStatus } from "@/lib/status";
 
 export const CATEGORIES: Record<string, string> = {
   hemograma: "Hemograma",
@@ -76,4 +77,57 @@ export function groupByCategory(observations: Observation[]): Group[] {
       label: key === "outros" ? "Não reconhecidos" : (CATEGORIES[key] ?? key),
       items,
     }));
+}
+
+// --- Fase 4: estado de cada resultado, por regra (o worker calcula; aqui só o texto) ---
+
+export type StatusView = { chip: ChipStatus; detail: string | null };
+
+const FAR: Record<string, string> = { high: "Muito acima da faixa", low: "Muito abaixo da faixa" };
+const OUT: Record<string, string> = { high: "Acima da faixa", low: "Abaixo da faixa" };
+const NEAR_OUT: Record<string, string> = { high: "Um pouco acima da faixa", low: "Um pouco abaixo da faixa" };
+const NEAR_IN: Record<string, string> = { high: "Perto do limite e subindo", low: "Perto do limite e descendo" };
+
+function inside(o: Pick<Observation, "unit_canonical_value" | "ref_low" | "ref_high">): boolean {
+  if (o.unit_canonical_value === null) return false;
+  const v = Number(o.unit_canonical_value);
+  return (o.ref_low === null || v >= Number(o.ref_low)) && (o.ref_high === null || v <= Number(o.ref_high));
+}
+
+/** O selo e a linha de detalhe do resultado. `null`: sem nada para mostrar (ainda não analisado). */
+export function statusView(
+  o: Pick<
+    Observation,
+    "status" | "status_side" | "status_reason" | "analyte_slug" | "unit_canonical_value" | "ref_low" | "ref_high"
+  >,
+): StatusView | null {
+  const side = o.status_side ?? "";
+  if (o.status === "critical") return { chip: "critical", detail: FAR[side] ?? null };
+  if (o.status === "abnormal") return { chip: "abnormal", detail: OUT[side] ?? null };
+  if (o.status === "attention") return { chip: "attention", detail: (inside(o) ? NEAR_IN : NEAR_OUT)[side] ?? null };
+  if (o.status === "normal") return { chip: "normal", detail: null };
+  if (o.analyte_slug === null || o.unit_canonical_value === null) return { chip: "no_range", detail: "Fora das análises" };
+  if (o.status_reason === "no_range") return { chip: "no_range", detail: "Sem faixa de referência" };
+  if (o.status_reason === "ambiguous_qualifier") return { chip: "no_range", detail: "O valor com < ou > não decide" };
+  return null;
+}
+
+/** O aviso fixo de valor crítico (decisão D12): texto por regra, nunca da IA. `null` sem nenhum crítico. */
+export function criticalMessage(
+  observations: Pick<
+    Observation,
+    "status" | "status_side" | "analyte_name" | "name_text" | "value_num" | "value_qualifier" | "value_text" | "unit"
+  >[],
+): string | null {
+  const critical = observations.filter((o) => o.status === "critical");
+  if (critical.length === 0) return null;
+  if (critical.length === 1) {
+    const o = critical[0];
+    const where = o.status_side === "low" ? "muito abaixo da faixa" : "muito acima da faixa";
+    const unit = o.unit ? ` ${o.unit}` : "";
+    return `${o.analyte_name ?? o.name_text} em ${formatValue(o)}${unit}, ${where}. Procure atendimento médico.`;
+  }
+  const names = critical.map((o) => o.analyte_name ?? o.name_text);
+  const list = `${names.slice(0, -1).join(", ")} e ${names.at(-1)}`;
+  return `${list} estão muito fora da faixa. Procure atendimento médico.`;
 }

@@ -5,27 +5,46 @@ import { useEffect, useState } from "react";
 
 import { AppShell } from "@/components/account/account-shell";
 import { EDUCATIONAL } from "@/components/exams/exams-page";
+import { StatusChip } from "@/components/status-chip/status-chip";
 import { Button } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
 import { documentLink } from "@/lib/api/documents";
 import { getExam, type Exam, type Observation } from "@/lib/api/exams";
 import { genericMessage } from "@/lib/api/problems";
-import { formatValue, formatReference, groupByCategory, reviewReason } from "@/lib/exams/labels";
+import { criticalMessage, formatReference, formatValue, groupByCategory, reviewReason, statusView } from "@/lib/exams/labels";
 import { formatIsoDay } from "@/lib/format";
 
-/* Um exame lido (Fase 3): os resultados do laudo por categoria, como a tabela do Penpot (Exames / Desktop), com a
-   página de onde cada um veio e o que precisa de confirmação. A situação e o histórico entram na Fase 4; a tela de
-   revisão, no PR 10. */
+/* Um exame lido: os resultados do laudo por categoria, com a página de onde cada um veio. Em revisão (Fase 3), o que
+   precisa de confirmação; pronto (Fase 4, board Exame analisado), o estado de cada resultado por regra e o aviso fixo
+   de valor crítico. O nome do analito leva à página dele, com o histórico. */
 
 const COLUMNS = "lg:grid-cols-[minmax(0,1fr)_160px_minmax(0,200px)_minmax(0,220px)]";
 
-function ResultRow({ o }: { o: Observation }) {
+function ResultRow({ o, ready }: { o: Observation; ready: boolean }) {
   const name = o.analyte_name ?? o.name_text;
   const differs = o.analyte_name && o.analyte_name.toLowerCase() !== o.name_text.toLowerCase();
+  const view = ready ? statusView(o) : null;
+  const detailTone =
+    view?.chip === "critical"
+      ? "text-critical-fg"
+      : view?.chip === "abnormal"
+        ? "text-abnormal-fg"
+        : view?.chip === "attention"
+          ? "text-attention-fg"
+          : "text-fg-secondary";
   return (
     <li className={`flex flex-col gap-2 border-t border-line px-5 py-4 lg:grid ${COLUMNS} lg:items-center lg:gap-4 lg:px-6`}>
       <span className="min-w-0">
-        <span className="block text-sm font-medium text-fg">{name}</span>
+        {o.analyte_slug ? (
+          <Link
+            href={`/exames/analito/${o.analyte_slug}`}
+            className="block text-sm font-medium text-fg underline-offset-2 hover:underline"
+          >
+            {name}
+          </Link>
+        ) : (
+          <span className="block text-sm font-medium text-fg">{name}</span>
+        )}
         <span className="block text-xs text-fg-secondary">
           {differs ? `No laudo: ${o.name_text} · ` : ""}pág. {o.source_page}
         </span>
@@ -38,7 +57,7 @@ function ResultRow({ o }: { o: Observation }) {
         <span className="lg:hidden">Referência: </span>
         {formatReference(o)}
       </span>
-      <span className="flex flex-wrap items-center gap-2">
+      <span className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-start lg:gap-1">
         {o.review_reasons.length > 0 ? (
           <>
             <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-attention-bg px-2.5 text-xs font-semibold text-attention-fg">
@@ -46,6 +65,11 @@ function ResultRow({ o }: { o: Observation }) {
               Confirmar
             </span>
             <span className="text-xs text-attention-fg">{o.review_reasons.map(reviewReason).join(" · ")}</span>
+          </>
+        ) : view ? (
+          <>
+            <StatusChip status={view.chip} />
+            {view.detail && <span className={`text-xs ${detailTone}`}>{view.detail}</span>}
           </>
         ) : o.corrected_at ? (
           <span className="text-xs text-fg-secondary">Corrigido por você</span>
@@ -78,6 +102,8 @@ export function ExamPage({ id }: { id: string }) {
   }
 
   const toConfirm = exam ? exam.observations.filter((o) => o.review_reasons.length).length : 0;
+  const ready = exam?.status === "ready";
+  const critical = exam && ready ? criticalMessage(exam.observations) : null;
   const examReasons = exam?.review_reasons ?? [];
   const pdfButton = (
     <Button variant="solid" onClick={() => void openPdf()} className="h-12 px-5 text-md" disabled={!exam}>
@@ -102,6 +128,12 @@ export function ExamPage({ id }: { id: string }) {
         </div>
       )}
       {exam && <div className="lg:hidden">{pdfButton}</div>}
+      {critical && (
+        <div className="flex items-start gap-3 rounded-xl bg-critical-bg px-4 py-3 text-sm font-medium text-critical-fg">
+          <Icon name="octagon-alert" size={18} className="mt-0.5 shrink-0" />
+          <p>{critical}</p>
+        </div>
+      )}
       {exam && exam.status === "review" && (
         <div role="status" className="flex items-start gap-3 rounded-xl bg-attention-bg px-4 py-3 text-sm text-attention-fg">
           <Icon name="info" size={18} className="mt-0.5" />
@@ -128,7 +160,7 @@ export function ExamPage({ id }: { id: string }) {
             <span>ANALITO</span>
             <span>VALOR</span>
             <span>FAIXA DE REFERÊNCIA</span>
-            <span>CONFERÊNCIA</span>
+            <span>{ready ? "ESTADO" : "CONFERÊNCIA"}</span>
           </div>
           {groupByCategory(exam.observations).map((g) => (
             <div key={g.key}>
@@ -140,14 +172,17 @@ export function ExamPage({ id }: { id: string }) {
               </h2>
               <ul aria-label={g.label}>
                 {g.items.map((o) => (
-                  <ResultRow key={o.id} o={o} />
+                  <ResultRow key={o.id} o={o} ready={ready} />
                 ))}
               </ul>
             </div>
           ))}
           <p className="flex items-center gap-2 border-t border-line px-5 py-4 text-xs text-fg-secondary lg:px-6">
-            <Icon name="shield-check" size={14} className="shrink-0 text-brand" />A faixa de referência é a do laudo do
-            laboratório. {EDUCATIONAL}
+            <Icon name="shield-check" size={14} className="shrink-0 text-brand" />
+            {ready
+              ? "O estado usa a faixa do laudo e regras fixas, ainda em revisão clínica. "
+              : "A faixa de referência é a do laudo do laboratório. "}
+            {EDUCATIONAL}
           </p>
         </section>
       )}

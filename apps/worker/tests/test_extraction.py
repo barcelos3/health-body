@@ -335,5 +335,12 @@ def test_provedor_falso_dos_e2e_responde_pelas_colunas_do_texto() -> None:
         ("RDW", "13,4", "%", "11,5 a 14,5", 1, 17),
         ("T4 livre", "0,59", "ng/dL", None, 2, 31),
     ]
+    other = user.replace("LABORATÓRIO VIDA CLARA", "DIAGNÓSTICOS HORIZONTE")
+    assert (
+        json.loads(FakeProvider(fallback=True).complete_json(LLMRequest("m", "s", other, "n", {}, 10)).content)[
+            "laboratory"
+        ]
+        == "DIAGNÓSTICOS HORIZONTE"
+    )
     with pytest.raises(LLMError, match="sem resposta gravada"):
         FakeProvider().complete_json(LLMRequest("m", "s", user, "n", {}, 10))

@@ -1,11 +1,15 @@
 /** Estado de um resultado em relação à faixa de referência do laudo. */
 export type ResultStatus = "normal" | "attention" | "abnormal" | "critical";
 
-export const STATUS_LABEL: Record<ResultStatus, string> = {
+/** O que o selo mostra: os quatro estados e "Sem faixa" (resultado sem faixa de referência, nunca "normal"). */
+export type ChipStatus = ResultStatus | "no_range";
+
+export const STATUS_LABEL: Record<ChipStatus, string> = {
   normal: "Normal",
   attention: "Atenção",
   abnormal: "Alterado",
   critical: "Crítico",
+  no_range: "Sem faixa",
 };
 
 /**

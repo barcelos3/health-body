@@ -1,6 +1,6 @@
 {
   "synthetic": true,
-  "layout": "blocos",
+  "layout": "tabela",
   "laboratory": "Diagnósticos Horizonte",
   "laboratory_unit": "Unidade Jardins",
   "patient": "Teresa Nogueira Bastos",
@@ -8,10 +8,9 @@
   "injection": false,
   "identifiers": {
     "name": "Teresa Nogueira Bastos",
+    "sex": "F",
     "birth": "14/05/1987",
-    "rg": "00.000.123-4",
-    "insurance": "Convênio Exemplo · carteirinha 000000000123",
-    "phone": "(00) 90000-1234",
+    "cpf": "104.528.337-11",
     "doctor": "Dr(a). Otávio Brandão · CRM-XX 360586",
     "protocol": "2026-4760492"
   },
@@ -37,7 +36,7 @@
       "page": 1
     },
     {
-      "analyte": "Glicemia de jejum",
+      "analyte": "Glicose em jejum",
       "value_text": "95",
       "value": 95,
       "unit": "mg/dL",
@@ -47,7 +46,7 @@
       "page": 1
     },
     {
-      "analyte": "Hemoglobina glicosilada",
+      "analyte": "Hemoglobina glicada (HbA1c)",
       "value_text": "5,6",
       "value": 5.6,
       "unit": "%",
@@ -57,7 +56,7 @@
       "page": 1
     },
     {
-      "analyte": "Colesterol LDL",
+      "analyte": "LDL colesterol",
       "value_text": "135",
       "value": 135,
       "unit": "mg/dL",
@@ -67,7 +66,7 @@
       "page": 1
     },
     {
-      "analyte": "Colesterol HDL",
+      "analyte": "HDL colesterol",
       "value_text": "52",
       "value": 52,
       "unit": "mg/dL",
@@ -77,7 +76,7 @@
       "page": 1
     },
     {
-      "analyte": "Triglicerídeos",
+      "analyte": "Triglicérides",
       "value_text": "160",
       "value": 160,
       "unit": "mg/dL",
@@ -107,7 +106,7 @@
       "page": 1
     },
     {
-      "analyte": "Uréia",
+      "analyte": "Ureia",
       "value_text": "31",
       "value": 31,
       "unit": "mg/dL",
@@ -117,7 +116,7 @@
       "page": 1
     },
     {
-      "analyte": "Aspartato aminotransferase",
+      "analyte": "TGO (AST)",
       "value_text": "20",
       "value": 20,
       "unit": "U/L",
@@ -127,14 +126,14 @@
       "page": 1
     },
     {
-      "analyte": "Alanina aminotransferase",
+      "analyte": "TGP (ALT)",
       "value_text": "20",
       "value": 20,
       "unit": "U/L",
       "reference_text": "Até 33",
       "section": "Fígado",
       "flag": "",
-      "page": 2
+      "page": 1
     },
     {
       "analyte": "TSH",
@@ -144,7 +143,7 @@
       "reference_text": "0,40 a 4,00",
       "section": "Tireoide",
       "flag": "",
-      "page": 2
+      "page": 1
     },
     {
       "analyte": "T4 livre",
@@ -154,17 +153,17 @@
       "reference_text": "0,70 a 1,80",
       "section": "Tireoide",
       "flag": "",
-      "page": 2
+      "page": 1
     },
     {
-      "analyte": "25-hidroxivitamina D",
+      "analyte": "Vitamina D (25-OH)",
       "value_text": "20",
       "value": 20,
       "unit": "ng/mL",
       "reference_text": "30 a 100",
       "section": "Vitaminas",
       "flag": "L",
-      "page": 2
+      "page": 1
     },
     {
       "analyte": "Ferritina",
@@ -174,7 +173,7 @@
       "reference_text": "15 a 150",
       "section": "Vitaminas",
       "flag": "",
-      "page": 2
+      "page": 1
     },
     {
       "analyte": "Potássio",

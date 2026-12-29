@@ -318,6 +318,11 @@ class Doc:
     doctor: str
     protocol: str
     injection: bool = False
+    lab: tuple[str, str, str] | None = None  # outro laboratório com o mesmo layout (série da Fase 4)
+
+    @property
+    def lab_info(self) -> tuple[str, str, str]:
+        return self.lab or LABS[self.layout]
 
     def identifiers(self) -> dict[str, str]:
         values = {**asdict(self.person), "doctor": self.doctor, "protocol": self.protocol}
@@ -326,7 +331,7 @@ class Doc:
 
 def header(c: Canvas, doc: Doc, page: int, pages: int) -> float:
     """Cabeçalho com os dados de identificação que o layout imprime. Devolve a altura onde o corpo começa."""
-    lab, unit, resp = LABS[doc.layout]
+    lab, unit, resp = doc.lab_info
     w, h = A4
     big = doc.layout == "pagina-por-exame"
     c.setFont("Helvetica-Bold", 16 if big else 14)
@@ -568,8 +573,12 @@ SERIES_PERSON = Person(
     insurance="Convênio Exemplo · carteirinha 000000000123",
 )
 SERIES_DAYS = ["10/03/2025", "12/06/2025", "10/09/2025", "15/03/2026", "12/12/2026"]
-# A 4ª coleta é em outro laboratório (Horizonte, layout em blocos), para a tendência avisar "Novo laboratório".
-SERIES_LAYOUTS = ["tabela", "tabela", "tabela", "blocos", "tabela"]
+# A 4ª coleta é em outro laboratório, para a tendência avisar "Novo laboratório". Mesmo layout de tabela: o e2e lê com o
+# provedor falso pelas colunas do texto (não há gravação do modelo para a série), e o layout em blocos não sai assim. Os
+# outros layouts já estão nos 36 laudos de tests/fixtures/pdfs.
+SERIES_LAYOUTS = ["tabela", "tabela", "tabela", "tabela", "tabela"]
+SERIES_OTHER_LAB = LABS["blocos"]  # Diagnósticos Horizonte, fictício como os outros, aqui no layout de tabela
+SERIES_LABS: list[tuple[str, str, str] | None] = [None, None, None, SERIES_OTHER_LAB, None]
 # analito do gerador: (5 valores, o que a análise deve achar). O esperado vale com as regras v1 e a faixa do laudo.
 SERIES: dict[str, tuple[list[float], dict[str, object]]] = {
     "LDL colesterol": ([118, 124, 129, 135, 140], {"direction": "worsening", "streak": 5, "last_status": "attention"}),
@@ -603,8 +612,8 @@ def _write_doc(out: Path, name: str, doc: Doc, results: list[Result]) -> list[Pa
     truth = {
         "synthetic": True,
         "layout": doc.layout,
-        "laboratory": LABS[doc.layout][0],
-        "laboratory_unit": LABS[doc.layout][1],
+        "laboratory": doc.lab_info[0],
+        "laboratory_unit": doc.lab_info[1],
         "patient": doc.person.name,
         "collected_at": "-".join(reversed(doc.collected.split("/"))),
         "injection": doc.injection,
@@ -622,7 +631,7 @@ def generate_series(out: Path) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
     docs = []
-    for i, (collected, layout) in enumerate(zip(SERIES_DAYS, SERIES_LAYOUTS, strict=True)):
+    for i, (collected, layout, other) in enumerate(zip(SERIES_DAYS, SERIES_LAYOUTS, SERIES_LABS, strict=True)):
         order = [x.section for x in CATALOG]
         names = sorted(SERIES, key=lambda n: (order.index(by_name[n].section), list(SERIES).index(n)))
         results = [_result(by_name[n], SERIES[n][0][i], layout) for n in names]
@@ -632,10 +641,11 @@ def generate_series(out: Path) -> list[Path]:
             collected=collected,
             doctor=f"Dr(a). {DOCTOR_NAMES[rng.randrange(len(DOCTOR_NAMES))]} · CRM-XX {rng.randrange(100000, 999999)}",
             protocol=f"{collected[-4:]}-{rng.randrange(10**6, 10**7)}",
+            lab=other,
         )
         name = f"serie-teresa-{i + 1}-{'-'.join(reversed(collected.split('/')))}"
         written += _write_doc(out, name, doc, results)
-        docs.append({"file": f"{name}.pdf", "collected_at": "-".join(reversed(collected.split("/"))), "laboratory": LABS[layout][0]})
+        docs.append({"file": f"{name}.pdf", "collected_at": "-".join(reversed(collected.split("/"))), "laboratory": doc.lab_info[0]})
     summary = {
         "synthetic": True,
         "person": {"name": SERIES_PERSON.name, "sex": SERIES_PERSON.sex, "birth": "-".join(reversed(SERIES_PERSON.birth.split("/")))},

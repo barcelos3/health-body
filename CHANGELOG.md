@@ -5,6 +5,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 4, PR 8: web do estado por regra. Selos de estado (com a variante Sem faixa) e o detalhe de cada resultado no exame pronto, aviso fixo de valor crítico no exame, na página do analito e "N valores críticos" na lista de exames. Página do analito `/exames/analito/{slug}` (board Exame / LDL): última coleta, gráfico em SVG próprio com a faixa e o laboratório novo, períodos, sinal de mesma direção, resumo do período e histórico; "sem dados suficientes" com uma coleta só. Penpot: board Exame / LDL / Uma coleta / Desktop. e2e `fase-4.spec.ts`: os 5 laudos da série passam pela pipeline de verdade até a página do analito e o aviso crítico, com axe e sem rolagem lateral no celular.
+
+### Alterado
+- Série sintética: a 4ª coleta (Diagnósticos Horizonte, fictício) agora usa o layout de tabela. O e2e lê a série com o provedor falso pelas colunas do texto, e o layout em blocos não sai assim; os 36 laudos da Fase 3, com os 5 layouts, não mudaram.
+
+### Adicionado
 - Fase 4, PR 7: API da análise. `GET /v1/analytes/{slug}/series` (coletas com faixa e status, e a tendência), `GET /v1/trends` (todas as tendências com o status da última coleta) e `GET /v1/scores` (nota atual com cobertura, categorias e os resultados que mais pesaram, e o histórico). Os exames trazem `status`, `status_side` e `status_reason` em cada resultado e `critical` no resumo. A tendência passa a ser gravada pelo worker em `analyte_trends` (migração `0013`), na mesma rodada do status. Contrato OpenAPI e tipos do web atualizados.
 
 ### Adicionado

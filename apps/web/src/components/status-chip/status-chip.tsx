@@ -1,14 +1,15 @@
-import { STATUS_LABEL, type ResultStatus } from "@/lib/status";
+import { STATUS_LABEL, type ChipStatus } from "@/lib/status";
 
-const STYLES: Record<ResultStatus, string> = {
+const STYLES: Record<ChipStatus, string> = {
   normal: "bg-normal-bg text-normal-fg",
   attention: "bg-attention-bg text-attention-fg",
   abnormal: "bg-abnormal-bg text-abnormal-fg",
   critical: "bg-critical-bg text-critical-fg",
+  no_range: "bg-subtle text-fg-secondary",
 };
 
 // Ícones no estilo Lucide, os mesmos do Penpot. O estado nunca é passado só pela cor.
-const ICONS: Record<ResultStatus, React.ReactNode> = {
+const ICONS: Record<ChipStatus, React.ReactNode> = {
   normal: (
     <>
       <circle cx="12" cy="12" r="10" />
@@ -33,10 +34,16 @@ const ICONS: Record<ResultStatus, React.ReactNode> = {
       <path d="M12 8v4M12 16h.01" />
     </>
   ),
+  no_range: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M8 12h8" />
+    </>
+  ),
 };
 
 type StatusChipProps = {
-  status: ResultStatus;
+  status: ChipStatus;
   /** Texto do selo; padrão é o nome do estado. */
   label?: string;
 };
