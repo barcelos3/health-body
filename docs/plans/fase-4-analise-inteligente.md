@@ -63,7 +63,7 @@
   - **Insights / Desktop e Mobile**: o aviso crítico por regra, cartões com o grau (Informativo, Atenção, Importante), título, texto, "Em que se baseia" com cada resultado citado, "Para conversar com seu médico", o link para o analito e o rodapé "Informação educativa. Não substitui avaliação médica.".
   - **Insights / Desligados / Desktop**: estado vazio com "Ligar insights"; status, tendências e avisos continuam.
   - **Insights / Consentimento / Desktop e Mobile**: o diálogo do termo `ai_insights` (o que vai para a IA, onde é processado, a IA não decide, desligar apaga os insights, termo completo).
-- **Fica para o PR 8:** o estado "sem dados suficientes" da página do analito (board "Exame / LDL") com uma coleta só.
+- **Feito no PR 8:** o estado "sem dados suficientes" da página do analito, board Exame / LDL / Uma coleta / Desktop.
 - **Ponto aberto para o PR 12:** no celular, a barra de abas não tem Insights (Resumo, Exames, Enviar, Tendências, Documentos). Nesta fase o web não usa a barra de abas (voltar e título, como no Perfil); a entrada dos insights no celular é revista com o dashboard (Fase 5).
 - Contraste AA conferido nos selos e nos avisos; alvo de toque de 44 px nos botões.
 
@@ -118,4 +118,5 @@
 | 4 · Série sintética de 5 coletas da mesma pessoa, com o esperado conferido pelas regras | Feito (#63) |
 | 5 · Banco: migração 0011, RLS, gatilho dos insights e visão `analyte_series` | Feito (#64) |
 | 6 · Tarefa `analyze_person`, disparos pela leitura e pela API, reprocessamento pela versão (migração 0012), evento `analysis` | Feito (#65) |
-| 7 · API: série do analito, tendências, notas, status no exame; tendência gravada em `analyte_trends` (migração 0013) | Feito |
+| 7 · API: série do analito, tendências, notas, status no exame; tendência gravada em `analyte_trends` (migração 0013) | Feito (#66) |
+| 8 · Web: selos de estado, aviso crítico, página do analito, board de uma coleta só; e2e da série | Feito |

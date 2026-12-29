@@ -15,6 +15,12 @@ describe("StatusChip", () => {
     expect(screen.getByText("Bom")).toBeDefined();
   });
 
+  it("tem o selo Sem faixa, que nunca é normal", () => {
+    const { container } = render(<StatusChip status="no_range" />);
+    expect(screen.getByText("Sem faixa")).toBeDefined();
+    expect(container.querySelector("[data-status=no_range]")?.className).toContain("bg-subtle");
+  });
+
   it("esconde o ícone dos leitores de tela", () => {
     const { container } = render(<StatusChip status="critical" />);
     expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");

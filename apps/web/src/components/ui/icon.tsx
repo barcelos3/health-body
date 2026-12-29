@@ -85,6 +85,12 @@ const PATHS = {
       <path d="m8 17 4-4 4 4" />
     </>
   ),
+  "trending-down": (
+    <>
+      <path d="M22 17 13.5 8.5l-5 5L2 7" />
+      <path d="M16 17h6v-6" />
+    </>
+  ),
   "trending-up": (
     <>
       <path d="M16 7h6v6" />

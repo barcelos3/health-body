@@ -184,6 +184,9 @@ class FakeProvider:
 _CELL = re.compile(r"\[(\d+)\] ([^|]*)")
 _VALUE = re.compile(r"^[<>]?=?\s*\d[\d.,]*")
 _DATE = re.compile(r"coleta[^0-9]*(\d{2})/(\d{2})/(\d{4})", re.IGNORECASE)
+# Primeira linha que parece nome de laboratório (os fictícios do conjunto sintético: "Laboratório", "Diagnósticos",
+# "LabSaúde", "Instituto", "Análises Clínicas"). Só o provedor falso dos e2e usa.
+_LAB = re.compile(r"LAB|DIAGN[OÓ]STICOS|INSTITUTO|AN[AÁ]LISES", re.IGNORECASE)
 
 
 def _columns_answer(user: str) -> str:
@@ -196,7 +199,7 @@ def _columns_answer(user: str) -> str:
         cells = [(int(i), text.strip()) for i, text in _CELL.findall(line)]
         if not cells:
             continue
-        if laboratory is None and "LAB" in cells[0][1].upper():
+        if laboratory is None and _LAB.search(cells[0][1]):
             laboratory = cells[0][1]
         if collected is None and (d := _DATE.search(line)):
             collected = f"{d.group(3)}-{d.group(2)}-{d.group(1)}"
