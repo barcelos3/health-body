@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Card } from "@/components/account/account-shell";
+import { InsightsConsentDialog } from "@/components/analysis/insights-consent-dialog";
 import { ConsentLink, consentVersion, type ConsentKind } from "@/components/consent/consent-text";
 import { Alert, Button } from "@/components/ui/controls";
-import { Icon } from "@/components/ui/icon";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { getAudit, getConsents, grantConsent, revokeConsent, type AuditItem, type Consents, type ConsentType } from "@/lib/api/account";
 import { genericMessage } from "@/lib/api/problems";
 import { formatDate, formatDayTime } from "@/lib/format";
@@ -15,7 +16,52 @@ type Status = { tone: "success" | "error"; text: string } | null;
 const LABELS: Record<ConsentType, { title: string; purpose: string }> = {
   terms: { title: "Termos de uso", purpose: "" },
   health_data: { title: "Dados de saúde", purpose: "Guardar e analisar seus exames" },
-  ai_processing: { title: "Inteligência artificial", purpose: "Explicações geradas por IA" },
+  ai_processing: { title: "Leitura automática por IA", purpose: "Ler os resultados dos PDFs que você envia" },
+  ai_insights: { title: "Insights da IA", purpose: "Explicações curtas sobre seus resultados" },
+};
+
+/** Nome no meio da frase ("Consentimento de insights da IA aceito."). */
+function consentName(kind: ConsentType): string {
+  return kind === "terms" ? "termos de uso" : REVOKE[kind].name;
+}
+
+/** Efeitos de revogar cada consentimento, no diálogo (Penpot: Revogar consentimento). */
+const REVOKE: Record<Exclude<ConsentType, "terms">, { name: string; effects: { icon: IconName; text: string; strong?: boolean }[]; confirm: string }> = {
+  health_data: {
+    name: "dados de saúde",
+    effects: [
+      {
+        icon: "circle-x",
+        strong: true,
+        text: "Você não poderá enviar nem analisar novos exames. A leitura automática e os insights da IA também são desligados, e os insights já escritos são apagados.",
+      },
+      { icon: "info", text: "Seus dados ficam guardados por 30 dias. Se você aceitar de novo nesse prazo, tudo volta." },
+      { icon: "trash-2", text: "Depois de 30 dias, exames e resultados são excluídos para sempre." },
+    ],
+    confirm: "Revogar e manter por 30 dias",
+  },
+  ai_processing: {
+    name: "leitura automática por IA",
+    effects: [
+      {
+        icon: "info",
+        text: "Os PDFs novos ficam guardados, sem leitura, até você ligar de novo. Os resultados já lidos continuam com você.",
+      },
+    ],
+    confirm: "Revogar",
+  },
+  ai_insights: {
+    name: "insights da IA",
+    effects: [
+      {
+        icon: "trash-2",
+        strong: true,
+        text: "Os insights já escritos são apagados e a IA deixa de receber o resumo dos seus resultados.",
+      },
+      { icon: "info", text: "O estado de cada resultado, as tendências e os avisos de valor crítico continuam funcionando." },
+    ],
+    confirm: "Desligar e apagar insights",
+  },
 };
 
 /** Nome de cada evento da auditoria na tela. Eventos sem nome aqui aparecem como "Outro evento de segurança". */
@@ -71,6 +117,7 @@ function RevokeDialog({
     if (!kind && ref.current?.open) ref.current.close();
   }, [kind]);
   const health = kind === "health_data";
+  const info = kind && kind !== "terms" ? REVOKE[kind] : null;
   return (
     <dialog
       ref={ref}
@@ -78,43 +125,28 @@ function RevokeDialog({
       onCancel={onCancel}
       className="m-auto w-[min(480px,calc(100vw-2rem))] rounded-2xl bg-surface p-6 text-fg shadow-xl backdrop:bg-[var(--hb-color-ink-950)]/60"
     >
-      {kind && (
+      {info && (
         <div className="flex flex-col gap-4">
           <span className="grid size-12 place-items-center rounded-xl bg-critical-bg text-critical-fg">
             <Icon name="octagon-alert" size={24} />
           </span>
           <h2 id="revogar-titulo" className="text-xl font-bold">
-            Revogar o consentimento de {health ? "dados de saúde" : "inteligência artificial"}?
+            Revogar o consentimento de {info.name}?
           </h2>
           <ul className="flex flex-col gap-2 text-sm text-fg-secondary">
-            {health ? (
-              <>
-                <li className="flex gap-2">
-                  <Icon name="circle-x" size={16} className="mt-0.5 text-critical-fg" />
-                  Você não poderá enviar nem analisar novos exames, e o consentimento de IA também será revogado.
-                </li>
-                <li className="flex gap-2">
-                  <Icon name="info" size={16} className="mt-0.5" />
-                  Seus dados ficam guardados por 30 dias. Se você aceitar de novo nesse prazo, tudo volta.
-                </li>
-                <li className="flex gap-2">
-                  <Icon name="trash-2" size={16} className="mt-0.5" />
-                  Depois de 30 dias, exames e resultados são excluídos para sempre.
-                </li>
-              </>
-            ) : (
-              <li className="flex gap-2">
-                <Icon name="info" size={16} className="mt-0.5" />
-                As explicações geradas por IA deixam de ser criadas. Seus exames e resultados continuam disponíveis.
+            {info.effects.map((e) => (
+              <li key={e.text} className="flex gap-2">
+                <Icon name={e.icon} size={16} className={`mt-0.5 ${e.strong ? "text-critical-fg" : ""}`} />
+                {e.text}
               </li>
-            )}
+            ))}
           </ul>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="outline" onClick={onCancel}>
               Cancelar
             </Button>
             <Button variant="danger-solid" onClick={onConfirm} loading={busy}>
-              {health ? "Revogar e manter por 30 dias" : "Revogar"}
+              {info.confirm}
             </Button>
           </div>
           {health && (
@@ -133,24 +165,42 @@ function ConsentsCard({ onChange }: { onChange: () => void }) {
   const [status, setStatus] = useState<Status>(null);
   const [revoking, setRevoking] = useState<ConsentType | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // Os insights pedem o diálogo do termo (Penpot: Insights / Consentimento) antes de ligar.
+  const [askInsights, setAskInsights] = useState(false);
+  const [insightsError, setInsightsError] = useState<string | null>(null);
 
   useEffect(() => {
     getConsents().then((r) => (r.ok ? setConsents(r.data) : setStatus({ tone: "error", text: genericMessage(r.problem) })));
   }, []);
 
-  async function accept(kind: ConsentType) {
+  /** Aceita e devolve a mensagem de erro (ou null). */
+  async function grant(kind: ConsentType): Promise<string | null> {
     setBusy(kind);
     const r = await grantConsent(kind, consentVersion(kind as ConsentKind));
     setBusy(null);
     if (r.ok) {
       setConsents(r.data);
       onChange();
-      return setStatus({ tone: "success", text: `Consentimento de ${LABELS[kind].title.toLowerCase()} aceito.` });
+      setStatus({ tone: "success", text: `Consentimento de ${consentName(kind)} aceito.` });
+      return null;
     }
-    setStatus({
-      tone: "error",
-      text: r.problem.code === "consent_required" ? "Aceite antes o uso dos dados de saúde." : genericMessage(r.problem),
-    });
+    return r.problem.code === "consent_required" ? "Aceite antes o uso dos dados de saúde." : genericMessage(r.problem);
+  }
+
+  async function accept(kind: ConsentType) {
+    setStatus(null);
+    if (kind === "ai_insights") {
+      setInsightsError(null);
+      return setAskInsights(true);
+    }
+    const error = await grant(kind);
+    if (error) setStatus({ tone: "error", text: error });
+  }
+
+  async function acceptInsights() {
+    const error = await grant("ai_insights");
+    if (error) return setInsightsError(error);
+    setAskInsights(false);
   }
 
   async function confirmRevoke() {
@@ -163,7 +213,7 @@ function ConsentsCard({ onChange }: { onChange: () => void }) {
     if (r.ok) {
       setConsents(r.data);
       onChange();
-      return setStatus({ tone: "success", text: `Consentimento de ${LABELS[kind].title.toLowerCase()} revogado.` });
+      return setStatus({ tone: "success", text: `Consentimento de ${consentName(kind)} revogado.` });
     }
     setStatus({ tone: "error", text: genericMessage(r.problem) });
   }
@@ -245,6 +295,13 @@ function ConsentsCard({ onChange }: { onChange: () => void }) {
         </p>
       )}
       <RevokeDialog kind={revoking} busy={busy === "revoke"} onCancel={() => setRevoking(null)} onConfirm={confirmRevoke} />
+      <InsightsConsentDialog
+        open={askInsights}
+        busy={busy === "ai_insights"}
+        error={insightsError}
+        onCancel={() => setAskInsights(false)}
+        onAccept={acceptInsights}
+      />
     </Card>
   );
 }

@@ -660,7 +660,8 @@ export interface paths {
         post?: never;
         /**
          * Revoke Consent
-         * @description Revoga um consentimento (e os que dependem dele). Revogar de novo não muda nada.
+         * @description Revoga um consentimento (e os que dependem dele). Revogar de novo não muda nada. Desligar os insights apaga os
+         *     já escritos.
          */
         delete: operations["revoke_consent_v1_me_consents__kind__delete"];
         options?: never;
@@ -981,7 +982,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "terms" | "health_data" | "ai_processing";
+            type: "terms" | "health_data" | "ai_processing" | "ai_insights";
             /** Version */
             version: string;
         };
@@ -998,7 +999,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "terms" | "health_data" | "ai_processing";
+            type: "terms" | "health_data" | "ai_processing" | "ai_insights";
             /** Version */
             version: string;
         };
@@ -1020,7 +1021,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "terms" | "health_data" | "ai_processing";
+            type: "terms" | "health_data" | "ai_processing" | "ai_insights";
             /** Version */
             version: string | null;
         };

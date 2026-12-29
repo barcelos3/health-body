@@ -12,6 +12,7 @@ pytestmark = pytest.mark.db
 
 V = CURRENT_VERSIONS["health_data"]
 VAI = CURRENT_VERSIONS["ai_processing"]
+VIN = CURRENT_VERSIONS["ai_insights"]
 PROFILE = {
     "birth_date": "1985-03-14",
     "sex_at_birth": "female",
@@ -64,8 +65,9 @@ async def test_cadastro_deixa_termos_e_saude_ativos_e_ia_pendente(api: Api) -> N
         "needs_reaccept": False,
         "revocable": True,
     }
-    ai = state(body, "ai_processing")
-    assert not ai["active"] and ai["needs_reaccept"] and ai["version"] is None
+    for kind in ("ai_processing", "ai_insights"):
+        ai = state(body, kind)
+        assert not ai["active"] and ai["needs_reaccept"] and ai["version"] is None and ai["revocable"]
     assert len(body["history"]) == 2 and body["health_data_retained_until"] is None
 
 
@@ -123,6 +125,64 @@ async def test_revogar_saude_revoga_ia_bloqueia_o_perfil_e_mostra_a_retencao(api
     uid = await api.user_id(email)
     rows = await api.admin_exec("SELECT count(*) AS n FROM profiles WHERE user_id = :u", uid, u=uid)
     assert rows[0].n == 1  # type: ignore[attr-defined]  # a revogação não apaga (D3: 30 dias)
+
+
+async def _insight(api: Api, uid: uuid.UUID) -> None:
+    run = await api.admin_exec(
+        "INSERT INTO analysis_runs (user_id, trigger, rules_version, outcome) "
+        "VALUES (:u, 'exam_confirmed', 1, 'insights') RETURNING id",
+        uid,
+        u=uid,
+    )
+    await api.admin_exec(
+        "INSERT INTO insights (user_id, analysis_run_id, scope, severity, title, body, evidence_observation_ids, "
+        "rules_version) VALUES (:u, :r, 'overall', 'info', 'Resultados estáveis', 'Nada mudou.', ARRAY[:o]::uuid[], 1)",
+        uid,
+        u=uid,
+        r=run[0].id,  # type: ignore[attr-defined]
+        o=uuid.uuid4(),
+    )
+
+
+async def _insights(api: Api, uid: uuid.UUID) -> int:
+    rows = await api.admin_exec("SELECT count(*) AS n FROM insights", uid)
+    return int(rows[0].n)  # type: ignore[attr-defined]
+
+
+async def test_insights_sao_um_consentimento_separado_e_desligar_apaga_os_escritos(api: Api) -> None:
+    email, h = await user(api)
+    uid = await api.user_id(email)
+    other_email, _ = await user(api)
+    other = await api.user_id(other_email)
+    r = await api.http.post("/v1/me/consents", json={"type": "ai_insights", "version": VIN}, headers=h)
+    body = r.json()
+    assert r.status_code == 200 and state(body, "ai_insights")["active"] and not state(body, "ai_processing")["active"]
+    await _insight(api, uid)
+    await _insight(api, other)
+    # Revogar a leitura não mexe nos insights.
+    await api.http.post("/v1/me/consents", json={"type": "ai_processing", "version": VAI}, headers=h)
+    await api.http.delete("/v1/me/consents/ai_processing", headers=h)
+    assert await _insights(api, uid) == 1
+    r = await api.http.delete("/v1/me/consents/ai_insights", headers=h)
+    assert r.status_code == 200 and not state(r.json(), "ai_insights")["active"]
+    assert await _insights(api, uid) == 0
+    assert await _insights(api, other) == 1  # só os da própria pessoa
+    audit = (await api.http.get("/v1/me/audit", headers=h)).json()["items"]
+    assert f"ai_insights@{VIN}" in [e["detail"] for e in audit if e["action"] == "consent_revoked"]
+    # Versão desatualizada é recusada como nos outros tipos.
+    old = await api.http.post("/v1/me/consents", json={"type": "ai_insights", "version": "2020-01"}, headers=h)
+    assert (old.status_code, old.json()["code"]) == (409, "consent_version_outdated")
+
+
+async def test_revogar_saude_desliga_os_insights_e_apaga_os_escritos(api: Api) -> None:
+    email, h = await user(api)
+    uid = await api.user_id(email)
+    await api.http.post("/v1/me/consents", json={"type": "ai_insights", "version": VIN}, headers=h)
+    await _insight(api, uid)
+    body = (await api.http.delete("/v1/me/consents/health_data", headers=h)).json()
+    assert not state(body, "ai_insights")["active"] and await _insights(api, uid) == 0
+    r = await api.http.post("/v1/me/consents", json={"type": "ai_insights", "version": VIN}, headers=h)
+    assert (r.status_code, r.json()["requires"]) == (409, "health_data")
 
 
 async def test_reaceitar_saude_depois_de_revogar(api: Api) -> None:

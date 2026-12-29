@@ -7,9 +7,10 @@ import { API_URL, WEB_URL } from "../playwright.config";
 import consent from "../src/content/consent.json";
 import { apiToken, createVerifiedAccount, expect, login, skipMfaInvite, test, uploadViaApi } from "./helpers";
 
-/* e2e da Fase 4 (PR 8): a série sintética de 5 coletas da mesma pessoa passa pela pipeline inteira (antivírus, leitura
+/* e2e da Fase 4 (PRs 8 e 9): a série sintética de 5 coletas da mesma pessoa passa pela pipeline inteira (antivírus, leitura
    com o provedor falso, que responde pelas colunas do texto porque não há gravação para estes laudos, normalização e a
-   análise no worker) e chega às telas: estado de cada resultado, aviso de valor crítico e a página do analito. */
+   análise no worker) e chega às telas: estado de cada resultado, aviso de valor crítico e a página do analito. E o
+   consentimento dos insights, ligado e desligado em Privacidade. */
 
 const SERIES = join(process.cwd(), "../../tests/fixtures/series");
 const summary = JSON.parse(readFileSync(join(SERIES, "series.json"), "utf-8"));
@@ -122,4 +123,31 @@ test("@celular página do analito com gráfico e histórico, sem rolagem lateral
   expect(wide).toEqual([]);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("insights em Privacidade: ligar passa pelo termo, desligar avisa que apaga os escritos", async ({ page }) => {
+  const email = await createVerifiedAccount("insights-consentimento");
+  const token = await apiToken(email);
+  await login(page, email);
+  await skipMfaInvite(page);
+  await page.goto("/perfil/privacidade");
+  const row = page.getByRole("listitem").filter({ hasText: "Insights da IA" });
+  await row.getByRole("button", { name: "Aceitar" }).click();
+  const dialog = page.getByRole("dialog", { name: "Ligar os insights da IA?" });
+  await expect(dialog).toBeVisible();
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(axe.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
+  await dialog.getByRole("button", { name: "Ligar insights" }).click();
+  await expect(page.getByText("Consentimento de insights da IA aceito.")).toBeVisible();
+  const state = async (kind = "ai_insights") =>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- só o campo conferido
+    (await getJson(token, "/v1/me/consents")).consents.find((c: any) => c.type === kind);
+  expect(await state()).toMatchObject({ active: true, version: consent.ai_insights.version });
+  expect(await state("ai_processing")).toMatchObject({ active: false }); // consentimentos separados (D2)
+  await row.getByRole("button", { name: "Revogar" }).click();
+  const revoke = page.getByRole("dialog", { name: "Revogar o consentimento de insights da IA?" });
+  await expect(revoke.getByText(/insights já escritos são apagados/)).toBeVisible();
+  await revoke.getByRole("button", { name: "Desligar e apagar insights" }).click();
+  await expect(page.getByText("Consentimento de insights da IA revogado.")).toBeVisible();
+  expect(await state()).toMatchObject({ active: false });
 });
