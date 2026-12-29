@@ -64,6 +64,281 @@
         "title": "AnalyteOut",
         "type": "object"
       },
+      "AnalyteRef": {
+        "properties": {
+          "canonical_unit": {
+            "title": "Canonical Unit",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "critical_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Critical High"
+          },
+          "critical_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Critical Low"
+          },
+          "decimals": {
+            "title": "Decimals",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "category",
+          "canonical_unit",
+          "decimals",
+          "critical_low",
+          "critical_high"
+        ],
+        "title": "AnalyteRef",
+        "type": "object"
+      },
+      "AnalyteSeriesOut": {
+        "properties": {
+          "analyte": {
+            "$ref": "#/components/schemas/AnalyteRef"
+          },
+          "clinical_review": {
+            "enum": [
+              "pending",
+              "reviewed"
+            ],
+            "title": "Clinical Review",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "rules_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules Version"
+          },
+          "trend": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrendOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "analyte",
+          "points",
+          "trend",
+          "rules_version",
+          "clinical_review"
+        ],
+        "title": "AnalyteSeriesOut",
+        "type": "object"
+      },
+      "AnalyteTrendOut": {
+        "properties": {
+          "analyte": {
+            "$ref": "#/components/schemas/AnalyteRef"
+          },
+          "approaching": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approaching"
+          },
+          "change": {
+            "title": "Change",
+            "type": "string"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "enum": [
+                  "improving",
+                  "stable",
+                  "worsening"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "first_day": {
+            "format": "date",
+            "title": "First Day",
+            "type": "string"
+          },
+          "first_value": {
+            "title": "First Value",
+            "type": "string"
+          },
+          "lab_changed": {
+            "title": "Lab Changed",
+            "type": "boolean"
+          },
+          "last_day": {
+            "format": "date",
+            "title": "Last Day",
+            "type": "string"
+          },
+          "last_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "normal",
+                  "attention",
+                  "abnormal",
+                  "critical"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Status"
+          },
+          "last_value": {
+            "title": "Last Value",
+            "type": "string"
+          },
+          "movement": {
+            "enum": [
+              "up",
+              "down",
+              "flat"
+            ],
+            "title": "Movement",
+            "type": "string"
+          },
+          "previous_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Change"
+          },
+          "signal": {
+            "title": "Signal",
+            "type": "boolean"
+          },
+          "slope_per_year": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slope Per Year"
+          },
+          "streak": {
+            "title": "Streak",
+            "type": "integer"
+          },
+          "streak_movement": {
+            "enum": [
+              "up",
+              "down",
+              "flat"
+            ],
+            "title": "Streak Movement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "first_day",
+          "first_value",
+          "last_day",
+          "last_value",
+          "change",
+          "change_pct",
+          "previous_change",
+          "slope_per_year",
+          "movement",
+          "direction",
+          "approaching",
+          "streak",
+          "streak_movement",
+          "signal",
+          "lab_changed",
+          "analyte",
+          "last_status"
+        ],
+        "title": "AnalyteTrendOut",
+        "type": "object"
+      },
       "AnalytesOut": {
         "properties": {
           "analytes": {
@@ -159,6 +434,57 @@
           "next_before"
         ],
         "title": "AuditOut",
+        "type": "object"
+      },
+      "CategoryScoreOut": {
+        "properties": {
+          "analytes": {
+            "title": "Analytes",
+            "type": "integer"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "top_observation_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Top Observation Ids",
+            "type": "array"
+          },
+          "trend_adjust": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trend Adjust"
+          }
+        },
+        "required": [
+          "category",
+          "score",
+          "analytes",
+          "trend_adjust",
+          "top_observation_ids"
+        ],
+        "title": "CategoryScoreOut",
         "type": "object"
       },
       "ConsentIn": {
@@ -676,6 +1002,10 @@
             "title": "Created At",
             "type": "string"
           },
+          "critical": {
+            "title": "Critical",
+            "type": "integer"
+          },
           "document_id": {
             "format": "uuid",
             "title": "Document Id",
@@ -737,6 +1067,7 @@
           "review_reasons",
           "results",
           "to_review",
+          "critical",
           "created_at",
           "confirmed_at",
           "observations"
@@ -774,6 +1105,10 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "critical": {
+            "title": "Critical",
+            "type": "integer"
           },
           "document_id": {
             "format": "uuid",
@@ -829,6 +1164,7 @@
           "review_reasons",
           "results",
           "to_review",
+          "critical",
           "created_at",
           "confirmed_at"
         ],
@@ -1434,6 +1770,54 @@
             "title": "Source Page",
             "type": "integer"
           },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "normal",
+                  "attention",
+                  "abnormal",
+                  "critical"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "status_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_range",
+                  "not_numeric",
+                  "ambiguous_qualifier"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Reason"
+          },
+          "status_side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Side"
+          },
           "unit": {
             "anyOf": [
               {
@@ -1511,7 +1895,10 @@
           "source_bbox",
           "review_reasons",
           "corrected_at",
-          "confirmed_at"
+          "confirmed_at",
+          "status",
+          "status_side",
+          "status_reason"
         ],
         "title": "ObservationOut",
         "type": "object"
@@ -1905,6 +2292,284 @@
         "title": "ResetRequested",
         "type": "object"
       },
+      "ScoreHistoryPoint": {
+        "properties": {
+          "categories": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Categories",
+            "type": "object"
+          },
+          "collected_at": {
+            "format": "date",
+            "title": "Collected At",
+            "type": "string"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "required": [
+          "collected_at",
+          "score",
+          "categories"
+        ],
+        "title": "ScoreHistoryPoint",
+        "type": "object"
+      },
+      "ScoreOut": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryScoreOut"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "collected_at": {
+            "format": "date",
+            "title": "Collected At",
+            "type": "string"
+          },
+          "coverage": {
+            "title": "Coverage",
+            "type": "integer"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "top_observation_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Top Observation Ids",
+            "type": "array"
+          },
+          "total_categories": {
+            "title": "Total Categories",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "collected_at",
+          "score",
+          "coverage",
+          "total_categories",
+          "top_observation_ids",
+          "categories"
+        ],
+        "title": "ScoreOut",
+        "type": "object"
+      },
+      "ScoresOut": {
+        "properties": {
+          "clinical_review": {
+            "enum": [
+              "pending",
+              "reviewed"
+            ],
+            "title": "Clinical Review",
+            "type": "string"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScoreOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreHistoryPoint"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "rules_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules Version"
+          }
+        },
+        "required": [
+          "current",
+          "history",
+          "rules_version",
+          "clinical_review"
+        ],
+        "title": "ScoresOut",
+        "type": "object"
+      },
+      "SeriesPoint": {
+        "description": "Uma coleta do analito, na unidade canônica, com a faixa e o status calculados naquela coleta.",
+        "properties": {
+          "collected_at": {
+            "format": "date",
+            "title": "Collected At",
+            "type": "string"
+          },
+          "exam_id": {
+            "format": "uuid",
+            "title": "Exam Id",
+            "type": "string"
+          },
+          "lab_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lab Name"
+          },
+          "observation_id": {
+            "format": "uuid",
+            "title": "Observation Id",
+            "type": "string"
+          },
+          "ref_high": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref High"
+          },
+          "ref_low": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Low"
+          },
+          "ref_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "lab",
+                  "catalog"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Source"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "normal",
+                  "attention",
+                  "abnormal",
+                  "critical"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "status_side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Side"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          },
+          "value_qualifier": {
+            "anyOf": [
+              {
+                "enum": [
+                  "<",
+                  "<=",
+                  ">",
+                  ">="
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Qualifier"
+          }
+        },
+        "required": [
+          "observation_id",
+          "exam_id",
+          "collected_at",
+          "value",
+          "value_qualifier",
+          "ref_low",
+          "ref_high",
+          "ref_source",
+          "status",
+          "status_side",
+          "lab_name"
+        ],
+        "title": "SeriesPoint",
+        "type": "object"
+      },
       "SessionOut": {
         "properties": {
           "created_at": {
@@ -2047,6 +2712,187 @@
           "expires_in"
         ],
         "title": "TokenOut",
+        "type": "object"
+      },
+      "TrendOut": {
+        "properties": {
+          "approaching": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approaching"
+          },
+          "change": {
+            "title": "Change",
+            "type": "string"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "enum": [
+                  "improving",
+                  "stable",
+                  "worsening"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "first_day": {
+            "format": "date",
+            "title": "First Day",
+            "type": "string"
+          },
+          "first_value": {
+            "title": "First Value",
+            "type": "string"
+          },
+          "lab_changed": {
+            "title": "Lab Changed",
+            "type": "boolean"
+          },
+          "last_day": {
+            "format": "date",
+            "title": "Last Day",
+            "type": "string"
+          },
+          "last_value": {
+            "title": "Last Value",
+            "type": "string"
+          },
+          "movement": {
+            "enum": [
+              "up",
+              "down",
+              "flat"
+            ],
+            "title": "Movement",
+            "type": "string"
+          },
+          "previous_change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Change"
+          },
+          "signal": {
+            "title": "Signal",
+            "type": "boolean"
+          },
+          "slope_per_year": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slope Per Year"
+          },
+          "streak": {
+            "title": "Streak",
+            "type": "integer"
+          },
+          "streak_movement": {
+            "enum": [
+              "up",
+              "down",
+              "flat"
+            ],
+            "title": "Streak Movement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "count",
+          "first_day",
+          "first_value",
+          "last_day",
+          "last_value",
+          "change",
+          "change_pct",
+          "previous_change",
+          "slope_per_year",
+          "movement",
+          "direction",
+          "approaching",
+          "streak",
+          "streak_movement",
+          "signal",
+          "lab_changed"
+        ],
+        "title": "TrendOut",
+        "type": "object"
+      },
+      "TrendsOut": {
+        "properties": {
+          "clinical_review": {
+            "enum": [
+              "pending",
+              "reviewed"
+            ],
+            "title": "Clinical Review",
+            "type": "string"
+          },
+          "rules_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules Version"
+          },
+          "trends": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyteTrendOut"
+            },
+            "title": "Trends",
+            "type": "array"
+          }
+        },
+        "required": [
+          "trends",
+          "rules_version",
+          "clinical_review"
+        ],
+        "title": "TrendsOut",
         "type": "object"
       },
       "UploadTarget": {
@@ -2251,6 +3097,65 @@
         "summary": "List Analytes",
         "tags": [
           "exams"
+        ]
+      }
+    },
+    "/v1/analytes/{slug}/series": {
+      "get": {
+        "description": "As coletas de um analito da pessoa, em ordem de data, com a faixa e o status de cada uma e a tendência.\n\nEntram só resultados de exames prontos, com data e número (visão `analyte_series`). Analito fora do catálogo:\n`404`. Sem coletas: lista vazia (a tela mostra \"sem dados suficientes\").",
+        "operationId": "analyte_series_v1_analytes__slug__series_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyteSeriesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Analyte Series",
+        "tags": [
+          "analysis"
         ]
       }
     },
@@ -4467,6 +5372,106 @@
         "summary": "Update Observation",
         "tags": [
           "exams"
+        ]
+      }
+    },
+    "/v1/scores": {
+      "get": {
+        "description": "A nota geral e por categoria na coleta mais recente, com a cobertura e os resultados que mais pesaram, e o\nhistórico por data de coleta (para o gráfico).",
+        "operationId": "scores_v1_scores_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoresOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Scores",
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
+    "/v1/trends": {
+      "get": {
+        "description": "A tendência de cada analito com 2 coletas ou mais, com o status da última coleta (para a tela Tendências).",
+        "operationId": "trends_v1_trends_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrendsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Trends",
+        "tags": [
+          "analysis"
         ]
       }
     }

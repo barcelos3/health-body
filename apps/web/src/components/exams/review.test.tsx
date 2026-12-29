@@ -65,6 +65,9 @@ const obs = (id: string, over: Partial<Observation> = {}): Observation => ({
   review_reasons: [],
   corrected_at: null,
   confirmed_at: null,
+  status: null,
+  status_side: null,
+  status_reason: null,
   ...over,
 });
 

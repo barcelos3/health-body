@@ -42,10 +42,11 @@
 - `score_snapshots` (`user_id`, `collected_at`, `category` ou nulo para a geral, `score`, `coverage`, `trend_adjust`, `top_observation_ids[]`, `rules_version`), no lugar da `category_scores` do documento 03, para guardar o histórico.
 - `analysis_runs` (`user_id`, `trigger`, `model`, `prompt_version`, `input_hash`, `tokens_in`, `tokens_out`, `cost_estimate`, `discarded`, `discard_reasons[]`, `created_at`) e `insights` (`analysis_run_id`, `user_id`, `scope`, `analyte_slug`, `severity`, `title`, `body`, `evidence_observation_ids[]`, `questions_for_doctor[]`, `rules_version`, `stale`), como no documento 03.
 - Visão `analyte_series` (resultados de exames prontos, com data, analito e número; o worker não marca `confirmed_at` nos exames que ficam prontos sem revisão, então o critério é o exame `ready`).
+- **Acrescentado no PR 7:** `analyte_trends` (migração 0013), a tendência de cada analito gravada pelo worker na mesma rodada do status, para a API não recalcular nem importar o código do worker.
 - Todas com RLS e `FORCE`, teste de duas pessoas. O texto dos insights fica sem cifra de aplicação, como os resultados em `observations`: vem de um resumo já sem identificação, e o disco do banco é cifrado em repouso na nuvem (Fase 7). Excluir um exame apaga as notas e insights que dependem dele e reanalisa.
 
 ### 2.4 API (prefixo `/v1`)
-`GET /analytes/{slug}/series` (coletas, faixa, status, tendência, laboratórios) · `GET /scores` (nota geral e por categoria, com histórico e cobertura) · `GET /insights` (por escopo e analito) · status em `GET /exams/{id}` · consentimento `ai_insights` nas rotas de consentimento que já existem · `POST /insights/refresh` (pede uma rodada, com o limite da D10). Contrato OpenAPI e tipos do web atualizados.
+`GET /analytes/{slug}/series` (coletas, faixa, status, tendência, laboratórios) · `GET /trends` (todas as tendências, para a tela Tendências da Fase 5) · `GET /scores` (nota geral e por categoria, com histórico e cobertura) · `GET /insights` (por escopo e analito) · status em `GET /exams/{id}` · consentimento `ai_insights` nas rotas de consentimento que já existem · `POST /insights/refresh` (pede uma rodada, com o limite da D10). Contrato OpenAPI e tipos do web atualizados.
 
 ### 2.5 Web
 - Selos de status (componente Status Chip) em Exame lido e em Exames, com o texto e não só a cor.
@@ -116,4 +117,5 @@
 | 3 · Pontuação por resultado, analito, categoria e geral, por data de coleta, com cobertura e explicação | Feito (#62) |
 | 4 · Série sintética de 5 coletas da mesma pessoa, com o esperado conferido pelas regras | Feito (#63) |
 | 5 · Banco: migração 0011, RLS, gatilho dos insights e visão `analyte_series` | Feito (#64) |
-| 6 · Tarefa `analyze_person`, disparos pela leitura e pela API, reprocessamento pela versão (migração 0012), evento `analysis` | Feito |
+| 6 · Tarefa `analyze_person`, disparos pela leitura e pela API, reprocessamento pela versão (migração 0012), evento `analysis` | Feito (#65) |
+| 7 · API: série do analito, tendências, notas, status no exame; tendência gravada em `analyte_trends` (migração 0013) | Feito |

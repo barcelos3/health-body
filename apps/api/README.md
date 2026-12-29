@@ -158,11 +158,22 @@ Todas exigem `Authorization: Bearer`, respondem `no-store` e só enxergam os exa
 | Rota | O que faz |
 |---|---|
 | `GET /v1/analytes` | O catálogo de analitos (nome, categoria, unidade canônica, unidades aceitas e `percent_of`), para a revisão escolher o exame e a unidade. Igual para todos; `Cache-Control: private, max-age=3600` |
-| `GET /v1/exams` | Do mais novo ao mais antigo, pela leitura (`limit` de 1 a 100; `before` com o `next_before`). Cada exame: laboratório, data da coleta, estado (`review` ou `ready`), motivos de revisão do exame, total de resultados e quantos ainda têm motivo de revisão |
-| `GET /v1/exams/{id}` | O exame com os resultados na ordem do laudo: analito do catálogo (nome, categoria, unidade canônica), valor e unidade lidos e convertidos, faixa (na unidade canônica, do laudo ou do catálogo), marcação do laudo, confiança, página e caixa (`source_bbox`, em pontos do PDF), motivos de revisão, `corrected_at` e `confirmed_at` |
+| `GET /v1/exams` | Do mais novo ao mais antigo, pela leitura (`limit` de 1 a 100; `before` com o `next_before`). Cada exame: laboratório, data da coleta, estado (`review` ou `ready`), motivos de revisão do exame, total de resultados quantos ainda têm motivo de revisão e quantos são críticos (`critical`, Fase 4) |
+| `GET /v1/exams/{id}` | O exame com os resultados na ordem do laudo: analito do catálogo (nome, categoria, unidade canônica), valor e unidade lidos e convertidos, faixa (na unidade canônica, do laudo ou do catálogo), marcação do laudo, confiança, página e caixa (`source_bbox`, em pontos do PDF), motivos de revisão, `corrected_at`, `confirmed_at` e, da Fase 4, `status` (`normal`, `attention`, `abnormal`, `critical`), `status_side` (`low`, `high`) e `status_reason` (sem status: `no_range`, `not_numeric`, `ambiguous_qualifier`) |
 | `PATCH /v1/exams/{id}` | `{"collected_at": "AAAA-MM-DD"}`, entre 1900 e amanhã (`422 out_of_range`). Limpa os motivos de revisão da data; grava `exam_corrected` |
 | `PATCH /v1/observations/{id}` | Qualquer combinação de `value_num` (número já lido pelo web), `value_qualifier` (`<`, `<=`, `>`, `>=`), `unit` e `analyte_slug`. Recalcula o valor convertido (o % do leucograma diferencial usa o total do mesmo exame). Recusa unidade que o analito não aceita (`422 unit_unknown`, com `accepted_units`), valor fora do intervalo plausível (`422 implausible`) e analito fora do catálogo. Trocar o analito apaga a faixa do anterior. Resultado que fica utilizável perde os motivos de revisão e, num exame pronto, fica confirmado. Grava `observation_corrected`, sem o valor |
 | `POST /v1/exams/{id}/confirm` | Fim da revisão: confirma os resultados com analito e valor convertido e deixa os outros de fora das análises (`confirmed` e `skipped` na resposta). Exame e documento ficam `ready`; evento `review/confirmed` e `exam_confirmed` na auditoria. Sem data da coleta: `409 collected_at_missing`. Repetir não muda nada |
+
+
+### Análise (Fase 4)
+
+Leitura do que o worker calculou (`analyte_series`, `analyte_trends` e `score_snapshots`, migrações `0011` e `0013`); a API não recalcula nada. Mesmas regras: `Authorization: Bearer`, `no-store`, só os dados da pessoa. Valores na unidade canônica do analito. Toda resposta traz `clinical_review` (`pending` até a revisão clínica das regras) e a versão das regras usada.
+
+| Rota | O que faz |
+|---|---|
+| `GET /v1/analytes/{slug}/series` | O analito (nome, categoria, unidade, casas, limites críticos), as coletas em ordem de data (valor, qualificador, faixa e origem, status e lado, laboratório) e a tendência (`trend`, com 2 coletas ou mais): variação total, em % e contra a anterior, inclinação por ano, movimento, direção em relação à faixa, limite para onde vai, sequência na mesma direção, sinal a partir de 3 e laboratório diferente. Analito fora do catálogo: `404`; sem coletas: lista vazia |
+| `GET /v1/trends` | A tendência de cada analito com 2 coletas ou mais, com o status da última coleta, na ordem das categorias do catálogo (tela Tendências) |
+| `GET /v1/scores` | A nota da coleta mais recente (geral, cobertura em categorias de 9, os resultados que mais pesaram e cada categoria com nota, analitos, ajuste pela tendência e resultados que mais pesaram) e o histórico por data de coleta |
 
 - **Limites** (decisão D3): `HB_MAX_UPLOAD_BYTES` (20 MB), `HB_MAX_PENDING_UPLOADS` (20 abertos), `HB_MAX_DOCUMENTS` (500), `HB_MAX_STORAGE_BYTES` (2 GB) e `HB_UPLOADS_PER_HOUR` (60). Recusados e expirados não contam.
 - **Nome do arquivo:** só o nome, sem o caminho que alguns navegadores mandam; NFC, 1 a 255 caracteres, sem caracteres de controle; guardado cifrado.

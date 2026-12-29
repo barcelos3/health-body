@@ -506,6 +506,45 @@ class Insight(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
 
 
+_MOVEMENT = "('up', 'down', 'flat')"
+
+
+class AnalyteTrend(Base):
+    """A tendência de um analito da pessoa (Fase 4): calculada pelo worker na análise, lida pela API."""
+
+    __tablename__ = "analyte_trends"
+    __table_args__ = (
+        CheckConstraint(f"movement IN {_MOVEMENT}", name="trend_movement_valid"),
+        CheckConstraint(f"streak_movement IN {_MOVEMENT}", name="trend_streak_movement_valid"),
+        CheckConstraint(
+            "direction IS NULL OR direction IN ('improving', 'stable', 'worsening')", name="trend_direction_valid"
+        ),
+        CheckConstraint("approaching IS NULL OR approaching IN ('low', 'high')", name="trend_approaching_valid"),
+        CheckConstraint("count >= 2 AND streak BETWEEN 1 AND count", name="trend_counts_valid"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    analyte_slug: Mapped[str] = mapped_column(Text, ForeignKey("analytes.slug"), primary_key=True)
+    count: Mapped[int] = mapped_column(SmallInteger)
+    first_day: Mapped[date] = mapped_column(Date)
+    first_value: Mapped[float] = mapped_column(Numeric)
+    last_day: Mapped[date] = mapped_column(Date)
+    last_value: Mapped[float] = mapped_column(Numeric)
+    change: Mapped[float] = mapped_column(Numeric)
+    change_pct: Mapped[float | None] = mapped_column(Numeric)
+    previous_change: Mapped[float | None] = mapped_column(Numeric)
+    slope_per_year: Mapped[float | None] = mapped_column(Numeric)
+    movement: Mapped[str] = mapped_column(Text)
+    direction: Mapped[str | None] = mapped_column(Text)
+    approaching: Mapped[str | None] = mapped_column(Text)
+    streak: Mapped[int] = mapped_column(SmallInteger)
+    streak_movement: Mapped[str] = mapped_column(Text)
+    signal: Mapped[bool] = mapped_column(Boolean)
+    lab_changed: Mapped[bool] = mapped_column(Boolean)
+    rules_version: Mapped[int] = mapped_column(SmallInteger)
+    computed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+
+
 class RulesRollout(Base):
     """Versões das regras da análise que o worker já mandou aplicar a todo mundo (decisão D11). Sem dados de pessoas."""
 
@@ -519,6 +558,7 @@ class RulesRollout(Base):
 __all__ = [
     "AnalysisRun",
     "AnalyteSynonym",
+    "AnalyteTrend",
     "AuditLog",
     "AuthSession",
     "CatalogAnalyte",

@@ -64,6 +64,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/analytes/{slug}/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Analyte Series
+         * @description As coletas de um analito da pessoa, em ordem de data, com a faixa e o status de cada uma e a tendência.
+         *
+         *     Entram só resultados de exames prontos, com data e número (visão `analyte_series`). Analito fora do catálogo:
+         *     `404`. Sem coletas: lista vazia (a tela mostra "sem dados suficientes").
+         */
+        get: operations["analyte_series_v1_analytes__slug__series_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/login": {
         parameters: {
             query?: never;
@@ -757,6 +780,47 @@ export interface paths {
         patch: operations["update_observation_v1_observations__observation_id__patch"];
         trace?: never;
     };
+    "/v1/scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Scores
+         * @description A nota geral e por categoria na coleta mais recente, com a cobertura e os resultados que mais pesaram, e o
+         *     histórico por data de coleta (para o gráfico).
+         */
+        get: operations["scores_v1_scores_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Trends
+         * @description A tendência de cada analito com 2 coletas ou mais, com o status da última coleta (para a tela Tendências).
+         */
+        get: operations["trends_v1_trends_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -787,6 +851,87 @@ export interface components {
             /** Units */
             units: string[];
         };
+        /** AnalyteRef */
+        AnalyteRef: {
+            /** Canonical Unit */
+            canonical_unit: string;
+            /** Category */
+            category: string;
+            /** Critical High */
+            critical_high: number | null;
+            /** Critical Low */
+            critical_low: number | null;
+            /** Decimals */
+            decimals: number;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
+        /** AnalyteSeriesOut */
+        AnalyteSeriesOut: {
+            analyte: components["schemas"]["AnalyteRef"];
+            /**
+             * Clinical Review
+             * @enum {string}
+             */
+            clinical_review: "pending" | "reviewed";
+            /** Points */
+            points: components["schemas"]["SeriesPoint"][];
+            /** Rules Version */
+            rules_version: number | null;
+            trend: components["schemas"]["TrendOut"] | null;
+        };
+        /** AnalyteTrendOut */
+        AnalyteTrendOut: {
+            analyte: components["schemas"]["AnalyteRef"];
+            /** Approaching */
+            approaching: ("low" | "high") | null;
+            /** Change */
+            change: string;
+            /** Change Pct */
+            change_pct: string | null;
+            /** Count */
+            count: number;
+            /** Direction */
+            direction: ("improving" | "stable" | "worsening") | null;
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /** First Value */
+            first_value: string;
+            /** Lab Changed */
+            lab_changed: boolean;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /** Last Status */
+            last_status: ("normal" | "attention" | "abnormal" | "critical") | null;
+            /** Last Value */
+            last_value: string;
+            /**
+             * Movement
+             * @enum {string}
+             */
+            movement: "up" | "down" | "flat";
+            /** Previous Change */
+            previous_change: string | null;
+            /** Signal */
+            signal: boolean;
+            /** Slope Per Year */
+            slope_per_year: string | null;
+            /** Streak */
+            streak: number;
+            /**
+             * Streak Movement
+             * @enum {string}
+             */
+            streak_movement: "up" | "down" | "flat";
+        };
         /** AnalytesOut */
         AnalytesOut: {
             /** Analytes */
@@ -816,6 +961,19 @@ export interface components {
             items: components["schemas"]["AuditEntry"][];
             /** Next Before */
             next_before: number | null;
+        };
+        /** CategoryScoreOut */
+        CategoryScoreOut: {
+            /** Analytes */
+            analytes: number;
+            /** Category */
+            category: string;
+            /** Score */
+            score: string | null;
+            /** Top Observation Ids */
+            top_observation_ids: string[];
+            /** Trend Adjust */
+            trend_adjust: string | null;
         };
         /** ConsentIn */
         ConsentIn: {
@@ -983,6 +1141,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Critical */
+            critical: number;
             /**
              * Document Id
              * Format: uuid
@@ -1020,6 +1180,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Critical */
+            critical: number;
             /**
              * Document Id
              * Format: uuid
@@ -1222,6 +1384,12 @@ export interface components {
             } | null;
             /** Source Page */
             source_page: number;
+            /** Status */
+            status: ("normal" | "attention" | "abnormal" | "critical") | null;
+            /** Status Reason */
+            status_reason: ("no_range" | "not_numeric" | "ambiguous_qualifier") | null;
+            /** Status Side */
+            status_side: ("low" | "high") | null;
             /** Unit */
             unit: string | null;
             /** Unit Canonical Value */
@@ -1373,6 +1541,88 @@ export interface components {
              */
             status: "reset_sent";
         };
+        /** ScoreHistoryPoint */
+        ScoreHistoryPoint: {
+            /** Categories */
+            categories: {
+                [key: string]: string | null;
+            };
+            /**
+             * Collected At
+             * Format: date
+             */
+            collected_at: string;
+            /** Score */
+            score: string | null;
+        };
+        /** ScoreOut */
+        ScoreOut: {
+            /** Categories */
+            categories: components["schemas"]["CategoryScoreOut"][];
+            /**
+             * Collected At
+             * Format: date
+             */
+            collected_at: string;
+            /** Coverage */
+            coverage: number;
+            /** Score */
+            score: string | null;
+            /** Top Observation Ids */
+            top_observation_ids: string[];
+            /** Total Categories */
+            total_categories: number;
+        };
+        /** ScoresOut */
+        ScoresOut: {
+            /**
+             * Clinical Review
+             * @enum {string}
+             */
+            clinical_review: "pending" | "reviewed";
+            current: components["schemas"]["ScoreOut"] | null;
+            /** History */
+            history: components["schemas"]["ScoreHistoryPoint"][];
+            /** Rules Version */
+            rules_version: number | null;
+        };
+        /**
+         * SeriesPoint
+         * @description Uma coleta do analito, na unidade canônica, com a faixa e o status calculados naquela coleta.
+         */
+        SeriesPoint: {
+            /**
+             * Collected At
+             * Format: date
+             */
+            collected_at: string;
+            /**
+             * Exam Id
+             * Format: uuid
+             */
+            exam_id: string;
+            /** Lab Name */
+            lab_name: string | null;
+            /**
+             * Observation Id
+             * Format: uuid
+             */
+            observation_id: string;
+            /** Ref High */
+            ref_high: string | null;
+            /** Ref Low */
+            ref_low: string | null;
+            /** Ref Source */
+            ref_source: ("lab" | "catalog") | null;
+            /** Status */
+            status: ("normal" | "attention" | "abnormal" | "critical") | null;
+            /** Status Side */
+            status_side: ("low" | "high") | null;
+            /** Value */
+            value: string;
+            /** Value Qualifier */
+            value_qualifier: ("<" | "<=" | ">" | ">=") | null;
+        };
         /** SessionOut */
         SessionOut: {
             /**
@@ -1436,6 +1686,65 @@ export interface components {
              * @constant
              */
             token_type: "bearer";
+        };
+        /** TrendOut */
+        TrendOut: {
+            /** Approaching */
+            approaching: ("low" | "high") | null;
+            /** Change */
+            change: string;
+            /** Change Pct */
+            change_pct: string | null;
+            /** Count */
+            count: number;
+            /** Direction */
+            direction: ("improving" | "stable" | "worsening") | null;
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /** First Value */
+            first_value: string;
+            /** Lab Changed */
+            lab_changed: boolean;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /** Last Value */
+            last_value: string;
+            /**
+             * Movement
+             * @enum {string}
+             */
+            movement: "up" | "down" | "flat";
+            /** Previous Change */
+            previous_change: string | null;
+            /** Signal */
+            signal: boolean;
+            /** Slope Per Year */
+            slope_per_year: string | null;
+            /** Streak */
+            streak: number;
+            /**
+             * Streak Movement
+             * @enum {string}
+             */
+            streak_movement: "up" | "down" | "flat";
+        };
+        /** TrendsOut */
+        TrendsOut: {
+            /**
+             * Clinical Review
+             * @enum {string}
+             */
+            clinical_review: "pending" | "reviewed";
+            /** Rules Version */
+            rules_version: number | null;
+            /** Trends */
+            trends: components["schemas"]["AnalyteTrendOut"][];
         };
         /**
          * UploadTarget
@@ -1550,6 +1859,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnalytesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analyte_series_v1_analytes__slug__series_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyteSeriesOut"];
                 };
             };
             /** @description Validation Error */
@@ -2883,6 +3225,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObservationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scores_v1_scores_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoresOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    trends_v1_trends_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrendsOut"];
                 };
             };
             /** @description Validation Error */
