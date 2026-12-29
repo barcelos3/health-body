@@ -59,14 +59,16 @@ CatalogDep = Annotated[Catalog, Depends(get_catalog)]
 _SUMMARY = (
     "SELECT e.id, e.document_id, e.lab_name, e.collected_at, e.status, e.review_reasons, e.created_at, "
     "e.confirmed_at, count(o.id) AS results, "
-    "count(o.id) FILTER (WHERE cardinality(o.review_reasons) > 0) AS to_review "
+    "count(o.id) FILTER (WHERE cardinality(o.review_reasons) > 0) AS to_review, "
+    "count(o.id) FILTER (WHERE o.status = 'critical') AS critical "
     "FROM exams e LEFT JOIN observations o ON o.exam_id = e.id "
 )
 _OBS = (
     "SELECT o.id, o.analyte_slug, a.name_pt AS analyte_name, a.category, a.canonical_unit, o.name_text, o.value_text, "
     "o.value_num, o.value_qualifier, o.unit, o.unit_canonical_value, o.reference_text, o.ref_low, o.ref_high, "
     "o.ref_source, o.flag, o.confidence, o.source_page, o.source_bbox, o.review_reasons, o.corrected_at, "
-    "o.confirmed_at FROM observations o LEFT JOIN analytes a ON a.slug = o.analyte_slug "
+    "o.confirmed_at, o.status, o.status_side, o.status_reason "
+    "FROM observations o LEFT JOIN analytes a ON a.slug = o.analyte_slug "
 )
 _EARLIEST = date(1900, 1, 1)
 

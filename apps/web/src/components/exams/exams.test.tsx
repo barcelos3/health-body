@@ -60,6 +60,7 @@ const summary = (id: string, over: Record<string, unknown> = {}) => ({
   to_review: 0,
   created_at: "2026-12-14T10:00:00Z",
   confirmed_at: null,
+  critical: 0,
   ...over,
 });
 
@@ -86,6 +87,9 @@ const obs = (over: Partial<Observation> = {}): Observation => ({
   review_reasons: [],
   corrected_at: null,
   confirmed_at: null,
+  status: null,
+  status_side: null,
+  status_reason: null,
   ...over,
 });
 

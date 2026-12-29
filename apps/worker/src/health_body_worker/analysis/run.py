@@ -1,9 +1,9 @@
 """Análise de uma pessoa no banco (Fase 4, PR 6; decisões D10, D11 e D12 do plano da Fase 4).
 
 `analyze` lê a série (`analyte_series`), calcula o status de cada resultado, as notas em cada data de coleta e grava
-tudo numa transação: status, lado e motivo em `observations`, as notas em `score_snapshots` (trocadas inteiras) e a
-rodada em `analysis_runs`. Os insights da IA entram no PR 10; aqui eles só ficam marcados como "de uma versão
-anterior" quando as regras mudam.
+tudo numa transação: status, lado e motivo em `observations`, as notas em `score_snapshots` e a tendência de cada
+analito em `analyte_trends` (as duas trocadas inteiras) e a rodada em `analysis_runs`. Os insights da IA entram no
+PR 10; aqui eles só ficam marcados como "de uma versão anterior" quando as regras mudam.
 
 - **Uma rodada de cada vez por pessoa:** bloqueio do PostgreSQL na transação (`pg_advisory_xact_lock`).
 - **Mudanças seguidas, uma rodada (D10):** o pedido leva a hora; se já houve uma análise depois dela, pula.
@@ -29,6 +29,7 @@ from health_body_api.rules import Rules
 from health_body_api.security.crypto import ColumnCipher, CryptoError
 from health_body_worker.analysis.score import Result, classify_series, history
 from health_body_worker.analysis.status import reference_for
+from health_body_worker.analysis.trend import Point, compute
 from health_body_worker.normalize import Person
 from health_body_worker.pipeline import Publisher, _no_publish
 
@@ -90,6 +91,41 @@ async def _series(deps: AnalysisDeps, s: AsyncSession, person: Person) -> list[R
                 analyte.critical,
                 r.lab_name,
             )
+        )
+    return out
+
+
+def _trends(results: list[Result], deps: AnalysisDeps) -> list[dict[str, Any]]:
+    """A tendência de cada analito com 2 coletas ou mais, com a faixa da coleta mais recente."""
+    by_analyte: dict[str, list[Result]] = {}
+    for r in sorted(results, key=lambda r: (r.day, r.observation_id)):
+        by_analyte.setdefault(r.analyte, []).append(r)
+    out = []
+    for slug, items in sorted(by_analyte.items()):
+        points = [Point(r.day, r.value, r.qualifier is not None, r.lab) for r in items if r.value is not None]
+        t = compute(points, items[-1].reference, deps.rules.trend)
+        if t is None:
+            continue
+        out.append(
+            {
+                "a": slug,
+                "n": t.count,
+                "fd": t.first.day,
+                "fv": t.first.value,
+                "ld": t.last.day,
+                "lv": t.last.value,
+                "ch": t.change,
+                "pct": t.change_pct,
+                "prev": t.previous_change,
+                "slope": t.slope_per_year,
+                "mv": t.movement,
+                "dir": t.direction,
+                "ap": t.approaching,
+                "st": t.streak,
+                "sm": t.streak_movement,
+                "sig": t.signal,
+                "lab": t.lab_changed,
+            }
         )
     return out
 
@@ -178,6 +214,18 @@ async def analyze(
                 ),
                 rows,
             )
+        trends = _trends(results, deps)
+        await s.execute(text("DELETE FROM analyte_trends"))
+        if trends:
+            await s.execute(
+                text(
+                    "INSERT INTO analyte_trends (user_id, analyte_slug, count, first_day, first_value, last_day, "
+                    "last_value, change, change_pct, previous_change, slope_per_year, movement, direction, "
+                    "approaching, streak, streak_movement, signal, lab_changed, rules_version) VALUES (:u, :a, :n, "
+                    ":fd, :fv, :ld, :lv, :ch, :pct, :prev, :slope, :mv, :dir, :ap, :st, :sm, :sig, :lab, :v)"
+                ),
+                [{**t, "u": user, "v": version} for t in trends],
+            )
         await s.execute(
             text("UPDATE insights SET stale = true WHERE rules_version <> :v AND NOT stale"), {"v": version}
         )
@@ -188,7 +236,13 @@ async def analyze(
             {"u": user, "t": trigger, "v": version},
         )
     critical = sum(1 for st in statuses.values() if st.status == "critical")
-    summary = {"outcome": "rules_only", "results": len(results), "critical": critical, "snapshots": len(rows)}
+    summary = {
+        "outcome": "rules_only",
+        "results": len(results),
+        "critical": critical,
+        "snapshots": len(rows),
+        "trends": len(trends),
+    }
     await deps.publish(
         user, [{"kind": "analysis", "status": "updated", "critical": critical, "rules_version": version}]
     )

@@ -18,6 +18,7 @@ from health_body_api.errors import install_error_handlers
 from health_body_api.logging import configure_logging, request_context
 from health_body_api.mail import SmtpMailer
 from health_body_api.queue import CeleryQueue
+from health_body_api.routers_analysis import router as analysis_router
 from health_body_api.routers_auth import router as auth_router
 from health_body_api.routers_documents import router as documents_router
 from health_body_api.routers_exams import router as exams_router
@@ -96,6 +97,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(me_router)
     app.include_router(documents_router)
     app.include_router(exams_router)
+    app.include_router(analysis_router)
 
     @app.get("/health", tags=["infra"])
     def health(settings: Annotated[Settings, Depends(get_settings)]) -> Health:

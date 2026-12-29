@@ -353,6 +353,9 @@ class StorageUsage(BaseModel):
 
 ExamStatus = Literal["review", "ready"]
 Qualifier = Literal["<", "<=", ">", ">="]
+ObsStatus = Literal["normal", "attention", "abnormal", "critical"]
+Side = Literal["low", "high"]
+NoStatus = Literal["no_range", "not_numeric", "ambiguous_qualifier"]
 
 
 class ExamSummary(BaseModel):
@@ -364,6 +367,7 @@ class ExamSummary(BaseModel):
     review_reasons: list[str]  # do exame: data ausente, inválida ou futura; falha de OCR numa página
     results: int
     to_review: int  # resultados com algum motivo de revisão ainda aberto
+    critical: int  # Fase 4: resultados com valor crítico (a tela mostra o aviso fixo)
     created_at: datetime
     confirmed_at: datetime | None
 
@@ -398,6 +402,9 @@ class ObservationOut(BaseModel):
     review_reasons: list[str]
     corrected_at: datetime | None
     confirmed_at: datetime | None
+    status: ObsStatus | None  # Fase 4, por regra; nulo: sem status (ver `status_reason`) ou ainda não analisado
+    status_side: Side | None  # de que lado da faixa
+    status_reason: NoStatus | None
 
 
 class ExamOut(ExamSummary):
@@ -442,3 +449,100 @@ class AnalyteOut(BaseModel):
 
 class AnalytesOut(BaseModel):
     analytes: list[AnalyteOut]
+
+
+# --- Fase 4: análise ---
+
+
+class AnalyteRef(BaseModel):
+    slug: str
+    name: str
+    category: str
+    canonical_unit: str
+    decimals: int
+    critical_low: float | None
+    critical_high: float | None
+
+
+class SeriesPoint(BaseModel):
+    """Uma coleta do analito, na unidade canônica, com a faixa e o status calculados naquela coleta."""
+
+    observation_id: uuid.UUID
+    exam_id: uuid.UUID
+    collected_at: date
+    value: Decimal
+    value_qualifier: Qualifier | None
+    ref_low: Decimal | None
+    ref_high: Decimal | None
+    ref_source: Literal["lab", "catalog"] | None
+    status: ObsStatus | None
+    status_side: Side | None
+    lab_name: str | None
+
+
+class TrendOut(BaseModel):
+    count: int
+    first_day: date
+    first_value: Decimal
+    last_day: date
+    last_value: Decimal
+    change: Decimal
+    change_pct: Decimal | None
+    previous_change: Decimal | None
+    slope_per_year: Decimal | None
+    movement: Literal["up", "down", "flat"]
+    direction: Literal["improving", "stable", "worsening"] | None
+    approaching: Side | None
+    streak: int  # coletas seguidas na mesma direção, até a última
+    streak_movement: Literal["up", "down", "flat"]
+    signal: bool  # "atenção à direção": `streak` a partir de 3
+    lab_changed: bool
+
+
+class AnalyteSeriesOut(BaseModel):
+    analyte: AnalyteRef
+    points: list[SeriesPoint]  # em ordem de coleta
+    trend: TrendOut | None  # com 2 coletas ou mais
+    rules_version: int | None
+    clinical_review: Literal["pending", "reviewed"]
+
+
+class AnalyteTrendOut(TrendOut):
+    analyte: AnalyteRef
+    last_status: ObsStatus | None
+
+
+class TrendsOut(BaseModel):
+    trends: list[AnalyteTrendOut]
+    rules_version: int | None
+    clinical_review: Literal["pending", "reviewed"]
+
+
+class CategoryScoreOut(BaseModel):
+    category: str
+    score: Decimal | None  # nulo: sem dados suficientes
+    analytes: int
+    trend_adjust: Decimal | None
+    top_observation_ids: list[uuid.UUID]
+
+
+class ScoreOut(BaseModel):
+    collected_at: date
+    score: Decimal | None  # nulo: menos categorias que o mínimo
+    coverage: int  # categorias com nota
+    total_categories: int
+    top_observation_ids: list[uuid.UUID]
+    categories: list[CategoryScoreOut]
+
+
+class ScoreHistoryPoint(BaseModel):
+    collected_at: date
+    score: Decimal | None
+    categories: dict[str, Decimal | None]
+
+
+class ScoresOut(BaseModel):
+    current: ScoreOut | None  # a nota da coleta mais recente
+    history: list[ScoreHistoryPoint]  # da mais antiga para a mais nova
+    rules_version: int | None
+    clinical_review: Literal["pending", "reviewed"]

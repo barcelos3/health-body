@@ -139,6 +139,22 @@ async def test_serie_vira_status_notas_e_evento(
     )
     assert lip[0].top_observation_ids and lip[0].top_observation_ids[0] in set(last.values())
 
+    trends = {
+        r.analyte_slug: r
+        for r in await _rows(
+            worker_db,
+            person.id,
+            "SELECT analyte_slug, count, direction, streak, signal, lab_changed FROM analyte_trends",
+        )
+    }
+    assert len(trends) == 18 and summary["trends"] == 18
+    for name, exp in expected.items():
+        t = trends[CATALOG.lookup(name).slug]  # type: ignore[union-attr]
+        assert t.count == 5 and t.lab_changed
+        if "direction" in exp:
+            assert t.direction == exp["direction"], name
+        if "streak" in exp:
+            assert (t.streak, t.signal) == (exp["streak"], True), name
     runs = await _rows(worker_db, person.id, "SELECT trigger, outcome, rules_version FROM analysis_runs")
     assert [(r.trigger, r.outcome, r.rules_version) for r in runs] == [("exam_confirmed", "rules_only", RULES.version)]
     events = deps.publish.published  # type: ignore[attr-defined]
@@ -198,8 +214,9 @@ async def test_sem_exames_prontos_nao_tem_nota_e_outra_pessoa_nao_aparece(
     a, b = await make_person(), await make_person()
     await _load_series(a)
     summary = await analyze(deps, b.id, "refresh")
-    assert summary["results"] == 0 and summary["snapshots"] == 0
+    assert summary["results"] == 0 and summary["snapshots"] == 0 and summary["trends"] == 0
     assert await _rows(worker_db, b.id, "SELECT * FROM score_snapshots") == []
+    assert await _rows(worker_db, b.id, "SELECT * FROM analyte_trends") == []
     await a.sql("UPDATE exams SET status = 'review'")  # tudo voltou para revisão
     assert (await analyze(deps, a.id, "correction"))["results"] == 0
     assert await _rows(worker_db, a.id, "SELECT * FROM score_snapshots") == []

@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 4, PR 7: API da análise. `GET /v1/analytes/{slug}/series` (coletas com faixa e status, e a tendência), `GET /v1/trends` (todas as tendências com o status da última coleta) e `GET /v1/scores` (nota atual com cobertura, categorias e os resultados que mais pesaram, e o histórico). Os exames trazem `status`, `status_side` e `status_reason` em cada resultado e `critical` no resumo. A tendência passa a ser gravada pelo worker em `analyte_trends` (migração `0013`), na mesma rodada do status. Contrato OpenAPI e tipos do web atualizados.
+
+### Adicionado
 - Fase 4, PR 6: tarefa `health_body.analyze_person` (`health_body_worker.analysis.run`). Grava status, lado e motivo de cada resultado, troca as notas por data e categoria, marca insights de versões anteriores e registra a rodada, numa transação com bloqueio por pessoa; pedidos seguidos viram uma rodada. Dispara quando a leitura termina pronta e quando a pessoa confirma um exame, corrige um resultado ou a data de um exame pronto ou exclui um documento pronto. Regras novas reanalisam todo mundo uma vez (migração `0012`: `rules_rollouts` e `analysis_users()`), o que também analisa os dados anteriores. O SSE de documentos repassa `event: analysis`.
 
 ### Corrigido
