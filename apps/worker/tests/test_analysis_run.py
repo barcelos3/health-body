@@ -357,7 +357,7 @@ async def test_insights_gravados_com_a_trilha_da_rodada_e_o_cache(
         )
     )[0]
     assert (run.trigger, run.outcome, run.provider, run.model, run.prompt_version) == (
-        "consent", "insights", "fake", "gpt-4.1-2025-04-14", "v1"
+        "consent", "insights", "fake", "gpt-4.1-2025-04-14", "v1+g1"
     )  # fmt: skip
     assert len(run.input_hash) == 64 and (run.tokens_in, run.tokens_out, run.discarded) == (1_000, 200, 0)
     assert run.cost_estimate == Decimal("0.003960") and {r.analysis_run_id for r in rows} == {run.id}
