@@ -36,6 +36,11 @@ class TrendRules(_Model):
     streak_min: Annotated[int, Field(ge=2)]
 
 
+class ScoreLabel(_Model):
+    min: Annotated[float, Field(ge=0, le=100)]
+    label: Annotated[str, Field(min_length=1, max_length=40)]
+
+
 class ScoreRules(_Model):
     boundary: Annotated[float, Field(ge=0, le=100)]
     quarter: Annotated[float, Field(ge=0, le=100)]
@@ -47,12 +52,24 @@ class ScoreRules(_Model):
     min_categories: Annotated[int, Field(ge=1)]
     trend_adjust_max: Annotated[float, Field(ge=0, le=50)]
     weights: dict[str, Annotated[float, Field(gt=0)]]
+    # Rótulo da nota (v2, Fase 5): sem rótulos (v1), a tela mostra só o número.
+    labels: tuple[ScoreLabel, ...] = ()
 
     @model_validator(mode="after")
     def _ordered(self) -> Self:
         if not (100 >= self.boundary >= self.quarter >= self.far >= self.critical):
             raise ValueError("as notas precisam cair: 100 >= boundary >= quarter >= far >= critical")
+        if self.labels:
+            mins = [x.min for x in self.labels]
+            if mins != sorted(set(mins), reverse=True) or mins[-1] != 0:
+                raise ValueError("labels: `min` em ordem decrescente, sem repetir, terminando em 0")
         return self
+
+    def label_for(self, score: float | None) -> str | None:
+        """A palavra da nota (`None` sem nota ou sem rótulos nas regras)."""
+        if score is None:
+            return None
+        return next((x.label for x in self.labels if score >= x.min), None)
 
 
 class Rules(_Model):

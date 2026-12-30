@@ -7,11 +7,43 @@ from health_body_api.rules import RulesError, load_rules
 
 def test_regras_do_repositorio_carregam_e_estao_a_revisar() -> None:
     rules = load_rules()
-    assert rules.version == 1
+    assert rules.version == 2
     assert rules.clinical_review == "pending"  # decisão D1: revisão clínica antes do beta
     assert rules.status.abnormal_margin == 0.10 and rules.status.near_limit_margin == 0.10
     assert rules.trend.stable_margin == 0.05 and rules.trend.streak_min == 3
     assert (rules.score.boundary, rules.score.tau_days, rules.score.weights) == (70, 180, {})
+
+
+def test_v2_so_acrescenta_os_rotulos_da_nota() -> None:
+    v1, v2 = load_rules(version=1), load_rules(version=2)
+    assert v1.score.labels == () and v1.score.label_for(90) is None
+    assert v2.status == v1.status and v2.trend == v1.trend
+    assert v2.score.model_copy(update={"labels": ()}) == v1.score
+    label = v2.score.label_for
+    assert [label(x) for x in (100, 85, 84.9, 70, 69.99, 50, 49, 0)] == [
+        "Ótimo", "Ótimo", "Bom", "Bom", "Atenção", "Atenção", "Precisa de cuidado", "Precisa de cuidado"
+    ]  # fmt: skip
+    assert label(None) is None
+
+
+@pytest.mark.parametrize(
+    "labels",
+    [
+        "[{min: 50, label: A}, {min: 70, label: B}, {min: 0, label: C}]",
+        "[{min: 70, label: A}, {min: 10, label: B}]",
+        "[{min: 0, label: A}, {min: 0, label: B}]",
+    ],
+)
+def test_rotulos_fora_de_ordem_ou_sem_o_zero(tmp_path: Path, labels: str) -> None:
+    _write(
+        tmp_path,
+        "v1.yaml",
+        VALID.format(v=1).replace(
+            "weights: {{}}}}".replace("{{", "{").replace("}}", "}"), f"weights: {{}}, labels: {labels}}}"
+        ),
+    )
+    with pytest.raises(RulesError, match="labels"):
+        load_rules(tmp_path)
 
 
 def _write(directory: Path, name: str, text: str) -> None:

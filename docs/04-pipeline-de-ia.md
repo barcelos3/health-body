@@ -23,7 +23,7 @@ Cada etapa é idempotente e registrada em `processing_events`. O mesmo PDF nunca
 
 ## Status por resultado
 
-Seja `x` o valor em unidade canônica e `[L, H]` a faixa de referência. Implementação: `apps/api/src/health_body_api/analysis/status.py`; parâmetros em [`catalog/rules/v1.yaml`](../catalog/rules/v1.yaml).
+Seja `x` o valor em unidade canônica e `[L, H]` a faixa de referência. Implementação: `apps/api/src/health_body_api/analysis/status.py`; parâmetros em [`catalog/rules/v2.yaml`](../catalog/rules/v2.yaml).
 
 - **Faixa:** a do laudo (`ref_source = lab`); sem ela, a do catálogo para o sexo e a idade; sem nenhuma, o resultado fica **sem status** ("Sem faixa"), nunca "normal".
 - **Largura `W`:** `H − L`; numa faixa de um lado só ("abaixo de 130", "acima de 40"), `W` é o próprio limite. Assim "10% de `W`" no LDL quer dizer 13 mg/dL.
@@ -43,7 +43,7 @@ Os limiares ficam em configuração versionada e passam por **revisão de profis
 
 ## Tendência
 
-Para cada analito com 2 ou mais coletas, em unidade canônica. Implementação: `apps/api/src/health_body_api/analysis/trend.py`; parâmetros em `trend` de [`catalog/rules/v1.yaml`](../catalog/rules/v1.yaml).
+Para cada analito com 2 ou mais coletas, em unidade canônica. Implementação: `apps/api/src/health_body_api/analysis/trend.py`; parâmetros em `trend` de [`catalog/rules/v2.yaml`](../catalog/rules/v2.yaml).
 
 - **Variação:** da primeira para a última coleta (absoluta e em %) e da penúltima para a última. Valores com qualificador ("< 0,5") ficam fora da conta.
 - **Inclinação:** com 3 coletas ou mais, Theil-Sen (mediana das inclinações entre todos os pares, por ano), que não se deixa levar por um valor fora do padrão; com 2, a reta entre elas.
@@ -53,12 +53,13 @@ Para cada analito com 2 ou mais coletas, em unidade canônica. Implementação: 
 
 ## Pontuação de saúde (0 a 100)
 
-Implementação: `apps/worker/src/health_body_worker/analysis/score.py`; parâmetros em `score` de [`catalog/rules/v1.yaml`](../catalog/rules/v1.yaml).
+Implementação: `apps/worker/src/health_body_worker/analysis/score.py`; parâmetros em `score` de [`catalog/rules/v2.yaml`](../catalog/rules/v2.yaml).
 
 1. **Nota por resultado:** 100 dentro da faixa; logo fora, 70; em linha reta até 40 a 25% de `W` fora e até 20 a 100% de `W` fora, onde fica; crítico, 10. Um valor dentro da faixa que já é Atenção pela tendência (perto do limite e indo para ele) vale 70. Sem status, o resultado não entra.
 2. **Nota do analito:** média das coletas dos últimos 24 meses com o peso por tempo `w_t = exp(−Δdias / 180)`, contado da data da nota.
 3. **Nota da categoria:** média das notas dos analitos com o peso de relevância clínica de cada um (todos 1 até a revisão clínica), mais o ajuste pela tendência, de −10 a +10: (analitos melhorando − piorando) / analitos × 10. Precisa de pelo menos 2 analitos na janela; senão, "sem dados suficientes". Fica entre 0 e 100.
 4. **Nota geral:** média das categorias com nota, só com pelo menos 3; a tela mostra a **cobertura** ("baseada em 6 de 9 categorias") para não passar falsa precisão.
+4a. **Rótulo** (regras v2, Fase 5): ao lado do número, uma palavra pela faixa da nota (85 a 100 "Ótimo", 70 a 84 "Bom", 50 a 69 "Atenção", abaixo de 50 "Precisa de cuidado"), com o texto "não é diagnóstico"; a revisar com o revisor clínico.
 5. **Explicabilidade:** cada nota traz os até 3 resultados que mais a puxaram para baixo.
 6. **Histórico:** a nota é calculada em cada data de coleta, só com o que existia até ela (gráfico do board Tendências).
 
