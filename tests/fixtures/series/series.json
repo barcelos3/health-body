@@ -5,7 +5,7 @@
     "sex": "F",
     "birth": "1987-05-14"
   },
-  "rules_version": 1,
+  "rules_version": 2,
   "documents": [
     {
       "file": "serie-teresa-1-2025-03-10.pdf",

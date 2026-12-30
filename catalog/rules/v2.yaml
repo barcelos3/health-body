@@ -1,0 +1,46 @@
+# Regras da análise (Fase 4; v2 na Fase 5, PR 2: só acrescenta `score.labels`). Revisão clínica pendente: nada aqui
+# é referência clínica.
+# Formato e significado de cada campo: catalog/README.md, seção "Regras". Fórmulas: docs/04-pipeline-de-ia.md.
+version: 2
+clinical_review: pending
+
+status:
+  # Fora da faixa por até esta fração da largura W: "Atenção"; por mais: "Alterado". W = alto - baixo; numa faixa
+  # de um lado só ("abaixo de 130"), W = o próprio limite (decisão D6 do plano da Fase 4).
+  abnormal_margin: 0.10
+  # Dentro da faixa e a menos desta fração de W de um limite, com piora na direção dele: "Atenção". A piora vem da
+  # tendência (PR 2); sem ela, o resultado fica "Normal".
+  near_limit_margin: 0.10
+
+trend:
+  # Variação no período menor que esta fração de W: "Estável" (sem faixa, a escala é a média dos valores).
+  stable_margin: 0.05
+  # Passo entre duas coletas menor que esta fração de W não conta como subida nem descida na sequência.
+  step_flat_margin: 0.01
+  # Coletas seguidas na mesma direção para o sinal "atenção à direção" do board Tendências.
+  streak_min: 3
+
+score:
+  # Nota de cada resultado: 100 dentro da faixa; logo fora, `boundary`; cai em linha reta até `quarter` a 25% de W
+  # fora e até `far` a 100% de W fora (e fica nela); crítico vale `critical`. Sem status, o resultado não entra.
+  boundary: 70
+  quarter: 40
+  far: 20
+  critical: 10
+  # Peso por tempo: exp(-dias desde a coleta / tau_days). Só entram coletas dos últimos `window_days`.
+  tau_days: 180
+  window_days: 730
+  # Nota da categoria só com pelo menos `min_analytes` analitos; nota geral só com `min_categories` categorias.
+  min_analytes: 2
+  min_categories: 3
+  # Ajuste da categoria pela tendência: (melhorando - piorando) / analitos, vezes este máximo.
+  trend_adjust_max: 10
+  # Peso por relevância clínica de cada analito (slug: peso). Quem não está aqui pesa 1 (decisão D8).
+  weights: {}
+  # Rótulo da nota (Fase 5, D3): a partir de cada `min`, a palavra mostrada ao lado do número. Em ordem decrescente e
+  # terminando em 0. Palavras neutras; a tela diz que a nota não é diagnóstico. revisado: false (D1).
+  labels:
+    - {min: 85, label: Ótimo}
+    - {min: 70, label: Bom}
+    - {min: 50, label: Atenção}
+    - {min: 0, label: Precisa de cuidado}

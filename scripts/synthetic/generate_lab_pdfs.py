@@ -649,7 +649,7 @@ def generate_series(out: Path) -> list[Path]:
     summary = {
         "synthetic": True,
         "person": {"name": SERIES_PERSON.name, "sex": SERIES_PERSON.sex, "birth": "-".join(reversed(SERIES_PERSON.birth.split("/")))},
-        "rules_version": 1,
+        "rules_version": 2,  # o esperado de `analytes` vale na v1 e na v2 (a v2 só acrescenta os rótulos da nota)
         "documents": docs,
         "analytes": {n: {"values": v, **exp} for n, (v, exp) in SERIES.items()},
     }

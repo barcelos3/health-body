@@ -100,3 +100,15 @@ def test_nota_da_serie_cai_e_cobre_varias_categorias() -> None:
     assert first.score is not None and last.score is not None and last.score < first.score
     assert last.coverage == 8  # todas as categorias menos inflamação, que a série não tem
     assert last.top_observation_ids  # o potássio crítico e os outros alterados puxam para baixo
+
+
+def test_regras_v2_nao_mudam_estado_nem_nota_da_serie() -> None:
+    """A v2 só acrescenta os rótulos da nota (Fase 5, D3): estado e notas iguais aos da v1 na série inteira."""
+    from health_body_worker.analysis.score import classify_series
+
+    v1, v2 = load_rules(version=1), load_rules(version=2)
+    results = _results()
+    assert classify_series(results, v1) == classify_series(results, v2)
+    h1, h2 = history(results, v1), history(results, v2)
+    assert [(s.as_of, s.score, s.coverage) for s in h1] == [(s.as_of, s.score, s.coverage) for s in h2]
+    assert v2.score.label_for(h2[-1].score) is not None

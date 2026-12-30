@@ -20,7 +20,7 @@ Para cada seção, marque **aprovado**, **aprovado com ajustes** (escreva os aju
 
 Revisor: ______________________  Registro profissional: ______________  Data: ____/____/______
 
-## 1. Estado de cada resultado (regras v1)
+## 1. Estado de cada resultado (regras v2)
 
 - Faixa usada: a do laudo; sem ela, a geral do catálogo para o sexo e a idade da pessoa; sem nenhuma, o resultado fica **Sem faixa** (nunca "normal").
 - Largura da faixa `W`: alto menos baixo; numa faixa de um lado só ("abaixo de 130"), o próprio limite.
@@ -43,6 +43,7 @@ Revisor: ______________________  Registro profissional: ______________  Data: __
 - Por categoria: média dos exames, com pelo menos 2; ajuste pela tendência de até ±10 pontos.
 - Geral: média das categorias, com pelo menos 3; a tela mostra a cobertura.
 - Pesos por relevância clínica: nenhum (todos pesam 1).
+- Rótulo ao lado da nota (regras v2): 85 a 100: "Ótimo"; 70 a 84: "Bom"; 50 a 69: "Atenção"; 0 a 49: "Precisa de cuidado". A tela diz que a nota não é diagnóstico.
 - Interpretação a confirmar: um resultado em Atenção por tendência (dentro da faixa) pontua como logo fora (70) e ainda entra no ajuste da tendência.
 
 ## 4. Catálogo (60 exames)
@@ -240,6 +241,7 @@ Resposta real do modelo para a série sintética (5 coletas, dia 29/12/2026), j�
 2. Os pesos por relevância clínica devem continuar todos iguais a 1? Quais exames devem pesar mais?
 3. Os limites críticos do catálogo estão adequados? Faltam exames que deveriam ter limite crítico?
 4. A severidade do insight hoje só não pode **exceder** o pior estado citado. Ela também deveria ter um **mínimo** (por exemplo, "importante" sempre que algum resultado citado estiver alterado)? Na avaliação, o modelo menor marcou "atenção" para resultados alterados.
-5. A lista de termos proibidos é conservadora (descarta "pode indicar", "deficiência"). Algum termo deveria sair ou entrar?
-6. As perguntas sugeridas para o médico são apropriadas? Há perguntas que não deveriam aparecer?
-7. Os textos de exemplo (seção 8) estão corretos, claros e sem alarme desnecessário?
+5. As palavras ao lado da nota (Ótimo, Bom, Atenção, Precisa de cuidado) e as faixas delas são adequadas, ou a tela deveria mostrar só o número?
+6. A lista de termos proibidos é conservadora (descarta "pode indicar", "deficiência"). Algum termo deveria sair ou entrar?
+7. As perguntas sugeridas para o médico são apropriadas? Há perguntas que não deveriam aparecer?
+8. Os textos de exemplo (seção 8) estão corretos, claros e sem alarme desnecessário?

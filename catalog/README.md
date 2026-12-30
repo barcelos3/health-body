@@ -36,7 +36,7 @@ Os códigos LOINC vêm do LOINC (aviso de direitos autorais no [`NOTICE`](../NOT
 
 ## Regras (`rules/`)
 
-Parâmetros da análise da Fase 4, um arquivo por versão (`v1.yaml`, `v2.yaml`...), validados por `health_body_api.rules`. Vale a versão mais nova; cada resultado e cada nota guardam a versão com que foram calculados, e uma versão nova faz o worker reprocessar tudo. **Marcadas `clinical_review: pending` até a revisão clínica (antes do beta).** Não mude uma versão já publicada: crie a próxima.
+Parâmetros da análise da Fase 4, um arquivo por versão (`v1.yaml`, `v2.yaml`...), validados por `health_body_api.rules`. Vale a versão mais nova; cada resultado e cada nota guardam a versão com que foram calculados, e uma versão nova faz o worker reprocessar tudo. **Marcadas `clinical_review: pending` até a revisão clínica (antes do beta).** Não mude uma versão já publicada: crie a próxima. Em vigor: `v2.yaml` (Fase 5, PR 2), igual à v1 mais `score.labels`, a palavra ao lado da nota (85 a 100 "Ótimo", 70 a 84 "Bom", 50 a 69 "Atenção", abaixo de 50 "Precisa de cuidado"; decisão D3 do plano da Fase 5, a revisar). Mudar só os rótulos também sobe a versão, então a varredura reanalisa todo mundo uma vez, sem mudar nenhuma nota.
 
 | Campo | O que é |
 |---|---|

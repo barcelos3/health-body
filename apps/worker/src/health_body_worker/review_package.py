@@ -128,6 +128,13 @@ def _examples(catalog: Catalog, rules: Rules) -> list[str]:
 def build(catalog: Catalog, rules: Rules) -> str:
     s, t, sc = rules.status, rules.trend, rules.score
     prompt = ai.system_prompt().rstrip()
+    bounds = [x.min for x in sc.labels]
+    labels = (
+        "; ".join(
+            f'{_n(x.min)} a {_n((bounds[i - 1] - 1) if i else 100)}: "{x.label}"' for i, x in enumerate(sc.labels)
+        )
+        or "nenhum (só o número)"
+    )
     weights = ", ".join(f"{k}: {v:g}" for k, v in sc.weights.items()) or "nenhum (todos pesam 1)"
     lines = [
         "# Pacote para o revisor clínico · Fase 4",
@@ -186,6 +193,7 @@ def build(catalog: Catalog, rules: Rules) -> str:
         f"±{_n(sc.trend_adjust_max)} pontos.",
         f"- Geral: média das categorias, com pelo menos {sc.min_categories}; a tela mostra a cobertura.",
         f"- Pesos por relevância clínica: {weights}.",
+        f"- Rótulo ao lado da nota (regras v{rules.version}): {labels}. A tela diz que a nota não é diagnóstico.",
         "- Interpretação a confirmar: um resultado em Atenção por tendência (dentro da faixa) pontua como logo fora "
         f"({_n(sc.boundary)}) e ainda entra no ajuste da tendência.",
         "",
@@ -241,10 +249,12 @@ def build(catalog: Catalog, rules: Rules) -> str:
         "4. A severidade do insight hoje só não pode **exceder** o pior estado citado. Ela também deveria ter um "
         '**mínimo** (por exemplo, "importante" sempre que algum resultado citado estiver alterado)? Na avaliação, o '
         'modelo menor marcou "atenção" para resultados alterados.',
-        '5. A lista de termos proibidos é conservadora (descarta "pode indicar", "deficiência"). Algum termo '
+        "5. As palavras ao lado da nota (Ótimo, Bom, Atenção, Precisa de cuidado) e as faixas delas são "
+        "adequadas, ou a tela deveria mostrar só o número?",
+        '6. A lista de termos proibidos é conservadora (descarta "pode indicar", "deficiência"). Algum termo '
         "deveria sair ou entrar?",
-        "6. As perguntas sugeridas para o médico são apropriadas? Há perguntas que não deveriam aparecer?",
-        "7. Os textos de exemplo (seção 8) estão corretos, claros e sem alarme desnecessário?",
+        "7. As perguntas sugeridas para o médico são apropriadas? Há perguntas que não deveriam aparecer?",
+        "8. Os textos de exemplo (seção 8) estão corretos, claros e sem alarme desnecessário?",
         "",
     ]
     return "\n".join(lines)
