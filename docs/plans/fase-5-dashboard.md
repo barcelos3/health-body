@@ -112,4 +112,5 @@ Já existem e foram aprovados: **Resumo / Desktop e Mobile** e **Tendências / D
 | 5 · Navegação no celular: abas, enviar, avatar e voltar (D2) | Feito (#80) |
 | 6 · Resumo em `/` com `GET /v1/dashboard`: nota, categorias, destaque, insights, últimos resultados; vazio, lendo e carregando | Feito (#81) |
 | 7 · Tendências: evolução da nota, desde a última coleta, o que mudou, atenção à direção; link no menu e nas abas | Feito (#82) |
-| 8 · Comparar datas e Comparar analitos (D11) | Feito |
+| 8 · Comparar datas e Comparar analitos (D11) | Feito (#83) |
+| 9 · Busca nos exames e laudos da pessoa (D4) | Feito |

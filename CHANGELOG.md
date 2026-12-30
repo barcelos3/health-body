@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 5, PR 9 (D4): busca nos exames e laudos da própria pessoa, no topo do desktop e por um botão no celular. Sugestões agrupadas (exames e laudos), sem acento nem maiúsculas, no padrão combobox (setas, Enter, Esc).
+
+### Adicionado
 - Fase 5, PR 8 (D11): em Tendências, "Comparar datas" (diálogo com De e Até entre as datas de coleta, prévia de quantos exames entram e a comparação no lugar de "Desde a última coleta") e "Comparar analitos" (até 4 exames da mesma unidade num gráfico, com tabela; unidades diferentes são explicadas, e escalas muito diferentes, avisadas).
 
 ### Adicionado
