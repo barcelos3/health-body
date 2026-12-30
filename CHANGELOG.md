@@ -5,7 +5,7 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
-- Plano da Fase 6 · Segurança e LGPD (`docs/plans/fase-6-seguranca-e-lgpd.md`): 10 decisões (D1 a D6 para o Diego), desenho técnico da exportação, da exclusão da conta e do fim da guarda depois de revogar, telas do Penpot e 13 PRs; diagramas da exportação e da exclusão.
+- Plano da Fase 6 · Segurança e LGPD (`docs/plans/fase-6-seguranca-e-lgpd.md`): 10 decisões (D1 a D5 aprovadas com as recomendações; D6: o Diego, pessoa física, é controlador e encarregado), desenho técnico da exportação, da exclusão da conta e do fim da guarda depois de revogar, telas do Penpot e 13 PRs; diagramas da exportação e da exclusão.
 
 ### Adicionado
 - Fase 5, PR 12 (D9): e2e de desempenho com LCP e CLS no Resumo, em Tendências e na página do analito, desktop e celular, em 4G lento com CPU 4×; link "Pular para o conteúdo" em todas as páginas; e2e só com teclado do Resumo ao analito; axe no relatório e em Exames filtrado no celular; o e2e do relatório confere as linhas com a API. **Fase 5 concluída.**
