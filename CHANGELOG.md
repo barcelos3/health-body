@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 5, PR 7: tela Tendências (`/tendencias`) com a evolução da nota geral e de 3 categorias (gráfico com tabela equivalente), "Desde a última coleta", "O que mudou" com filtros e "Atenção à direção"; estados de uma coleta só e sem coletas. Tendências ganhou link no menu e na barra de abas.
+
+### Adicionado
 - Fase 5, PR 6: Resumo em `/` (substitui a página inicial provisória), com `GET /v1/dashboard`: pontuação geral com rótulo e diferença, categorias, exame em destaque com gráfico, até 3 insights, resultados do último exame e os estados vazio, lendo o primeiro exame e carregando. No celular, "Olá, {nome}" com o dia da semana. A série sintética dos e2e foi para `e2e/series.ts`, usada pelas Fases 4 e 5.
 
 ### Adicionado

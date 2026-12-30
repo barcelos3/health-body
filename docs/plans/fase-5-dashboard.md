@@ -110,4 +110,5 @@ Já existem e foram aprovados: **Resumo / Desktop e Mobile** e **Tendências / D
 | 3 · `GET /v1/dashboard` (D7, D8) com testes de duas pessoas, desempate do destaque, vazio e lendo | Feito (#78) |
 | 4 · `GET /v1/compare`, `GET /v1/analytes/mine` e os filtros de `GET /v1/exams` (D4, D6, D10, D11) | Feito (#79) |
 | 5 · Navegação no celular: abas, enviar, avatar e voltar (D2) | Feito (#80) |
-| 6 · Resumo em `/` com `GET /v1/dashboard`: nota, categorias, destaque, insights, últimos resultados; vazio, lendo e carregando | Feito |
+| 6 · Resumo em `/` com `GET /v1/dashboard`: nota, categorias, destaque, insights, últimos resultados; vazio, lendo e carregando | Feito (#81) |
+| 7 · Tendências: evolução da nota, desde a última coleta, o que mudou, atenção à direção; link no menu e nas abas | Feito |

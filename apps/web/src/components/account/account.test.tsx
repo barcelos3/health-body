@@ -97,13 +97,13 @@ describe("moldura da conta", () => {
     expect(current).toContain("Segurança");
     const menu = screen.getByRole("navigation", { name: "Menu principal" });
     expect(within(menu).getByRole("link", { name: "Exames" })).toHaveAttribute("href", "/exames");
-    expect(within(menu).getByText("Tendências").closest("[aria-disabled]")).toBeTruthy(); // tela no PR 7
+    expect(within(menu).getByRole("link", { name: "Tendências" })).toHaveAttribute("href", "/tendencias");
     expect(screen.getByRole("button", { name: "Sair da conta" })).toBeInTheDocument(); // celular
     // Celular (Fase 5, D2): abas, "Enviar exames" no meio, avatar para o Perfil e "voltar" na tela de dentro.
     const tabs = screen.getByRole("navigation", { name: "Abas" });
-    expect(within(tabs).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/exames", "/documentos", "/documentos"]);
+    expect(within(tabs).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/exames", "/documentos", "/tendencias", "/documentos"]);
     expect(within(tabs).getByRole("link", { name: "Enviar exames" })).toBeInTheDocument();
-    expect(within(tabs).getByText("Tendências").closest("[aria-disabled]")).toBeTruthy();
+    expect(within(tabs).getByRole("link", { name: "Tendências" })).toHaveAttribute("href", "/tendencias");
     expect(within(screen.getByRole("main")).getByRole("link", { name: "Perfil" })).toHaveAttribute("href", "/perfil");
     expect(screen.getByRole("link", { name: "Voltar" })).toHaveAttribute("href", "/");
     expect(screen.getByRole("link", { name: /abrir o perfil/ })).toHaveAttribute("href", "/perfil");

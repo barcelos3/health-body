@@ -28,3 +28,19 @@ export type DashboardResult = S["DashboardResult"];
 
 /** Resumo (Fase 5, D7): tudo da tela inicial numa ida. */
 export const getDashboard = () => call(api.GET("/v1/dashboard"));
+
+export type Scores = S["ScoresOut"];
+export type Trends = S["TrendsOut"];
+export type AnalyteTrend = S["AnalyteTrendOut"];
+export type Compare = S["CompareOut"];
+export type CompareItem = S["CompareItem"];
+
+/** Nota geral e por categoria na última coleta, e o histórico por data (Tendências). */
+export const getScores = () => call(api.GET("/v1/scores"));
+
+/** Tendência de cada analito com 2 coletas ou mais, com o estado da última. */
+export const getTrends = () => call(api.GET("/v1/trends"));
+
+/** Comparação de duas datas de coleta (D6, D11); sem datas, as duas últimas. */
+export const getCompare = (range?: { from: string; to: string }) =>
+  call(api.GET("/v1/compare", { params: { query: range ?? {} } }));

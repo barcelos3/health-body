@@ -99,3 +99,68 @@ test("@celular Resumo: Olá com o nome e sem rolagem lateral", async ({ page }) 
   expect(overflow).toBeLessThanOrEqual(0);
   await axeOk(page);
 });
+
+test("Tendências com a série de 5 coletas: evolução da nota, o que mudou e atenção à direção", async ({ page }) => {
+  test.setTimeout(300_000);
+  const email = await createVerifiedAccount("tendencias");
+  const token = await apiToken(email);
+  await loadSeries(token);
+  await until("tendências com as 5 coletas", async () =>
+    (await getJson(token, "/v1/scores")).history?.length === 5 ? true : null,
+  );
+  await login(page, email);
+  await skipMfaInvite(page);
+  await page.getByRole("navigation", { name: "Menu principal" }).getByRole("link", { name: "Tendências" }).click();
+  await expect(page).toHaveURL(/\/tendencias$/);
+  await expect(page.getByText("Como seus resultados mudaram em 5 coletas, de mar/25 a dez/26")).toBeVisible();
+  const evo = page.getByRole("region", { name: "Evolução da nota de saúde" });
+  await expect(evo.getByRole("img", { name: /^Nota geral de \d+ em mar\/25 para \d+ em dez\/26\.$/ })).toBeVisible();
+  await expect(evo.getByRole("group", { name: "Séries do gráfico" }).getByRole("button")).toHaveCount(4);
+  const since = page.getByRole("region", { name: "Desde a última coleta" });
+  await expect(since.getByText(/→ 12 dez 2026 · \d+ analitos comparados/)).toBeVisible();
+  const signals = page.getByRole("region", { name: "Atenção à direção" });
+  await expect(signals.getByRole("link", { name: /LDL colesterol.*Subindo há 5 coletas/ })).toBeVisible();
+  await axeOk(page);
+  // Teclado: o filtro e o link do analito.
+  const changed = page.getByRole("region", { name: "O que mudou" });
+  await changed.getByRole("button", { name: "Pioraram" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(changed.getByRole("button", { name: "Pioraram" })).toHaveAttribute("aria-pressed", "true");
+  await signals.getByRole("link", { name: /LDL colesterol/ }).click();
+  await expect(page).toHaveURL(/\/exames\/analito\/ldl$/);
+});
+
+test("Tendências sem coletas: convite para enviar", async ({ page }) => {
+  const email = await createVerifiedAccount("tendencias-vazio");
+  await login(page, email);
+  await skipMfaInvite(page);
+  await page.goto("/tendencias");
+  await expect(page.getByRole("heading", { name: "Seus exames aparecem aqui" })).toBeVisible();
+  await axeOk(page);
+});
+
+test("@celular Tendências pela aba, sem rolagem lateral", async ({ page }) => {
+  test.setTimeout(300_000);
+  const email = await createVerifiedAccount("tendencias-celular");
+  const token = await apiToken(email);
+  await loadSeries(token);
+  await until("tendências com as 5 coletas", async () =>
+    (await getJson(token, "/v1/scores")).history?.length === 5 ? true : null,
+  );
+  await login(page, email);
+  await skipMfaInvite(page);
+  const tabs = page.getByRole("navigation", { name: "Abas" });
+  await tabs.getByRole("link", { name: "Tendências", exact: true }).click();
+  await expect(tabs.getByRole("link", { name: "Tendências", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("region", { name: "Atenção à direção" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Voltar" })).toHaveCount(0);
+  const wide = await page.evaluate(() => {
+    const limit = document.documentElement.clientWidth;
+    return [...document.querySelectorAll<HTMLElement>("body *")]
+      .filter((el) => el.getBoundingClientRect().right > limit + 1 && !el.parentElement?.closest(".overflow-x-auto"))
+      .slice(0, 5)
+      .map((el) => `${el.tagName.toLowerCase()}.${el.className.toString().slice(0, 60)}`);
+  });
+  expect(wide).toEqual([]);
+  await axeOk(page);
+});
