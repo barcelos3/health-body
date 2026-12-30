@@ -346,6 +346,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dashboard
+         * @description Tudo o que a tela Resumo mostra, numa ida só (D7): a nota com o rótulo e a diferença para a coleta anterior, o
+         *     exame em destaque com a série (D8), os 3 primeiros insights, o último exame com o estado e a direção de cada
+         *     resultado, o aviso crítico e quantos documentos ainda estão em leitura. Só leitura do que o worker gravou.
+         */
+        get: operations["dashboard_v1_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/documents": {
         parameters: {
             query?: never;
@@ -1095,6 +1117,94 @@ export interface components {
             value: string;
             /** Value Qualifier */
             value_qualifier: ("<" | "<=" | ">" | ">=") | null;
+        };
+        /** DashboardExam */
+        DashboardExam: {
+            /**
+             * Collected At
+             * Format: date
+             */
+            collected_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lab Name */
+            lab_name: string | null;
+            /** Results */
+            results: components["schemas"]["DashboardResult"][];
+        };
+        /** DashboardInsights */
+        DashboardInsights: {
+            /** Enabled */
+            enabled: boolean;
+            /** Items */
+            items: components["schemas"]["InsightOut"][];
+            /** Total */
+            total: number;
+        };
+        /** DashboardOut */
+        DashboardOut: {
+            /**
+             * Clinical Review
+             * @enum {string}
+             */
+            clinical_review: "pending" | "reviewed";
+            /** Collections */
+            collections: number;
+            /** Critical */
+            critical: components["schemas"]["CriticalResult"][];
+            /** Exams Ready */
+            exams_ready: number;
+            featured: components["schemas"]["AnalyteSeriesOut"] | null;
+            insights: components["schemas"]["DashboardInsights"];
+            /** Last Collected At */
+            last_collected_at: string | null;
+            latest_exam: components["schemas"]["DashboardExam"] | null;
+            /** Reading */
+            reading: number;
+            /** Rules Version */
+            rules_version: number | null;
+            score: components["schemas"]["DashboardScore"] | null;
+        };
+        /**
+         * DashboardResult
+         * @description Um resultado do último exame, com o estado e a direção da tendência do analito.
+         */
+        DashboardResult: {
+            analyte: components["schemas"]["AnalyteRef"];
+            /** Direction */
+            direction: ("improving" | "stable" | "worsening") | null;
+            /** Movement */
+            movement: ("up" | "down" | "flat") | null;
+            /**
+             * Observation Id
+             * Format: uuid
+             */
+            observation_id: string;
+            /** Ref High */
+            ref_high: string | null;
+            /** Ref Low */
+            ref_low: string | null;
+            /** Status */
+            status: ("normal" | "attention" | "abnormal" | "critical") | null;
+            /** Status Side */
+            status_side: ("low" | "high") | null;
+            /** Value */
+            value: string;
+            /** Value Qualifier */
+            value_qualifier: ("<" | "<=" | ">" | ">=") | null;
+        };
+        /** DashboardScore */
+        DashboardScore: {
+            /** Change */
+            change: string | null;
+            current: components["schemas"]["ScoreOut"];
+            /** Label */
+            label: string | null;
+            /** Previous Score */
+            previous_score: string | null;
         };
         /** DocumentCreateIn */
         DocumentCreateIn: {
@@ -2480,6 +2590,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Verified"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dashboard_v1_dashboard_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOut"];
                 };
             };
             /** @description Validation Error */

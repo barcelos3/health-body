@@ -33,6 +33,11 @@ from health_body_api.schemas import (
     AnalyteTrendOut,
     CategoryScoreOut,
     CriticalResult,
+    DashboardExam,
+    DashboardInsights,
+    DashboardOut,
+    DashboardResult,
+    DashboardScore,
     InsightEvidence,
     InsightOut,
     InsightsOut,
@@ -366,3 +371,128 @@ async def refresh_insights(
         return rate_limited(wait, code="insights_refresh_too_soon")
     request_analysis(background, request, auth.user_id, "refresh")
     return InsightsRefreshOut(queued=True)
+
+
+# --- dashboard (Fase 5, PR 3; D7 e D8) ---
+
+_STATUS_RANK = {"critical": 4, "abnormal": 3, "attention": 2, "normal": 1}
+# `stored` fica de fora: sem o consentimento de IA, o documento espera ali sem leitura nenhuma.
+_READING = ("pending", "uploaded", "scanning", "extracting")
+
+
+def _featured_slug(last: list[Any], trends_by: dict[str, Any]) -> str | None:
+    """Exame em destaque (D8): pior estado na última coleta; empate, a sequência mais longa com sinal; depois, mais
+    coletas; depois, o slug (para nunca depender da ordem do banco)."""
+
+    def key(r: Any) -> tuple[int, int, int, str]:
+        t = trends_by.get(r.analyte_slug)
+        streak = t.streak if t is not None and t.signal else 0
+        return (-_STATUS_RANK.get(r.status or "", 0), -streak, -int(r.n), r.analyte_slug)
+
+    return min(last, key=key).analyte_slug if last else None
+
+
+@router.get("/dashboard", response_model=DashboardOut)
+async def dashboard(auth: AuthedDep, catalog: CatalogDep, rules: RulesDep, settings: SettingsDep) -> DashboardOut:
+    """Tudo o que a tela Resumo mostra, numa ida só (D7): a nota com o rótulo e a diferença para a coleta anterior, o
+    exame em destaque com a série (D8), os 3 primeiros insights, o último exame com o estado e a direção de cada
+    resultado, o aviso crítico e quantos documentos ainda estão em leitura. Só leitura do que o worker gravou."""
+    db = auth.db
+    counts = (
+        await db.execute(
+            text(
+                "SELECT (SELECT count(*) FROM exams WHERE status = 'ready') AS ready, "
+                "(SELECT count(*) FROM documents WHERE status = ANY(:r)) AS reading"
+            ),
+            {"r": list(_READING)},
+        )
+    ).one()
+    sc = await scores(auth, rules)
+    score = None
+    if sc.current is not None:
+        overall = [h.score for h in sc.history]
+        previous = overall[-2] if len(overall) >= 2 else None
+        now = sc.current.score
+        score = DashboardScore(
+            current=sc.current,
+            label=rules.score.label_for(float(now)) if now is not None else None,
+            previous_score=previous,
+            change=(now - previous) if now is not None and previous is not None else None,
+        )
+    ins = await insights(auth, catalog, rules, settings, None)
+
+    last = (
+        await db.execute(
+            text(
+                "SELECT DISTINCT ON (analyte_slug) analyte_slug, observation_id, exam_id, collected_at, value, "
+                "value_qualifier, ref_low, ref_high, status, status_side, "
+                "count(*) OVER (PARTITION BY analyte_slug) AS n FROM analyte_series "
+                "ORDER BY analyte_slug, collected_at DESC, observation_id DESC"
+            )
+        )
+    ).all()
+    last = [r for r in last if catalog.get(r.analyte_slug) is not None]
+    trend_rows = (
+        await db.execute(text("SELECT analyte_slug, movement, direction, streak, signal FROM analyte_trends"))
+    ).all()
+    trends_by = {t.analyte_slug: t for t in trend_rows}
+    slug = _featured_slug(last, trends_by)
+    featured = await analyte_series(slug, auth, catalog, rules) if slug else None
+
+    latest = None
+    exam = (
+        await db.execute(
+            text(
+                "SELECT id, lab_name, collected_at FROM exams WHERE status = 'ready' AND collected_at IS NOT NULL "
+                "ORDER BY collected_at DESC, created_at DESC LIMIT 1"
+            )
+        )
+    ).first()
+    if exam is not None:
+        rows = (
+            await db.execute(
+                text(
+                    "SELECT observation_id, analyte_slug, value, value_qualifier, ref_low, ref_high, status, "
+                    "status_side FROM analyte_series WHERE exam_id = :e"
+                ),
+                {"e": exam.id},
+            )
+        ).all()
+        results = []
+        for r in rows:
+            a = catalog.get(r.analyte_slug)
+            if a is None:
+                continue
+            t = trends_by.get(r.analyte_slug)
+            results.append(
+                DashboardResult(
+                    observation_id=r.observation_id,
+                    analyte=_ref(a),
+                    value=r.value,
+                    value_qualifier=r.value_qualifier,
+                    ref_low=r.ref_low,
+                    ref_high=r.ref_high,
+                    status=r.status,
+                    status_side=r.status_side,
+                    movement=t.movement if t is not None else None,
+                    direction=t.direction if t is not None else None,
+                )
+            )
+        results.sort(
+            key=lambda x: (-_STATUS_RANK.get(x.status or "", 0), CATEGORIES.index(x.analyte.category), x.analyte.name)
+        )
+        latest = DashboardExam(id=exam.id, lab_name=exam.lab_name, collected_at=exam.collected_at, results=results)
+
+    return DashboardOut(
+        exams_ready=counts.ready,
+        reading=counts.reading,
+        collections=ins.collections,
+        last_collected_at=ins.last_collected_at,
+        score=score,
+        featured=featured,
+        insights=DashboardInsights(enabled=ins.enabled, total=len(ins.insights), items=ins.insights[:3]),
+        latest_exam=latest,
+        critical=ins.critical,
+        rules_version=sc.rules_version,
+        clinical_review=_review(rules),
+    )
