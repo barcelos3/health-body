@@ -334,3 +334,34 @@ test("filtros em Exames ficam na URL: laboratório, período, fora da faixa e vo
     "true",
   );
 });
+
+test("relatório para a consulta: do Resumo à folha A4, sem a moldura na impressão", async ({ page }) => {
+  test.setTimeout(300_000);
+  const email = await createVerifiedAccount("relatorio");
+  const token = await apiToken(email);
+  await loadSeries(token);
+  await until("análise das 5 coletas", async () => ((await getJson(token, "/v1/scores")).history?.length === 5 ? true : null));
+  await login(page, email);
+  await skipMfaInvite(page);
+  await page.getByRole("link", { name: /Relatório para a consulta/ }).click();
+  await expect(page).toHaveURL(/\/relatorio$/);
+  const sheet = page.getByRole("article", { name: "Relatório de exames" });
+  await expect(sheet.getByText("Marina Alves")).toBeVisible();
+  await expect(sheet.getByText(/^Período: mar\/25 a dez\/26 · gerado em /)).toBeVisible();
+  await expect(
+    sheet.getByRole("table", { name: "Resultados fora da faixa ou perto do limite" }).getByRole("rowheader").first(),
+  ).toHaveText("Potássio");
+  await expect(sheet.getByText(/subindo há 5 coletas/).first()).toBeVisible();
+  await axeOk(page);
+
+  // Impressão: só a folha.
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("navigation", { name: "Menu principal" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Imprimir ou salvar em PDF" })).toBeHidden();
+  await expect(sheet).toBeVisible();
+  const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true });
+  const pages = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length;
+  expect(pages).toBeGreaterThanOrEqual(1);
+  expect(pages).toBeLessThanOrEqual(3);
+  await test.info().attach("relatorio.pdf", { body: pdf, contentType: "application/pdf" });
+});

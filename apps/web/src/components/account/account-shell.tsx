@@ -93,7 +93,7 @@ function MobileTabs() {
   return (
     <nav
       aria-label="Abas"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden"
     >
       <div className="mx-auto flex max-w-lg items-end px-2 pt-1.5 pb-1.5">
         {TAB_ITEMS.slice(0, 2).map(tab)}
@@ -121,7 +121,7 @@ function Sidebar({ onExit }: { onExit: () => void }) {
   const pathname = usePathname();
   const inProfile = pathname.startsWith("/perfil");
   return (
-    <aside className="sticky top-0 hidden h-dvh w-66 shrink-0 flex-col border-r border-line bg-surface px-4 py-6 lg:flex">
+    <aside className="sticky top-0 hidden h-dvh w-66 shrink-0 flex-col border-r border-line bg-surface px-4 py-6 lg:flex print:hidden">
       <div className="px-2">
         <Logo />
       </div>
@@ -332,10 +332,10 @@ export function AppShell({ title, subtitle, below, action, greeting = false, chi
 
   return (
     <Ctx.Provider value={{ me, reload }}>
-      <div className="flex min-h-dvh bg-canvas">
+      <div className="flex min-h-dvh bg-canvas print:block print:min-h-0 print:bg-surface">
         <Sidebar onExit={exit} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="hidden items-center justify-between gap-6 px-8 pt-8 lg:flex">
+          <header className="hidden items-center justify-between gap-6 px-8 pt-8 lg:flex print:hidden">
             <SearchBox />
             <Link href="/perfil" className="flex min-h-12 items-center gap-3 rounded-full pr-2 hover:bg-subtle">
               <span className="grid size-10 place-items-center rounded-full bg-brand text-sm font-bold text-fg-on-brand" aria-hidden="true">
@@ -347,9 +347,9 @@ export function AppShell({ title, subtitle, below, action, greeting = false, chi
           </header>
           <main
             id="conteudo"
-            className="flex w-full max-w-[1112px] flex-col gap-5 px-5 pt-6 pb-28 lg:gap-6 lg:px-8 lg:py-4"
+            className="flex w-full max-w-[1112px] flex-col gap-5 px-5 pt-6 pb-28 lg:gap-6 lg:px-8 lg:py-4 print:max-w-none print:p-0"
           >
-            <div className="flex items-center gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex items-center gap-3 lg:flex-row lg:items-start lg:justify-between print:hidden">
               {back && (
                 <Link
                   href={back}
@@ -396,7 +396,7 @@ export function AppShell({ title, subtitle, below, action, greeting = false, chi
             <button
               type="button"
               onClick={exit}
-              className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-line bg-surface text-sm font-semibold text-fg-secondary lg:hidden"
+              className="flex min-h-12 items-center justify-center gap-2 rounded-full border border-line bg-surface text-sm font-semibold text-fg-secondary lg:hidden print:hidden"
             >
               <Icon name="log-out" size={16} />
               Sair da conta
