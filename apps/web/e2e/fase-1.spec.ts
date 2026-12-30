@@ -62,7 +62,7 @@ test("cadastro → confirmação → login → ativar MFA → login com o app �
   await expect(page.getByRole("button", { name: "Concluir" })).toBeDisabled();
   await page.getByRole("checkbox", { name: /Guardei/ }).check();
   await page.getByRole("button", { name: "Concluir" }).click();
-  await expect(page.getByRole("heading", { name: "Olá, Marina" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Resumo da sua saúde" })).toBeVisible();
   await page.goto("/perfil/seguranca");
   await expect(page.getByText("10 de 10 códigos de recuperação restantes")).toBeVisible();
   expect((await mailSubjects(email)).some((s) => /ativada/.test(s))).toBe(true);
@@ -73,7 +73,7 @@ test("cadastro → confirmação → login → ativar MFA → login com o app �
   await login(page, email);
   await expect(page.getByRole("heading", { name: "Verifique sua identidade" })).toBeVisible();
   await page.getByLabel("Código de 6 dígitos").fill(totp(secret, 1));
-  await expect(page.getByRole("heading", { name: "Olá, Marina" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Resumo da sua saúde" })).toBeVisible();
 
   // E com um código de recuperação
   await page.getByRole("button", { name: "Sair" }).click();
@@ -81,7 +81,7 @@ test("cadastro → confirmação → login → ativar MFA → login com o app �
   await page.getByRole("button", { name: "Usar código de recuperação" }).click();
   await page.getByLabel("Código de recuperação").fill(codes[0]);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("status")).toContainText("Restam 9 códigos");
+  await expect(page.getByText(/Restam 9 códigos/)).toBeVisible();
 
   // O mesmo código não serve duas vezes
   await page.getByRole("button", { name: "Sair" }).click();

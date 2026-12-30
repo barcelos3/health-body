@@ -1,62 +1,14 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import AxeBuilder from "@axe-core/playwright";
 
-import { API_URL, WEB_URL } from "../playwright.config";
+import { API_URL } from "../playwright.config";
 import consent from "../src/content/consent.json";
-import { apiToken, createVerifiedAccount, expect, login, skipMfaInvite, test, uploadViaApi } from "./helpers";
+import { apiToken, createVerifiedAccount, expect, login, skipMfaInvite, test } from "./helpers";
+import { as, getJson, loadSeries, summary, until } from "./series";
 
 /* e2e da Fase 4 (PRs 8 e 9): a série sintética de 5 coletas da mesma pessoa passa pela pipeline inteira (antivírus, leitura
    com o provedor falso, que responde pelas colunas do texto porque não há gravação para estes laudos, normalização e a
    análise no worker) e chega às telas: estado de cada resultado, aviso de valor crítico e a página do analito. E o
    consentimento dos insights, ligado e desligado em Privacidade. */
-
-const SERIES = join(process.cwd(), "../../tests/fixtures/series");
-const summary = JSON.parse(readFileSync(join(SERIES, "series.json"), "utf-8"));
-const HEADERS = { "content-type": "application/json", "x-requested-with": "health-body", origin: WEB_URL };
-const as = (token: string) => ({ ...HEADERS, authorization: `Bearer ${token}` });
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- respostas da API lidas só para conferir campos
-async function getJson(token: string, path: string): Promise<Record<string, any>> {
-  return (await fetch(`${API_URL}${path}`, { headers: as(token) })).json();
-}
-
-async function until<T>(what: string, fn: () => Promise<T | null>, timeoutMs = 120_000): Promise<T> {
-  const end = Date.now() + timeoutMs;
-  while (Date.now() < end) {
-    const value = await fn();
-    if (value !== null) return value;
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw new Error(`não aconteceu: ${what}`);
-}
-
-/** Envia a série, espera cada leitura terminar e confirma o que ficou em revisão, como a pessoa faria. */
-async function loadSeries(token: string): Promise<string[]> {
-  const r = await fetch(`${API_URL}/v1/me/consents`, {
-    method: "POST",
-    headers: as(token),
-    body: JSON.stringify({ type: "ai_processing", version: consent.ai_processing.version }),
-  });
-  expect(r.status).toBe(200);
-  const exams: string[] = [];
-  for (const d of summary.documents) {
-    const id = await uploadViaApi(token, d.file, readFileSync(join(SERIES, d.file)));
-    const doc = await until(`leitura de ${d.file}`, async () => {
-      const doc = await getJson(token, `/v1/documents/${id}`);
-      return ["ready", "review", "failed"].includes(doc.status) ? doc : null;
-    });
-    expect(doc.status).not.toBe("failed");
-    const exam = doc.exam.id as string;
-    if (doc.status === "review") {
-      const c = await fetch(`${API_URL}/v1/exams/${exam}/confirm`, { method: "POST", headers: as(token) });
-      expect(c.status).toBe(200);
-    }
-    exams.push(exam);
-  }
-  return exams;
-}
 
 test("série de 5 coletas: análise no worker, página do analito e aviso de valor crítico", async ({ page }) => {
   test.setTimeout(300_000);
