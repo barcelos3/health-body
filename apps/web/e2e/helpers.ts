@@ -103,7 +103,7 @@ export async function login(page: Page, email: string, password = PASSPHRASE): P
 export async function skipMfaInvite(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "Proteja sua conta" })).toBeVisible();
   await page.getByRole("link", { name: "Agora não" }).click();
-  await expect(page.getByRole("heading", { name: /Olá/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /^(Olá|Resumo da sua saúde)/ })).toBeVisible();
 }
 
 /** Aviso da tela (o anunciador de rotas do Next também usa role="alert" e fica de fora). */

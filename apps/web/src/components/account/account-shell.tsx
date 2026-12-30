@@ -237,10 +237,26 @@ type AppShellProps = {
   below?: ReactNode;
   /** Botão à direita do título no desktop (ex.: "Selecionar arquivos"). */
   action?: ReactNode;
+  /** No celular, o título vira "Olá, Marina" com o dia da semana em cima (Resumo / Mobile). */
+  greeting?: boolean;
   children: ReactNode;
 };
 
-export function AppShell({ title, subtitle, below, action, children }: AppShellProps) {
+const WEEKDAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+/** "Terça, 24 dez", no fuso do navegador. */
+export function todayLabel(now = new Date()): string {
+  return `${WEEKDAYS[now.getDay()]}, ${now.getDate()} ${MONTHS[now.getMonth()]}`;
+}
+
+/** "Olá, Marina" com o primeiro nome; sem nome, só "Olá". */
+export function hello(name: string | null | undefined): string {
+  const first = (name ?? "").trim().split(/\s+/)[0];
+  return first ? `Olá, ${first}` : "Olá";
+}
+
+export function AppShell({ title, subtitle, below, action, greeting = false, children }: AppShellProps) {
   const router = useRouter();
   const back = backHref(usePathname());
   const [me, setMe] = useState<Me | null>(null);
@@ -311,7 +327,17 @@ export function AppShell({ title, subtitle, below, action, children }: AppShellP
                 </Link>
               )}
               <div className="min-w-0 flex-1">
-                <h1 className="text-2xl font-extrabold text-fg lg:text-4xl">{title}</h1>
+                {greeting && <p className="text-xs text-fg-secondary lg:hidden">{todayLabel()}</p>}
+                <h1 className="text-2xl font-extrabold text-fg lg:text-4xl">
+                  {greeting ? (
+                    <>
+                      <span className="lg:hidden">{hello(me.display_name)}</span>
+                      <span className="hidden lg:inline">{title}</span>
+                    </>
+                  ) : (
+                    title
+                  )}
+                </h1>
                 {subtitle && <p className="mt-1 hidden text-md text-fg-secondary lg:block">{subtitle}</p>}
               </div>
               {action && <div className="hidden shrink-0 lg:block">{action}</div>}

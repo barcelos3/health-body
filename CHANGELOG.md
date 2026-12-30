@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 5, PR 6: Resumo em `/` (substitui a página inicial provisória), com `GET /v1/dashboard`: pontuação geral com rótulo e diferença, categorias, exame em destaque com gráfico, até 3 insights, resultados do último exame e os estados vazio, lendo o primeiro exame e carregando. No celular, "Olá, {nome}" com o dia da semana. A série sintética dos e2e foi para `e2e/series.ts`, usada pelas Fases 4 e 5.
+
+### Adicionado
 - Fase 5, PR 5 (D2): navegação no celular. Barra de abas fixa (Resumo, Exames, Tendências, Documentos e o botão central "Enviar exames"), avatar que abre o Perfil, "Voltar" só nas telas de dentro, levando à aba de origem. e2e `fase-5.spec.ts` no Pixel 7: abas, alvos de 48 px, axe, nada escondido atrás da barra, sem rolagem lateral.
 
 ### Adicionado

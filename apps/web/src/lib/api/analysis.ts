@@ -22,3 +22,9 @@ export const getInsights = (analyte?: string) => call(api.GET("/v1/insights", { 
 
 /** Pede uma rodada; `409 consent_required` com os insights desligados e `429 insights_refresh_too_soon` cedo demais. */
 export const refreshInsights = () => call(api.POST("/v1/insights/refresh"));
+
+export type Dashboard = S["DashboardOut"];
+export type DashboardResult = S["DashboardResult"];
+
+/** Resumo (Fase 5, D7): tudo da tela inicial numa ida. */
+export const getDashboard = () => call(api.GET("/v1/dashboard"));

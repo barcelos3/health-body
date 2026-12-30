@@ -31,7 +31,7 @@ function dayNumber(iso: string): number {
   return Date.UTC(y, m - 1, d) / 86_400_000;
 }
 
-function referenceLabel(p: SeriesPoint | undefined, unit: string, fmt: (n: number) => string): string | null {
+export function referenceLabel(p: SeriesPoint | undefined, unit: string, fmt: (n: number) => string): string | null {
   if (!p || (p.ref_low === null && p.ref_high === null)) return null;
   const source = p.ref_source === "catalog" ? " (referência geral, o laudo não trouxe)" : "";
   if (p.ref_low !== null && p.ref_high !== null)
