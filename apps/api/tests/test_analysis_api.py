@@ -365,3 +365,102 @@ def test_destaque_desempata_pela_sequencia_e_pelas_coletas() -> None:
     assert _featured_slug(rows, {}) == "b"  # sem tendência: mais coletas
     assert _featured_slug([N(analyte_slug="z", status=None, n=1), rows[3]], {}) == "d"  # sem estado fica atrás
     assert _featured_slug([], {}) is None
+
+
+# --- comparar datas, analitos da pessoa e filtros de exames (Fase 5, PR 4) ---
+
+
+async def _two_collections(api: Api, h: dict[str, str]) -> tuple[uuid.UUID, dict[str, uuid.UUID], dict[str, uuid.UUID]]:
+    """A coleta de 2026-03-15 de `_analyzed` e uma anterior, de 2025-03-15, com a glicose em 80 (dentro da faixa)."""
+    user = await _me(api, h)
+    _, ids = await _analyzed(api, h)
+    _, old_exam, old = await _exam(api, h, status="ready", collected_at="2025-03-15")
+    await api.admin_exec(
+        "UPDATE observations SET unit_canonical_value = 80, value_num = 80, status = 'normal' WHERE id = :o",
+        user,
+        o=old["glicose"],
+    )
+    await api.admin_exec("UPDATE observations SET status = 'normal' WHERE id = :o", user, o=old["leucocitos"])
+    return old_exam, old, ids
+
+
+async def test_comparar_as_duas_ultimas_coletas_e_datas_escolhidas(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    h = await _user(api)
+    _, old, ids = await _two_collections(api, h)
+    r = await api.http.get("/v1/compare", headers=h)
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+    b = r.json()
+    assert (b["dates"], b["from"], b["to"]) == (["2025-03-15", "2026-03-15"], "2025-03-15", "2026-03-15")
+    glic, leuc = b["items"]  # piorou antes; sem direção (sem faixa) por último
+    assert glic["analyte"]["slug"] == "glicose-jejum" and glic["before"]["observation_id"] == str(old["glicose"])
+    assert (glic["before"]["value"], glic["after"]["value"]) == ("80", "9.2")
+    assert (glic["change"], glic["change_pct"], glic["movement"], glic["direction"]) == (
+        "-70.8",
+        "-88.5",
+        "down",
+        "worsening",
+    )
+    assert (glic["before"]["status"], glic["after"]["status"]) == ("normal", "attention")
+    assert leuc["analyte"]["slug"] == "leucocitos" and leuc["after"]["observation_id"] == str(ids["leucocitos"])
+    assert (leuc["movement"], leuc["direction"], leuc["change"]) == ("flat", None, "0")
+    assert b["counts"] == {"improved": 0, "worsened": 1, "stable": 0, "other": 1}
+    assert b["rules_version"] >= 2
+    chosen = (await api.http.get("/v1/compare?from=2025-03-15&to=2026-03-15", headers=h)).json()
+    assert chosen["items"] == b["items"]
+
+
+async def test_comparar_datas_invalidas_ou_com_uma_coleta(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    h = await _user(api)
+    await _analyzed(api, h)
+    one = (await api.http.get("/v1/compare", headers=h)).json()
+    assert (one["dates"], one["from"], one["to"], one["items"]) == (["2026-03-15"], None, None, [])
+    for q, err in (
+        ("from=2024-01-01&to=2026-03-15", [{"field": "from", "code": "no_collection"}]),
+        ("from=2026-03-15&to=2026-03-15", [{"field": "from", "code": "not_before"}]),
+        ("to=2026-03-15", [{"field": "from", "code": "no_collection"}]),
+    ):
+        r = await api.http.get(f"/v1/compare?{q}", headers=h)
+        assert (r.status_code, r.json()["errors"]) == (422, err), q
+
+
+async def test_analitos_da_pessoa_para_a_busca(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    a, other = await _user(api), await _user(api)
+    await _two_collections(api, a)
+    b = (await api.http.get("/v1/analytes/mine", headers=a)).json()["analytes"]
+    assert [x["analyte"]["slug"] for x in b] == ["leucocitos", "glicose-jejum"]  # ordem das categorias
+    glic = b[1]
+    assert (glic["collections"], glic["last_collected_at"], glic["last_value"], glic["last_status"]) == (
+        2, "2026-03-15", "9.2", "attention"
+    )  # fmt: skip
+    assert isinstance(glic["synonyms"], list) and all(isinstance(x, str) for x in glic["synonyms"])
+    assert (await api.http.get("/v1/analytes/mine", headers=other)).json()["analytes"] == []
+    # O catálogo inteiro (revisão) continua em /v1/analytes.
+    assert len((await api.http.get("/v1/analytes", headers=a)).json()["analytes"]) >= 60
+    for path in ("/v1/compare", "/v1/analytes/mine"):
+        assert (await api.http.get(path)).status_code == 401
+
+
+async def test_filtros_da_lista_de_exames(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    h = await _user(api)
+    user = await _me(api, h)
+    old_exam, _, _ = await _two_collections(api, h)
+    await api.admin_exec("UPDATE exams SET lab_name = 'Diagnósticos 50%_Norte' WHERE id = :e", user, e=old_exam)
+
+    async def ids(q: str = "") -> list[str]:
+        r = await api.http.get(f"/v1/exams?{q}", headers=h)
+        assert r.status_code == 200, r.text
+        return [e["collected_at"] for e in r.json()["exams"]]
+
+    assert sorted(await ids()) == ["2025-03-15", "2026-03-15"]
+    assert await ids("from=2026-01-01") == ["2026-03-15"]
+    assert await ids("to=2025-12-31") == ["2025-03-15"]
+    assert await ids("lab=fict") == ["2026-03-15"]
+    assert await ids("lab=50%25_") == ["2025-03-15"]  # % e _ do texto são literais
+    assert await ids("lab=5%25%25") == []
+    assert await ids("out_of_range=true") == ["2026-03-15"]  # a coleta antiga só tem resultados normais
+    r = await api.http.get("/v1/exams?from=2026-03-16&to=2026-03-15", headers=h)
+    assert (r.status_code, r.json()["errors"][0]["code"]) == (422, "after_to")

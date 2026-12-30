@@ -655,3 +655,55 @@ class DashboardOut(BaseModel):
     critical: list[CriticalResult]
     rules_version: int | None
     clinical_review: Literal["pending", "reviewed"]
+
+
+# --- comparar e analitos (Fase 5, PR 4) ---
+
+
+class CompareSide(BaseModel):
+    observation_id: uuid.UUID
+    value: Decimal
+    value_qualifier: Qualifier | None
+    status: ObsStatus | None
+    status_side: Side | None
+
+
+class CompareItem(BaseModel):
+    analyte: AnalyteRef
+    before: CompareSide
+    after: CompareSide
+    change: Decimal
+    change_pct: Decimal | None
+    movement: Literal["up", "down", "flat"] | None  # nulo: algum dos dois valores com "<" ou ">"
+    direction: Literal["improving", "stable", "worsening"] | None  # nulo: sem faixa ou sem movimento calculável
+
+
+class CompareCounts(BaseModel):
+    improved: int
+    worsened: int
+    stable: int
+    other: int  # sem direção (sem faixa ou com "<"/">")
+
+
+class CompareOut(BaseModel):
+    dates: list[date]  # todas as datas de coleta, da mais antiga para a mais nova
+    from_: date | None = Field(serialization_alias="from")
+    to: date | None
+    items: list[CompareItem]  # pioraram, melhoraram, estáveis, outros; na ordem das categorias
+    counts: CompareCounts
+    rules_version: int
+    clinical_review: Literal["pending", "reviewed"]
+
+
+class AnalyteSummary(BaseModel):
+    analyte: AnalyteRef
+    synonyms: list[str]
+    collections: int
+    last_collected_at: date
+    last_value: Decimal
+    last_value_qualifier: Qualifier | None
+    last_status: ObsStatus | None
+
+
+class MyAnalytesOut(BaseModel):
+    analytes: list[AnalyteSummary]

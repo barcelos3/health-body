@@ -133,15 +133,33 @@ async def list_exams(
     auth: AuthedDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     before: datetime | None = None,
-) -> ExamsOut:
-    """Do mais novo ao mais antigo (pela leitura). `before` (o `next_before` da página anterior) pega a seguinte."""
+    from_: Annotated[date | None, Query(alias="from")] = None,
+    to: date | None = None,
+    lab: Annotated[str | None, Query(min_length=1, max_length=120)] = None,
+    out_of_range: bool = False,
+) -> ExamsOut | Response:
+    """Do mais novo ao mais antigo (pela leitura). `before` (o `next_before` da página anterior) pega a seguinte.
+
+    Filtros (Fase 5, D10): `from` e `to` pela data da coleta (inclusivas; exame sem data fica de fora quando há
+    filtro de data), `lab` por parte do nome do laboratório (sem diferenciar maiúsculas) e `out_of_range` só os
+    exames com algum resultado em atenção, alterado ou crítico."""
+    if from_ is not None and to is not None and from_ > to:
+        return problem(422, "Dados inválidos", errors=[{"field": "from", "code": "after_to"}])
+    pattern = None
+    if lab is not None:
+        pattern = "%" + lab.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
     rows = (
         await auth.db.execute(
             text(
                 _SUMMARY + "WHERE (CAST(:b AS timestamptz) IS NULL OR e.created_at < CAST(:b AS timestamptz)) "
-                "GROUP BY e.id ORDER BY e.created_at DESC, e.id DESC LIMIT :n"
+                "AND (CAST(:f AS date) IS NULL OR e.collected_at >= CAST(:f AS date)) "
+                "AND (CAST(:t AS date) IS NULL OR e.collected_at <= CAST(:t AS date)) "
+                "AND (CAST(:l AS text) IS NULL OR e.lab_name ILIKE CAST(:l AS text)) "
+                "GROUP BY e.id "
+                "HAVING NOT :o OR count(o.id) FILTER (WHERE o.status IN ('attention', 'abnormal', 'critical')) > 0 "
+                "ORDER BY e.created_at DESC, e.id DESC LIMIT :n"
             ),
-            {"b": before, "n": limit + 1},
+            {"b": before, "n": limit + 1, "f": from_, "t": to, "l": pattern, "o": out_of_range},
         )
     ).all()
     page = rows[:limit]

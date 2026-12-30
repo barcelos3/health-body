@@ -28,7 +28,7 @@
 ### 2.1 API (só leitura do que o worker gravou, mais a comparação na hora)
 - `GET /v1/dashboard` (D7): nota atual e a da coleta anterior (diferença), cobertura e rótulo (D3), categorias com nota, exame em destaque (D8) com a série, até 3 insights (a mesma ordem de `GET /v1/insights`), o último exame com estado e direção de cada resultado e os críticos para o aviso fixo. Base: número de exames prontos e data do último.
 - `GET /v1/compare?from=AAAA-MM-DD&to=AAAA-MM-DD` (D6, D11): para cada analito com coleta nas duas datas, valor antes e depois, variação absoluta e em %, direção pela mesma regra da tendência de 2 coletas e o estado em cada data; contagens de melhoraram, pioraram e estáveis. Sem as datas, as duas últimas coletas. Datas sem coleta: `422`.
-- `GET /v1/analytes` (D4, D11): os analitos que a pessoa tem, com nome, sinônimos, categoria, unidade, última coleta e estado. Serve à busca e à escolha de "Comparar analitos".
+- `GET /v1/analytes/mine` (D4, D11; **refinamento no PR 4:** `GET /v1/analytes` já é o catálogo da revisão): os analitos que a pessoa tem, com nome, sinônimos, categoria, unidade, última coleta e estado. Serve à busca e à escolha de "Comparar analitos".
 - `GET /v1/exams` ganha os filtros `from`, `to`, `lab` e `out_of_range` (D10).
 - Todas com RLS e `no-store`, testadas com duas pessoas; contrato OpenAPI e tipos do web atualizados.
 
@@ -107,4 +107,5 @@ Já existem e foram aprovados: **Resumo / Desktop e Mobile** e **Tendências / D
 | 0 · Penpot e plano | Feito (#75) |
 | 1 · `status.py` e `trend.py` em `health_body_api.analysis` (D6), testes de propriedades junto, sem mudança de comportamento | Feito (#76) |
 | 2 · Regras v2 com os rótulos da nota (D3), teste de que v1 e v2 dão as mesmas notas e estados na série, pacote do revisor | Feito (#77) |
-| 3 · `GET /v1/dashboard` (D7, D8) com testes de duas pessoas, desempate do destaque, vazio e lendo | Feito |
+| 3 · `GET /v1/dashboard` (D7, D8) com testes de duas pessoas, desempate do destaque, vazio e lendo | Feito (#78) |
+| 4 · `GET /v1/compare`, `GET /v1/analytes/mine` e os filtros de `GET /v1/exams` (D4, D6, D10, D11) | Feito |
