@@ -336,7 +336,7 @@ describe("página do analito", () => {
     routes["GET /api/v1/analytes/ldl/series"] = () => json(200, series([]));
     render(<AnalytePage slug="ldl" />);
     expect(await screen.findByText("Ainda não há resultados deste exame")).toBeDefined();
-    expect(screen.getByRole("link", { name: "Enviar exames" })).toHaveAttribute("href", "/documentos");
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Enviar exames" })).toHaveAttribute("href", "/documentos");
     cleanup();
 
     const k = { ...LDL, slug: "potassio", name: "Potássio", canonical_unit: "mmol/L", decimals: 1 };

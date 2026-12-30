@@ -108,4 +108,5 @@ Já existem e foram aprovados: **Resumo / Desktop e Mobile** e **Tendências / D
 | 1 · `status.py` e `trend.py` em `health_body_api.analysis` (D6), testes de propriedades junto, sem mudança de comportamento | Feito (#76) |
 | 2 · Regras v2 com os rótulos da nota (D3), teste de que v1 e v2 dão as mesmas notas e estados na série, pacote do revisor | Feito (#77) |
 | 3 · `GET /v1/dashboard` (D7, D8) com testes de duas pessoas, desempate do destaque, vazio e lendo | Feito (#78) |
-| 4 · `GET /v1/compare`, `GET /v1/analytes/mine` e os filtros de `GET /v1/exams` (D4, D6, D10, D11) | Feito |
+| 4 · `GET /v1/compare`, `GET /v1/analytes/mine` e os filtros de `GET /v1/exams` (D4, D6, D10, D11) | Feito (#79) |
+| 5 · Navegação no celular: abas, enviar, avatar e voltar (D2) | Feito |

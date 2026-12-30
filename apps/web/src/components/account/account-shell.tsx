@@ -43,6 +43,74 @@ export function initials(name: string | null | undefined, email: string): string
   return email.slice(0, 2).toUpperCase();
 }
 
+/** Telas de primeiro nível no celular (abas): nelas não há "voltar". */
+const TOP_LEVEL = ["/", "/exames", "/tendencias", "/documentos"];
+
+/** Para onde o "voltar" do celular leva: a aba de que a tela faz parte (`/exames/123` → `/exames`), senão o Resumo. */
+export function backHref(pathname: string): string | null {
+  if (TOP_LEVEL.includes(pathname)) return null;
+  const first = `/${pathname.split("/")[1] ?? ""}`;
+  return TOP_LEVEL.includes(first) && first !== "/" ? first : "/";
+}
+
+/* Barra de abas do celular (Penpot: Barra de abas, D2 do plano da Fase 5): Resumo, Exames, Tendências e Documentos, com
+   o botão central "Enviar exames", que é uma ação (leva a Documentos para escolher os arquivos), não uma aba. Fixa no
+   rodapé, alvos de 48 px e a área segura do iPhone. Insights se abre pelo Resumo e pelo exame; o Perfil, pelo avatar. */
+const TAB_ITEMS: { icon: IconName; label: string; href?: string }[] = [
+  { icon: "layout-grid", label: "Resumo", href: "/" },
+  { icon: "flask-conical", label: "Exames", href: "/exames" },
+  { icon: "trending-up", label: "Tendências" },
+  { icon: "file-text", label: "Documentos", href: "/documentos" },
+];
+
+function MobileTabs() {
+  const pathname = usePathname();
+  const tab = (t: (typeof TAB_ITEMS)[number]) =>
+    t.href ? (
+      <Link
+        key={t.label}
+        href={t.href}
+        aria-current={active(pathname, t.href) ? "page" : undefined}
+        className={`flex min-h-12 flex-1 flex-col items-center justify-center gap-1 text-[11px] ${
+          active(pathname, t.href) ? "font-semibold text-brand" : "text-fg-secondary"
+        }`}
+      >
+        <Icon name={t.icon} size={20} />
+        {t.label}
+      </Link>
+    ) : (
+      <span
+        key={t.label}
+        aria-disabled="true"
+        className="flex min-h-12 flex-1 flex-col items-center justify-center gap-1 text-[11px] text-fg-muted"
+      >
+        <Icon name={t.icon} size={20} />
+        {t.label}
+        <span className="sr-only">(em breve)</span>
+      </span>
+    );
+  return (
+    <nav
+      aria-label="Abas"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+    >
+      <div className="mx-auto flex max-w-lg items-end px-2 pt-1.5 pb-1.5">
+        {TAB_ITEMS.slice(0, 2).map(tab)}
+        <div className="flex flex-1 justify-center">
+          <Link
+            href="/documentos"
+            aria-label="Enviar exames"
+            className="-mt-6 grid size-14 place-items-center rounded-full bg-brand text-fg-on-brand shadow-lg"
+          >
+            <Icon name="upload-cloud" size={24} />
+          </Link>
+        </div>
+        {TAB_ITEMS.slice(2).map(tab)}
+      </div>
+    </nav>
+  );
+}
+
 /** Item do menu ativo também nas páginas de dentro (`/exames/123` ativa Exames). */
 function active(pathname: string, href: string): boolean {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
@@ -174,6 +242,7 @@ type AppShellProps = {
 
 export function AppShell({ title, subtitle, below, action, children }: AppShellProps) {
   const router = useRouter();
+  const back = backHref(usePathname());
   const [me, setMe] = useState<Me | null>(null);
 
   const reload = useCallback(async () => {
@@ -218,26 +287,41 @@ export function AppShell({ title, subtitle, below, action, children }: AppShellP
       <div className="flex min-h-dvh bg-canvas">
         <Sidebar onExit={exit} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="hidden items-center justify-end gap-3 px-8 pt-8 lg:flex">
-            <span className="grid size-10 place-items-center rounded-full bg-brand text-sm font-bold text-fg-on-brand" aria-hidden="true">
-              {initials(me.display_name, me.email)}
-            </span>
-            <span className="text-sm font-medium text-fg">{me.display_name ?? me.email}</span>
+          <header className="hidden items-center justify-end px-8 pt-8 lg:flex">
+            <Link href="/perfil" className="flex min-h-12 items-center gap-3 rounded-full pr-2 hover:bg-subtle">
+              <span className="grid size-10 place-items-center rounded-full bg-brand text-sm font-bold text-fg-on-brand" aria-hidden="true">
+                {initials(me.display_name, me.email)}
+              </span>
+              <span className="text-sm font-medium text-fg">{me.display_name ?? me.email}</span>
+              <span className="sr-only">: abrir o perfil</span>
+            </Link>
           </header>
-          <main id="conteudo" className="flex w-full max-w-[1112px] flex-col gap-5 px-5 py-6 lg:gap-6 lg:px-8 lg:py-4">
+          <main
+            id="conteudo"
+            className="flex w-full max-w-[1112px] flex-col gap-5 px-5 pt-6 pb-28 lg:gap-6 lg:px-8 lg:py-4"
+          >
             <div className="flex items-center gap-3 lg:flex-row lg:items-start lg:justify-between">
-              <Link
-                href="/"
-                aria-label="Voltar"
-                className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface text-fg lg:hidden"
-              >
-                <Icon name="chevron-left" />
-              </Link>
+              {back && (
+                <Link
+                  href={back}
+                  aria-label="Voltar"
+                  className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface text-fg lg:hidden"
+                >
+                  <Icon name="chevron-left" />
+                </Link>
+              )}
               <div className="min-w-0 flex-1">
                 <h1 className="text-2xl font-extrabold text-fg lg:text-4xl">{title}</h1>
                 {subtitle && <p className="mt-1 hidden text-md text-fg-secondary lg:block">{subtitle}</p>}
               </div>
               {action && <div className="hidden shrink-0 lg:block">{action}</div>}
+              <Link
+                href="/perfil"
+                aria-label="Perfil"
+                className="grid size-11 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-fg-on-brand lg:hidden"
+              >
+                {initials(me.display_name, me.email)}
+              </Link>
             </div>
             {below}
             {children}
@@ -253,6 +337,7 @@ export function AppShell({ title, subtitle, below, action, children }: AppShellP
           </main>
         </div>
       </div>
+      <MobileTabs />
     </Ctx.Provider>
   );
 }

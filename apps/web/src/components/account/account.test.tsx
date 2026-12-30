@@ -7,7 +7,7 @@ const replace = vi.fn();
 let pathname = "/perfil";
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace, push: vi.fn() }), usePathname: () => pathname }));
 
-import { AccountShell, initials } from "./account-shell";
+import { AccountShell, backHref, initials } from "./account-shell";
 import { groupSecret, MfaSetup } from "./mfa-setup";
 import { AUDIT_LABELS, PrivacyPage } from "./privacy-page";
 import { parseWeight, ProfilePage } from "./profile-page";
@@ -95,9 +95,35 @@ describe("moldura da conta", () => {
     expect(screen.getAllByText("Marina Alves").length).toBeGreaterThan(0);
     const current = screen.getAllByRole("link", { current: "page" }).map((l) => l.textContent);
     expect(current).toContain("Segurança");
-    expect(screen.getByRole("link", { name: "Exames" })).toHaveAttribute("href", "/exames");
-    expect(screen.getByText("Tendências").closest("[aria-disabled]")).toBeTruthy(); // ainda não existe
+    const menu = screen.getByRole("navigation", { name: "Menu principal" });
+    expect(within(menu).getByRole("link", { name: "Exames" })).toHaveAttribute("href", "/exames");
+    expect(within(menu).getByText("Tendências").closest("[aria-disabled]")).toBeTruthy(); // tela no PR 7
     expect(screen.getByRole("button", { name: "Sair da conta" })).toBeInTheDocument(); // celular
+    // Celular (Fase 5, D2): abas, "Enviar exames" no meio, avatar para o Perfil e "voltar" na tela de dentro.
+    const tabs = screen.getByRole("navigation", { name: "Abas" });
+    expect(within(tabs).getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/", "/exames", "/documentos", "/documentos"]);
+    expect(within(tabs).getByRole("link", { name: "Enviar exames" })).toBeInTheDocument();
+    expect(within(tabs).getByText("Tendências").closest("[aria-disabled]")).toBeTruthy();
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Perfil" })).toHaveAttribute("href", "/perfil");
+    expect(screen.getByRole("link", { name: "Voltar" })).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: /abrir o perfil/ })).toHaveAttribute("href", "/perfil");
+  });
+
+  it("aba ativa e voltar só nas telas de dentro", async () => {
+    pathname = "/exames";
+    inShell(<p>conteúdo</p>);
+    await screen.findByText("conteúdo");
+    const tabs = screen.getByRole("navigation", { name: "Abas" });
+    expect(within(tabs).getByRole("link", { current: "page" })).toHaveTextContent("Exames");
+    expect(screen.queryByRole("link", { name: "Voltar" })).toBeNull();
+  });
+
+  it("para onde o voltar leva", () => {
+    expect(["/", "/exames", "/documentos", "/tendencias"].map(backHref)).toEqual([null, null, null, null]);
+    expect(backHref("/exames/123")).toBe("/exames");
+    expect(backHref("/exames/analito/ldl")).toBe("/exames");
+    expect(backHref("/insights")).toBe("/");
+    expect(backHref("/perfil/seguranca")).toBe("/");
   });
 });
 
