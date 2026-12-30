@@ -180,6 +180,7 @@ async def _read(deps: ReadDeps, user: uuid.UUID, doc: uuid.UUID) -> str:
         await base.publish(user, [reused])
         return str(status or "review")
 
+    await _event(deps, user, doc, "extracting")  # etapa 3 de 5 na tela (D12 da Fase 5)
     extraction: Extraction = await asyncio.to_thread(
         extract,
         clean,
@@ -200,6 +201,7 @@ async def _read(deps: ReadDeps, user: uuid.UUID, doc: uuid.UUID) -> str:
         await _record_run(deps, user, doc, extraction, "empty", ocr_pages)
         return await _fail(deps, user, doc, "no_results")
 
+    await _event(deps, user, doc, "analyzing")  # etapa 4 de 5
     exam = normalize(extraction, ordered, deps.catalog, person)
     if exam_reasons:
         exam = NormalizedExam(exam.lab_name, exam.collected_at, exam.results, (*exam.reasons, *exam_reasons))

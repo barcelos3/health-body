@@ -113,4 +113,5 @@ Já existem e foram aprovados: **Resumo / Desktop e Mobile** e **Tendências / D
 | 6 · Resumo em `/` com `GET /v1/dashboard`: nota, categorias, destaque, insights, últimos resultados; vazio, lendo e carregando | Feito (#81) |
 | 7 · Tendências: evolução da nota, desde a última coleta, o que mudou, atenção à direção; link no menu e nas abas | Feito (#82) |
 | 8 · Comparar datas e Comparar analitos (D11) | Feito (#83) |
-| 9 · Busca nos exames e laudos da pessoa (D4) | Feito |
+| 9 · Busca nos exames e laudos da pessoa (D4) | Feito (#84) |
+| 10 · Filtros em Exames na URL (D10) e a etapa da leitura em Documentos e no Resumo (D12) | Feito |

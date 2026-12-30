@@ -1169,6 +1169,24 @@
             "title": "Reading",
             "type": "integer"
           },
+          "reading_step": {
+            "anyOf": [
+              {
+                "enum": [
+                  "checking",
+                  "reading_text",
+                  "reading_scans",
+                  "extracting",
+                  "analyzing"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reading Step"
+          },
           "rules_version": {
             "anyOf": [
               {
@@ -1602,6 +1620,24 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "enum": [
+                  "checking",
+                  "reading_text",
+                  "reading_scans",
+                  "extracting",
+                  "analyzing"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
           },
           "stored_at": {
             "anyOf": [

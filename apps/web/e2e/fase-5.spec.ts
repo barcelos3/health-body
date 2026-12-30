@@ -289,3 +289,48 @@ test("@celular busca pelo botão do topo", async ({ page }) => {
   await expect(page).toHaveURL(/\/exames\/analito\/glicose/);
   await expect(dialog).toHaveCount(0);
 });
+
+test("filtros em Exames ficam na URL: laboratório, período, fora da faixa e voltar", async ({ page }) => {
+  test.setTimeout(300_000);
+  const email = await createVerifiedAccount("filtros");
+  const token = await apiToken(email);
+  await loadSeries(token);
+  const labs = [...new Set((await getJson(token, "/v1/exams")).exams.map((e: { lab_name: string }) => e.lab_name))] as string[];
+  expect(labs.length).toBe(2);
+  await login(page, email);
+  await skipMfaInvite(page);
+  await page.goto("/exames");
+  const list = page.getByRole("list", { name: "Laudos lidos" });
+  await expect(list.getByRole("listitem")).toHaveCount(5);
+  const filters = page.getByRole("group", { name: "Filtros" });
+  await filters.getByRole("combobox", { name: "Laboratório" }).selectOption(labs[0]);
+  await expect(page).toHaveURL(new RegExp(`/exames\\?laboratorio=${encodeURIComponent(labs[0]).replace(/%20/g, "\\+")}$`));
+  await expect(page.getByText(/· 1 filtro$/)).toBeVisible();
+  const byLab = await list.getByRole("listitem").count();
+  expect(byLab).toBeGreaterThan(0);
+  expect(byLab).toBeLessThan(5);
+  await axeOk(page);
+  // Recarregar mantém o filtro; abrir um laudo e voltar também; "Limpar filtros" volta a tudo.
+  await page.reload();
+  await expect(list.getByRole("listitem")).toHaveCount(byLab);
+  await list.getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/exames\/[0-9a-f-]{36}/);
+  await page.goBack();
+  await expect(page.getByText(/· 1 filtro$/)).toBeVisible();
+  await expect(list.getByRole("listitem")).toHaveCount(byLab);
+  await page.getByRole("button", { name: "Limpar filtros" }).click();
+  await expect(page).toHaveURL(/\/exames$/);
+  await expect(list.getByRole("listitem")).toHaveCount(5);
+  // Fora da faixa usa o estado de cada resultado, que o worker calcula depois da leitura.
+  await until("análise das 5 coletas", async () => ((await getJson(token, "/v1/scores")).history?.length === 5 ? true : null));
+  await page.goto("/exames?fora=1");
+  await expect(page.getByRole("button", { name: "Fora da faixa" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText(/· 1 filtro$/)).toBeVisible();
+  // O período conta a partir de hoje: aqui só o estado do botão e a URL, sem contar laudos (a série tem datas fixas).
+  await page.getByRole("group", { name: "Período" }).getByRole("button", { name: "6 meses" }).click();
+  await expect(page).toHaveURL(/\/exames\?periodo=6m&fora=1$/);
+  await expect(page.getByRole("group", { name: "Período" }).getByRole("button", { name: "6 meses" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});

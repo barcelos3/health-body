@@ -116,7 +116,9 @@ async def test_laudo_guardado_vira_exame_com_resultados(base: Deps, make_person:
     assert {r.value_text for r in rows} == {t["value_text"] for t in truth["results"]}
     runs = await person.sql("SELECT outcome, model, tokens_in FROM extraction_runs WHERE document_id = :d", d=doc)
     assert [(r.outcome, r.model) for r in runs] == [("ok", "gpt-4.1-2025-04-14")] and runs[0].tokens_in > 0
-    assert ("read", "started") in await person.events(doc) and ("read", "done") in await person.events(doc)
+    # As etapas na ordem em que a tela mostra (D12 da Fase 5): ler o texto, extrair, analisar, pronto.
+    read_events = [st for stage, st in await person.events(doc) if stage == "read"]
+    assert read_events == ["started", "extracting", "analyzing", "done"]
 
 
 async def test_nova_leitura_nao_chama_o_provedor_de_novo(base: Deps, make_person: Callable[..., Any]) -> None:

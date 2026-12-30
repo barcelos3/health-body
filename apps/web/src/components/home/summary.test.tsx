@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EMAIL_FIXTURE } from "@/components/auth/test-fixtures";
@@ -214,6 +214,30 @@ describe("Resumo", () => {
     expect(await screen.findByText(/2 documentos em leitura/)).toBeInTheDocument();
   });
 
+  it("lendo: as 5 etapas com a atual e as feitas, e pergunta de novo até a leitura terminar", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let n = 0;
+    dashboard = () => {
+      n += 1;
+      return json(200, n < 3 ? { ...EMPTY, reading: 1, reading_step: n === 1 ? "extracting" : "analyzing" } : FULL);
+    };
+    render(<SummaryPage />);
+    const steps = await screen.findByRole("list", { name: "Etapas da leitura" });
+    const items = within(steps).getAllByRole("listitem");
+    expect(items).toHaveLength(5);
+    expect(items[2]).toHaveAttribute("aria-current", "step");
+    expect(items[2]).toHaveTextContent("Extraindo os resultados (etapa 3 de 5)");
+    expect(items[0]).toHaveTextContent("(feito)");
+    expect(items[4]).not.toHaveTextContent("(feito)");
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await screen.findByText("Analisando os resultados (etapa 4 de 5)")).toBeInTheDocument();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await screen.findByRole("region", { name: "Pontuação geral" })).toBeInTheDocument();
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(n).toBe(3); // com a leitura pronta, para de perguntar
+    vi.useRealTimers();
+  });
+
   it("insights desligados convidam a ligar; crítico mostra o aviso fixo; código de recuperação avisa", async () => {
     dashboard = () =>
       json(200, {
@@ -236,11 +260,13 @@ describe("Resumo", () => {
   });
 
   it("carregando e erro", async () => {
-    let release: (r: Response) => void = () => undefined;
+    let release: ((r: Response) => void) | null = null;
     dashboard = () => new Promise<Response>((r) => (release = r)) as unknown as Response;
     render(<SummaryPage />);
     expect(await screen.findByText("Carregando o resumo…")).toBeInTheDocument();
-    release(json(500, { type: "about:blank", title: "Erro", status: 500, code: "internal" }));
+    // Responde só depois de o pedido sair (a tela mostra "Carregando…" antes disso).
+    await waitFor(() => expect(release).not.toBeNull());
+    release!(json(500, { type: "about:blank", title: "Erro", status: 500, code: "internal" }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
 

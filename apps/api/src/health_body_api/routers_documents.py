@@ -43,6 +43,7 @@ from health_body_api.deps import (
 from health_body_api.downloads import DownloadTickets, Ticket
 from health_body_api.errors import problem, rate_limited
 from health_body_api.queue import TaskQueue, request_analysis
+from health_body_api.reading_step import LAST_READ_EVENT, reading_step
 from health_body_api.schemas import (
     DocumentCreated,
     DocumentCreateIn,
@@ -84,7 +85,7 @@ RedisDep = Annotated[Redis, Depends(get_redis)]
 
 _COLUMNS = (
     "id, filename_enc, size_bytes, status, reject_reason, fail_reason, page_count, created_at, uploaded_at, stored_at, "
-    "quarantine_key, storage_key"
+    f"quarantine_key, storage_key, {LAST_READ_EVENT}"
 )
 # Documentos que ocupam espaço e contam no limite: recusados e expirados não contam.
 _LIVE = "status NOT IN ('rejected', 'expired')"
@@ -106,6 +107,7 @@ def _out(row: object, cipher: ColumnCipher, user_id: uuid.UUID, exam: DocumentEx
         uploaded_at=r.uploaded_at,  # type: ignore[attr-defined]
         stored_at=r.stored_at,  # type: ignore[attr-defined]
         exam=exam,
+        step=reading_step(r.status, getattr(r, "read_event", None)),  # type: ignore[attr-defined]
     )
 
 
