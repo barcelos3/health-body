@@ -1,0 +1,97 @@
+{
+ "tipo": "sequencia",
+ "tema": "escuro",
+ "largura": 1800,
+ "passo_linha": 56,
+ "altura": 790,
+ "duracao": 24,
+ "saida": "health-body-exportar-dados.svg",
+ "titulo": "Health Body · Exportar os dados (Fase 6, D1)",
+ "subtitulo": "O ZIP é preparado pelo worker, cifrado com a chave da pessoa e apagado em 24 horas.",
+ "descricao": "Sequência da exportação: a pessoa pede com a senha, a API cria o pedido e enfileira, o worker lê os dados e decifra os PDFs, monta o ZIP com o JSON validado, cifra e guarda por 24 horas, avisa por e-mail e pela tela, e a pessoa baixa por um link de uso único.",
+ "participantes": [
+  {
+   "nome": "Pessoa",
+   "sub": "navegador",
+   "cor": "ciano"
+  },
+  {
+   "nome": "Web",
+   "sub": "Next.js",
+   "cor": "ciano"
+  },
+  {
+   "nome": "API",
+   "sub": "FastAPI",
+   "cor": "ciano"
+  },
+  {
+   "nome": "PostgreSQL",
+   "sub": "RLS",
+   "cor": "verde"
+  },
+  {
+   "nome": "Fila e worker",
+   "sub": "Celery",
+   "cor": "ambar"
+  },
+  {
+   "nome": "Armazenamento",
+   "sub": "exportações, 24 h",
+   "cor": "violeta"
+  },
+  {
+   "nome": "E-mail",
+   "sub": "SMTP",
+   "cor": "cinza"
+  }
+ ],
+ "mensagens": [
+  {
+   "de": "Pessoa",
+   "para": "Web",
+   "rotulo": "Exportar meus dados (senha)"
+  },
+  {
+   "de": "Web",
+   "para": "API",
+   "rotulo": "POST /me/exports (1 por hora)"
+  },
+  {
+   "de": "API",
+   "para": "Fila e worker",
+   "rotulo": "pedido pending e tarefa build_export"
+  },
+  {
+   "de": "Fila e worker",
+   "para": "PostgreSQL",
+   "rotulo": "lê tudo da pessoa (RLS)"
+  },
+  {
+   "de": "Fila e worker",
+   "para": "Fila e worker",
+   "rotulo": "ZIP: dados.json (schema), pdfs/, LEIA-ME"
+  },
+  {
+   "de": "Fila e worker",
+   "para": "Armazenamento",
+   "rotulo": "grava cifrado com a chave da pessoa"
+  },
+  {
+   "de": "Fila e worker",
+   "para": "E-mail",
+   "rotulo": "avisa que está pronto (sem dado)"
+  },
+  {
+   "de": "Web",
+   "para": "API",
+   "rotulo": "pede o link de uso único"
+  },
+  {
+   "de": "API",
+   "para": "Web",
+   "rotulo": "baixa o ZIP decifrado; auditoria",
+   "tipo": "res"
+  }
+ ]
+}

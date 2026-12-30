@@ -151,6 +151,8 @@ Plano detalhado: [`plans/fase-5-dashboard.md`](plans/fase-5-dashboard.md). Concl
 
 ## Fase 6 · Segurança e LGPD (2 semanas)
 
+Plano detalhado: [`plans/fase-6-seguranca-e-lgpd.md`](plans/fase-6-seguranca-e-lgpd.md) (aprovado em 30/12/2026).
+
 **Objetivo:** estar pronto para dados reais.
 
 | # | Tarefa | Detalhe |
