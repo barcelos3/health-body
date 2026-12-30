@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 5, PR 0: pranchas do Penpot para os estados do Resumo (vazio, lendo, carregando), Tendências (comparar datas, uma coleta só), busca, relatório A4, filtros em Exames e a etapa no "Processando"; sino ocultado nas pranchas (D5).
+
+### Adicionado
 - Plano da Fase 5 · Dashboard (`docs/plans/fase-5-dashboard.md`): 12 decisões (D1 a D4 decididas pelo Diego com as recomendações), desenho técnico, telas no Penpot e 13 PRs.
 
 ### Adicionado
