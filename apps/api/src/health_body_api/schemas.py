@@ -603,3 +603,55 @@ class InsightsOut(BaseModel):
 
 class InsightsRefreshOut(BaseModel):
     queued: bool
+
+
+# --- dashboard (Fase 5, PR 3) ---
+
+
+class DashboardScore(BaseModel):
+    current: ScoreOut
+    label: str | None  # rótulo das regras (v2: Ótimo, Bom, Atenção, Precisa de cuidado)
+    previous_score: Decimal | None  # nota geral na coleta anterior
+    change: Decimal | None  # atual menos a anterior
+
+
+class DashboardResult(BaseModel):
+    """Um resultado do último exame, com o estado e a direção da tendência do analito."""
+
+    observation_id: uuid.UUID
+    analyte: AnalyteRef
+    value: Decimal
+    value_qualifier: Qualifier | None
+    ref_low: Decimal | None
+    ref_high: Decimal | None
+    status: ObsStatus | None
+    status_side: Side | None
+    movement: Literal["up", "down", "flat"] | None  # sem tendência (uma coleta só): nulo
+    direction: Literal["improving", "stable", "worsening"] | None
+
+
+class DashboardExam(BaseModel):
+    id: uuid.UUID
+    lab_name: str | None
+    collected_at: date
+    results: list[DashboardResult]  # do pior estado para o melhor
+
+
+class DashboardInsights(BaseModel):
+    enabled: bool
+    total: int
+    items: list[InsightOut]  # os 3 primeiros, na ordem de `GET /v1/insights`
+
+
+class DashboardOut(BaseModel):
+    exams_ready: int  # exames prontos
+    reading: int  # documentos ainda em leitura (a tela mostra "lendo o primeiro exame")
+    collections: int
+    last_collected_at: date | None
+    score: DashboardScore | None
+    featured: AnalyteSeriesOut | None  # exame em destaque (D8)
+    insights: DashboardInsights
+    latest_exam: DashboardExam | None
+    critical: list[CriticalResult]
+    rules_version: int | None
+    clinical_review: Literal["pending", "reviewed"]

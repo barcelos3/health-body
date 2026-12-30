@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 5, PR 3: `GET /v1/dashboard` (D7, D8), a tela Resumo numa ida: nota com rótulo e diferença, exame em destaque por regra, 3 primeiros insights, último exame com estado e direção, aviso crítico e documentos em leitura. Contrato OpenAPI e tipos do web atualizados.
+
+### Adicionado
 - Fase 5, PR 2 (D3): regras `catalog/rules/v2.yaml`, iguais à v1 mais `score.labels` (Ótimo, Bom, Atenção, Precisa de cuidado), com `ScoreRules.label_for` e validação da ordem. A versão nova reanalisa todo mundo uma vez; teste confere que v1 e v2 dão os mesmos estados e notas na série sintética. Pacote do revisor com os rótulos e uma pergunta aberta sobre eles.
 
 ### Alterado

@@ -280,3 +280,88 @@ async def test_insights_de_outra_pessoa_nao_aparecem(doc_api: Callable[..., Api]
     assert (await api.http.get("/v1/insights", headers=b)).json()["insights"] == []
     for method, path in (("GET", "/v1/insights"), ("POST", "/v1/insights/refresh")):
         assert (await api.http.request(method, path)).status_code == 401
+
+
+# --- dashboard (Fase 5, PR 3) ---
+
+
+async def test_dashboard_junta_nota_destaque_insights_e_ultimo_exame(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    h = await _user(api)
+    user = await _me(api, h)
+    exam, ids = await _analyzed(api, h)
+    await _consent(api, h)
+    run = await _run(api, user, "insights")
+    for n in range(4):
+        await _insight(api, user, run, [ids["glicose"]], t=f"Glicose {n}")
+    r = await api.http.get("/v1/dashboard", headers=h)
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+    b = r.json()
+    assert (b["exams_ready"], b["reading"], b["collections"], b["last_collected_at"]) == (1, 0, 1, "2026-03-15")
+    s = b["score"]
+    assert s["current"]["score"] == "71.50" and s["label"] == "Bom"  # regras v2
+    assert s["previous_score"] is None and s["change"] is None  # a coleta anterior não teve nota geral
+    # Destaque (D8): o pior estado, leucócitos crítico, com a série.
+    assert b["featured"]["analyte"]["slug"] == "leucocitos" and len(b["featured"]["points"]) == 1
+    assert b["insights"]["enabled"] and b["insights"]["total"] == 4 and len(b["insights"]["items"]) == 3
+    latest = b["latest_exam"]
+    assert latest["id"] == str(exam) and latest["lab_name"] == "Laboratório Fictício"
+    assert [x["analyte"]["slug"] for x in latest["results"]] == ["leucocitos", "glicose-jejum"]  # pior primeiro
+    glic = latest["results"][1]
+    assert (glic["status"], glic["movement"], glic["direction"]) == ("attention", "down", "worsening")
+    assert latest["results"][0]["movement"] is None  # sem tendência
+    assert [c["analyte"]["slug"] for c in b["critical"]] == ["leucocitos"]
+    assert b["rules_version"] == 1 and b["clinical_review"] == "pending"
+
+
+async def test_dashboard_diferenca_para_a_coleta_anterior(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    h = await _user(api)
+    user = await _me(api, h)
+    await _analyzed(api, h)
+    await api.admin_exec(
+        "UPDATE score_snapshots SET score = 80 WHERE category IS NULL AND collected_at = '2025-03-15'", user
+    )
+    s = (await api.http.get("/v1/dashboard", headers=h)).json()["score"]
+    assert (s["previous_score"], s["change"]) == ("80.00", "-8.50")
+
+
+async def test_dashboard_vazio_lendo_e_isolado(doc_api: Callable[..., Api]) -> None:
+    api = doc_api()
+    a, b = await _user(api), await _user(api)
+    await _analyzed(api, a)
+    user_b = await _me(api, b)
+    empty = (await api.http.get("/v1/dashboard", headers=b)).json()
+    assert empty == {
+        "exams_ready": 0,
+        "reading": 0,
+        "collections": 0,
+        "last_collected_at": None,
+        "score": None,
+        "featured": None,
+        "insights": {"enabled": False, "total": 0, "items": []},
+        "latest_exam": None,
+        "critical": [],
+        "rules_version": None,
+        "clinical_review": "pending",
+    }
+    # Um documento em leitura: a tela mostra "lendo o primeiro exame".
+    await _exam(api, b)
+    await api.admin_exec("UPDATE documents SET status = 'extracting'", user_b)
+    assert (await api.http.get("/v1/dashboard", headers=b)).json()["reading"] == 1
+    assert user_b is not None
+    assert (await api.http.get("/v1/dashboard")).status_code == 401
+
+
+def test_destaque_desempata_pela_sequencia_e_pelas_coletas() -> None:
+    from types import SimpleNamespace as N
+
+    from health_body_api.routers_analysis import _featured_slug
+
+    rows = [N(analyte_slug="a", status="attention", n=2), N(analyte_slug="b", status="attention", n=5),
+            N(analyte_slug="c", status="attention", n=2), N(analyte_slug="d", status="normal", n=9)]  # fmt: skip
+    trends = {"a": N(streak=4, signal=True), "b": N(streak=2, signal=False), "c": N(streak=4, signal=True)}
+    assert _featured_slug(rows, trends) == "a"  # sequência longa com sinal; empate em tudo: o slug
+    assert _featured_slug(rows, {}) == "b"  # sem tendência: mais coletas
+    assert _featured_slug([N(analyte_slug="z", status=None, n=1), rows[3]], {}) == "d"  # sem estado fica atrás
+    assert _featured_slug([], {}) is None

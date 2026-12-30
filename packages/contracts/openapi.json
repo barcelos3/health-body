@@ -728,6 +728,356 @@
         "title": "CriticalResult",
         "type": "object"
       },
+      "DashboardExam": {
+        "properties": {
+          "collected_at": {
+            "format": "date",
+            "title": "Collected At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lab_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lab Name"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardResult"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "lab_name",
+          "collected_at",
+          "results"
+        ],
+        "title": "DashboardExam",
+        "type": "object"
+      },
+      "DashboardInsights": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InsightOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "total",
+          "items"
+        ],
+        "title": "DashboardInsights",
+        "type": "object"
+      },
+      "DashboardOut": {
+        "properties": {
+          "clinical_review": {
+            "enum": [
+              "pending",
+              "reviewed"
+            ],
+            "title": "Clinical Review",
+            "type": "string"
+          },
+          "collections": {
+            "title": "Collections",
+            "type": "integer"
+          },
+          "critical": {
+            "items": {
+              "$ref": "#/components/schemas/CriticalResult"
+            },
+            "title": "Critical",
+            "type": "array"
+          },
+          "exams_ready": {
+            "title": "Exams Ready",
+            "type": "integer"
+          },
+          "featured": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnalyteSeriesOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "insights": {
+            "$ref": "#/components/schemas/DashboardInsights"
+          },
+          "last_collected_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Collected At"
+          },
+          "latest_exam": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DashboardExam"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reading": {
+            "title": "Reading",
+            "type": "integer"
+          },
+          "rules_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules Version"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DashboardScore"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "exams_ready",
+          "reading",
+          "collections",
+          "last_collected_at",
+          "score",
+          "featured",
+          "insights",
+          "latest_exam",
+          "critical",
+          "rules_version",
+          "clinical_review"
+        ],
+        "title": "DashboardOut",
+        "type": "object"
+      },
+      "DashboardResult": {
+        "description": "Um resultado do último exame, com o estado e a direção da tendência do analito.",
+        "properties": {
+          "analyte": {
+            "$ref": "#/components/schemas/AnalyteRef"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "enum": [
+                  "improving",
+                  "stable",
+                  "worsening"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "movement": {
+            "anyOf": [
+              {
+                "enum": [
+                  "up",
+                  "down",
+                  "flat"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Movement"
+          },
+          "observation_id": {
+            "format": "uuid",
+            "title": "Observation Id",
+            "type": "string"
+          },
+          "ref_high": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref High"
+          },
+          "ref_low": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Low"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "normal",
+                  "attention",
+                  "abnormal",
+                  "critical"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "status_side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Side"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          },
+          "value_qualifier": {
+            "anyOf": [
+              {
+                "enum": [
+                  "<",
+                  "<=",
+                  ">",
+                  ">="
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Qualifier"
+          }
+        },
+        "required": [
+          "observation_id",
+          "analyte",
+          "value",
+          "value_qualifier",
+          "ref_low",
+          "ref_high",
+          "status",
+          "status_side",
+          "movement",
+          "direction"
+        ],
+        "title": "DashboardResult",
+        "type": "object"
+      },
+      "DashboardScore": {
+        "properties": {
+          "change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "current": {
+            "$ref": "#/components/schemas/ScoreOut"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "previous_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Score"
+          }
+        },
+        "required": [
+          "current",
+          "label",
+          "previous_score",
+          "change"
+        ],
+        "title": "DashboardScore",
+        "type": "object"
+      },
       "DocumentCreateIn": {
         "additionalProperties": false,
         "properties": {
@@ -4085,6 +4435,56 @@
         "summary": "Verify Email",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/v1/dashboard": {
+      "get": {
+        "description": "Tudo o que a tela Resumo mostra, numa ida só (D7): a nota com o rótulo e a diferença para a coleta anterior, o\nexame em destaque com a série (D8), os 3 primeiros insights, o último exame com o estado e a direção de cada\nresultado, o aviso crítico e quantos documentos ainda estão em leitura. Só leitura do que o worker gravou.",
+        "operationId": "dashboard_v1_dashboard_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dashboard",
+        "tags": [
+          "analysis"
         ]
       }
     },
