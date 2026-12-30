@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 5, PR 5 (D2): navegação no celular. Barra de abas fixa (Resumo, Exames, Tendências, Documentos e o botão central "Enviar exames"), avatar que abre o Perfil, "Voltar" só nas telas de dentro, levando à aba de origem. e2e `fase-5.spec.ts` no Pixel 7: abas, alvos de 48 px, axe, nada escondido atrás da barra, sem rolagem lateral.
+
+### Adicionado
 - Fase 5, PR 4: `GET /v1/compare` (duas datas de coleta, direção pela regra da tendência, mesmo código do worker), `GET /v1/analytes/mine` (exames da pessoa, para a busca e "Comparar analitos"; `GET /v1/analytes` segue sendo o catálogo) e os filtros `from`, `to`, `lab` e `out_of_range` em `GET /v1/exams`.
 
 ### Adicionado
