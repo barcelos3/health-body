@@ -534,6 +534,19 @@ export function SummaryPage({ recoveryLeft }: { recoveryLeft?: number }) {
             <InsightsBox data={data} />
           </div>
           <Latest data={data} />
+          <Link
+            href="/relatorio"
+            className="flex min-h-touch items-center gap-3 rounded-2xl border border-line bg-surface px-5 py-4 hover:bg-subtle"
+          >
+            <Icon name="file-text" size={20} className="shrink-0 text-brand" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-fg">Relatório para a consulta</span>
+              <span className="block text-xs text-fg-secondary">
+                Nota, resultados, sinais e insights numa folha A4, para imprimir ou salvar em PDF
+              </span>
+            </span>
+            <Icon name="chevron-right" size={16} className="shrink-0 text-fg-secondary" />
+          </Link>
         </>
       )}
     </AppShell>

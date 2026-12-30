@@ -30,3 +30,17 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Relatório para a consulta (Fase 5, D1): A4 com margem; o navegador imprime ou salva em PDF. */
+@page {
+  size: A4;
+  margin: 14mm 14mm 16mm;
+}
+
+@media print {
+  body {
+    background: var(--hb-color-white);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 5, PR 11 (D1): relatório para a consulta em `/relatorio`, uma folha A4 com nota, categorias, resultados da última coleta, sinais e insights, para imprimir ou salvar em PDF pelo navegador. Nada é gerado nem guardado no servidor. Link no fim do Resumo.
+
+### Adicionado
 - Fase 5, PR 10: filtros em Exames (fora da faixa, laboratório, período), guardados na URL (D10); a etapa da leitura (D12): o worker grava os eventos `extracting` e `analyzing`, a API devolve `step` nos documentos e `reading_step` no Resumo, Documentos mostra "etapa N de 5" e o Resumo, as 5 etapas, atualizando a cada 5 s durante a leitura.
 
 ### Corrigido
