@@ -44,3 +44,8 @@ export const getTrends = () => call(api.GET("/v1/trends"));
 /** Comparação de duas datas de coleta (D6, D11); sem datas, as duas últimas. */
 export const getCompare = (range?: { from: string; to: string }) =>
   call(api.GET("/v1/compare", { params: { query: range ?? {} } }));
+
+export type MyAnalyte = S["AnalyteSummary"];
+
+/** Os exames que a pessoa tem (para "Comparar analitos" e a busca); `GET /v1/analytes` é o catálogo da revisão. */
+export const getMyAnalytes = () => call(api.GET("/v1/analytes/mine"));

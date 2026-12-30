@@ -164,3 +164,76 @@ test("@celular Tendências pela aba, sem rolagem lateral", async ({ page }) => {
   expect(wide).toEqual([]);
   await axeOk(page);
 });
+
+test("comparar datas só com teclado e comparar analitos com a série", async ({ page }) => {
+  test.setTimeout(300_000);
+  const email = await createVerifiedAccount("comparar");
+  const token = await apiToken(email);
+  await loadSeries(token);
+  await until("tendências com as 5 coletas", async () =>
+    (await getJson(token, "/v1/scores")).history?.length === 5 ? true : null,
+  );
+  const dates: string[] = (await getJson(token, "/v1/compare")).dates;
+  await login(page, email);
+  await skipMfaInvite(page);
+  await page.goto("/tendencias");
+
+  // Comparar datas: abre pelo teclado, escolhe a primeira coleta em "De" e compara.
+  const open = page.getByRole("button", { name: "Comparar datas" }).first();
+  await open.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Comparar datas" });
+  await expect(dialog).toBeVisible();
+  const first = dialog.getByRole("group", { name: "De" }).getByRole("radio").first();
+  await first.focus();
+  await page.keyboard.press("Space");
+  await expect(first).toBeChecked();
+  await expect(dialog.getByText(/ · \d+ exames nas duas datas$/)).toBeVisible();
+  await axeOk(page);
+  await dialog.getByRole("button", { name: "Comparar" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeHidden();
+  const since = page.getByRole("region", { name: "Entre as datas escolhidas" });
+  await expect(since).toBeVisible();
+  const [y, m, d] = dates[0].split("-").map(Number);
+  const months = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  await expect(since.getByText(new RegExp(`^${d} ${months[m - 1]} ${y} → `))).toBeVisible();
+  await since.getByRole("button", { name: "Voltar às duas últimas coletas" }).click();
+  await expect(page.getByRole("region", { name: "Desde a última coleta" })).toBeVisible();
+
+  // Comparar analitos: começa pelo sinal mais importante (na série, o potássio crítico e subindo) e os da mesma
+  // categoria e unidade; outra unidade explica e não desenha.
+  const box = page.getByRole("region", { name: "Comparar analitos" });
+  const chosen = box.getByRole("list", { name: "Analitos escolhidos" });
+  await expect(chosen.getByRole("listitem").first()).toHaveText("Potássio");
+  await expect(chosen.getByRole("listitem")).toHaveCount(1); // o sódio, na mesma unidade, tem outra escala
+  await expect(box.getByRole("img", { name: /em mmol\/L, de mar\/25 a dez\/26\.$/ })).toBeVisible();
+  await box.getByRole("combobox", { name: "Adicionar analito" }).selectOption({ label: "LDL colesterol (mg/dL)" });
+  await expect(box.getByText(/Em unidades diferentes, as linhas não se comparam/)).toBeVisible();
+  await expect(box.getByRole("img")).toHaveCount(0);
+  await box.getByRole("button", { name: "Tirar LDL colesterol" }).click();
+  await expect(box.getByRole("img")).toBeVisible();
+  await axeOk(page);
+});
+
+test("@celular comparar datas pela tela de Tendências", async ({ page }) => {
+  test.setTimeout(300_000);
+  const email = await createVerifiedAccount("comparar-celular");
+  const token = await apiToken(email);
+  await loadSeries(token);
+  await until("tendências com as 5 coletas", async () =>
+    (await getJson(token, "/v1/scores")).history?.length === 5 ? true : null,
+  );
+  await login(page, email);
+  await skipMfaInvite(page);
+  await page.goto("/tendencias");
+  await page.getByRole("region", { name: "Desde a última coleta" }).getByRole("button", { name: "Comparar datas" }).click();
+  const dialog = page.getByRole("dialog", { name: "Comparar datas" });
+  await dialog.getByRole("group", { name: "De" }).getByText("mar/25").click();
+  await dialog.getByRole("button", { name: "Comparar" }).click();
+  await expect(page.getByRole("region", { name: "Entre as datas escolhidas" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Comparar analitos" }).getByRole("img")).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  await axeOk(page);
+});
