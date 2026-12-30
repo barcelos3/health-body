@@ -24,7 +24,7 @@ A API publica `health_body.process_document` com só os ids (pessoa e documento)
 4. **Antivírus** (`clamav.py`): `clamd` por INSTREAM em `HB_CLAMAV_HOST:HB_CLAMAV_PORT`. Vírus: `malware`, com o nome da assinatura no evento. Fora do ar: nova tentativa mais tarde, nada é guardado.
 5. **Guarda**: cifra com a chave da pessoa (ADR 0007), grava em `HB_S3_DOCUMENTS_BUCKET`, marca `stored` com as páginas e apaga a quarentena. Se a pessoa excluiu o documento no meio do caminho, o objeto recém-gravado é apagado.
 
-Cada passo grava em `processing_events` e publica o evento no canal Redis da pessoa (`events.publish`), que a API entrega à tela por SSE. Falhas passageiras (banco, armazenamento, antivírus) tentam de novo até 10 vezes, com espera crescente.
+Cada passo grava em `processing_events` e publica o evento no canal Redis da pessoa (`events.publish`), que a API entrega à tela por SSE. Na leitura, os eventos `read` marcam a etapa que a tela mostra (D12 da Fase 5): `started` (lendo o texto), `ocr` (páginas escaneadas), `extracting` (antes de chamar a IA), `analyzing` (antes de normalizar) e `done`. Falhas passageiras (banco, armazenamento, antivírus) tentam de novo até 10 vezes, com espera crescente.
 
 **Varredura** (`health_body.sweep_documents`, a cada `HB_SWEEP_EVERY_SECONDS`): expira envios abertos há mais de `HB_PENDING_UPLOAD_MINUTES` (apaga a quarentena) e reenfileira documentos parados em `uploaded` (`HB_STUCK_UPLOADED_MINUTES`) ou `scanning` (`HB_STUCK_SCANNING_MINUTES`), pelas funções `expire_stale_uploads` e `stuck_documents` do banco. Também reenfileira a leitura de documentos parados em `extracting` há mais de `HB_STUCK_EXTRACTING_MINUTES` (função `stuck_extractions`, migração `0009`).
 

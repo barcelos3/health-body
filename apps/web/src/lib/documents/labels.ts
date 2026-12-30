@@ -25,7 +25,35 @@ export const FAIL_REASONS: Record<string, string> = {
   needs_review: "Não foi possível ler os resultados",
 };
 
-type StatusInput = Pick<DocumentItem, "status" | "reject_reason"> & Partial<Pick<DocumentItem, "fail_reason" | "exam">>;
+type StatusInput = Pick<DocumentItem, "status" | "reject_reason"> &
+  Partial<Pick<DocumentItem, "fail_reason" | "exam" | "step">>;
+
+export type ReadingStep = NonNullable<DocumentItem["step"]>;
+
+/** As 5 etapas que a tela mostra (D12 da Fase 5): o número vem da etapa que o worker gravou, sem porcentagem. */
+export const STEP_LABELS = [
+  "Verificando o arquivo",
+  "Lendo o texto",
+  "Extraindo os resultados",
+  "Analisando os resultados",
+  "Pronto para conferir",
+] as const;
+
+/** Número (1 a 5) e texto da etapa. Páginas escaneadas são a mesma etapa 2, com outro texto. */
+export function stepView(step: ReadingStep): { n: number; label: string } {
+  switch (step) {
+    case "checking":
+      return { n: 1, label: STEP_LABELS[0] };
+    case "reading_text":
+      return { n: 2, label: STEP_LABELS[1] };
+    case "reading_scans":
+      return { n: 2, label: "Lendo as páginas escaneadas" };
+    case "extracting":
+      return { n: 3, label: STEP_LABELS[2] };
+    case "analyzing":
+      return { n: 4, label: STEP_LABELS[3] };
+  }
+}
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -41,8 +69,11 @@ export function documentStatus(doc: StatusInput, aiOn = true): StatusView {
       return aiOn
         ? { kind: "ok", label: "Guardado", detail: "Aguardando a leitura" }
         : { kind: "neutral", label: "Leitura desligada", detail: "" };
-    case "extracting":
-      return { kind: "progress", label: "Processando", detail: "Lendo o laudo" };
+    case "extracting": {
+      if (!doc.step) return { kind: "progress", label: "Processando", detail: "Lendo o laudo" };
+      const v = stepView(doc.step);
+      return { kind: "progress", label: "Processando", detail: `${v.label} · etapa ${v.n} de 5` };
+    }
     case "review": {
       const n = doc.exam?.to_review ?? 0;
       return {

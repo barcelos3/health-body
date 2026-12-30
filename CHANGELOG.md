@@ -5,6 +5,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 5, PR 10: filtros em Exames (fora da faixa, laboratório, período), guardados na URL (D10); a etapa da leitura (D12): o worker grava os eventos `extracting` e `analyzing`, a API devolve `step` nos documentos e `reading_step` no Resumo, Documentos mostra "etapa N de 5" e o Resumo, as 5 etapas, atualizando a cada 5 s durante a leitura.
+
+### Corrigido
+- Teste do Resumo "carregando e erro" que às vezes respondia antes de o pedido sair; teste do Resumo na API que mudava documentos das duas pessoas.
+
+### Adicionado
 - Fase 5, PR 9 (D4): busca nos exames e laudos da própria pessoa, no topo do desktop e por um botão no celular. Sugestões agrupadas (exames e laudos), sem acento nem maiúsculas, no padrão combobox (setas, Enter, Esc).
 
 ### Adicionado

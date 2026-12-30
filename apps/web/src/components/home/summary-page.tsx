@@ -13,6 +13,7 @@ import { Alert } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
 import { getDashboard, type Dashboard, type DashboardResult } from "@/lib/api/analysis";
 import { genericMessage } from "@/lib/api/problems";
+import { STEP_LABELS, stepView, type ReadingStep } from "@/lib/documents/labels";
 import { CATEGORIES, criticalFromResults } from "@/lib/exams/labels";
 import { formatIsoDay } from "@/lib/format";
 import { statusFromScore, type ChipStatus } from "@/lib/status";
@@ -115,7 +116,37 @@ function Empty() {
   );
 }
 
-function FirstReading({ reading }: { reading: number }) {
+/** As 5 etapas, com as já feitas marcadas, a atual em destaque e as próximas apagadas (D12). */
+function ReadingSteps({ step }: { step: ReadingStep | null }) {
+  const current = step ? stepView(step) : { n: 1, label: STEP_LABELS[0] };
+  return (
+    <ol aria-label="Etapas da leitura" className="flex flex-col gap-3">
+      {STEP_LABELS.map((label, i) => {
+        const n = i + 1;
+        const done = n < current.n;
+        const now = n === current.n;
+        return (
+          <li key={label} aria-current={now ? "step" : undefined} className="flex items-center gap-3 text-sm">
+            <span
+              aria-hidden="true"
+              className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold ${
+                done ? "bg-normal-bg text-normal-fg" : now ? "bg-brand text-fg-on-brand" : "bg-subtle text-fg-muted"
+              }`}
+            >
+              {done ? <Icon name="circle-check" size={16} /> : n}
+            </span>
+            <span className={done ? "text-fg-secondary" : now ? "font-semibold text-fg" : "text-fg-muted"}>
+              {now ? `${current.label} (etapa ${n} de 5)` : label}
+              {done && <span className="sr-only"> (feito)</span>}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function FirstReading({ reading, step }: { reading: number; step: ReadingStep | null }) {
   return (
     <section aria-labelledby="resumo-lendo" className={`${card} max-w-2xl lg:p-8`}>
       <h2 id="resumo-lendo" className="flex items-center gap-2 text-xl font-bold text-fg">
@@ -126,6 +157,7 @@ function FirstReading({ reading }: { reading: number }) {
         Isso leva de alguns segundos a poucos minutos. Você pode sair desta tela: quando a leitura terminar, o resumo aparece aqui
         e em Documentos.
       </p>
+      <ReadingSteps step={step} />
       <div className="flex flex-wrap gap-3">
         <Link href="/documentos" className={primaryButton}>
           Ver em Documentos
@@ -417,16 +449,29 @@ function Latest({ data }: { data: Dashboard }) {
 
 /** Busca o Resumo. Fica dentro da moldura, que só monta o conteúdo depois de recuperar a sessão: assim a primeira
  *  chamada já sai com o token, sem um 401 seguido de nova tentativa. */
-function Load({ onData, onError }: { onData: (d: Dashboard) => void; onError: (m: string) => void }) {
+function Load({ onData, onError, round }: { onData: (d: Dashboard) => void; onError: (m: string) => void; round: number }) {
   useEffect(() => {
     void getDashboard().then((r) => (r.ok ? onData(r.data) : onError(genericMessage(r.problem))));
-  }, [onData, onError]);
+  }, [onData, onError, round]);
   return null;
 }
+
+/** Enquanto há documento em leitura, o Resumo pergunta de novo a cada 5 s (por até 10 minutos), para a etapa andar e
+ *  o resumo aparecer quando a leitura terminar. */
+const POLL_MS = 5_000;
+const POLL_ROUNDS = 120;
 
 export function SummaryPage({ recoveryLeft }: { recoveryLeft?: number }) {
   const [data, setData] = useState<Dashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
+  const reading = data?.reading ?? 0;
+
+  useEffect(() => {
+    if (reading === 0 || round >= POLL_ROUNDS) return;
+    const t = setTimeout(() => setRound((r) => r + 1), POLL_MS);
+    return () => clearTimeout(t);
+  }, [reading, round, data]);
 
   const critical = data ? criticalFromResults(data.critical) : null;
   const hasData = !!data && data.collections > 0;
@@ -443,7 +488,7 @@ export function SummaryPage({ recoveryLeft }: { recoveryLeft?: number }) {
         </Link>
       }
     >
-      <Load onData={setData} onError={setError} />
+      <Load onData={setData} onError={setError} round={round} />
       {typeof recoveryLeft === "number" && (
         <Alert tone="info">
           Você entrou com um código de recuperação. Restam {plural(recoveryLeft, "código", "códigos")}. Gere códigos novos em{" "}
@@ -459,7 +504,9 @@ export function SummaryPage({ recoveryLeft }: { recoveryLeft?: number }) {
         </div>
       )}
       {!data && !error && <Loading />}
-      {data && !hasData && (data.reading > 0 ? <FirstReading reading={data.reading} /> : <Empty />)}
+      {data &&
+        !hasData &&
+        (data.reading > 0 ? <FirstReading reading={data.reading} step={data.reading_step ?? null} /> : <Empty />)}
       {critical && (
         <div className="flex items-start gap-3 rounded-xl bg-critical-bg px-4 py-3 text-sm font-medium text-critical-fg">
           <Icon name="octagon-alert" size={18} className="mt-0.5 shrink-0" />

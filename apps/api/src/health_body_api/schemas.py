@@ -9,6 +9,7 @@ from typing import Annotated, Literal
 from email_validator import EmailNotValidError, validate_email
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
+from health_body_api.reading_step import ReadingStep
 from health_body_api.security.passwords import normalize_password
 
 
@@ -317,6 +318,7 @@ class DocumentOut(BaseModel):
     uploaded_at: datetime | None
     stored_at: datetime | None
     exam: DocumentExam | None = None  # só depois da leitura
+    step: ReadingStep | None = None  # etapa atual da verificação ou da leitura (D12 da Fase 5)
 
 
 class DocumentCreated(BaseModel):
@@ -646,6 +648,7 @@ class DashboardInsights(BaseModel):
 class DashboardOut(BaseModel):
     exams_ready: int  # exames prontos
     reading: int  # documentos ainda em leitura (a tela mostra "lendo o primeiro exame")
+    reading_step: ReadingStep | None = None  # etapa do documento em leitura mais recente (D12)
     collections: int
     last_collected_at: date | None
     score: DashboardScore | None

@@ -335,6 +335,7 @@ async def test_dashboard_vazio_lendo_e_isolado(doc_api: Callable[..., Api]) -> N
     assert empty == {
         "exams_ready": 0,
         "reading": 0,
+        "reading_step": None,
         "collections": 0,
         "last_collected_at": None,
         "score": None,
@@ -347,10 +348,39 @@ async def test_dashboard_vazio_lendo_e_isolado(doc_api: Callable[..., Api]) -> N
     }
     # Um documento em leitura: a tela mostra "lendo o primeiro exame".
     await _exam(api, b)
-    await api.admin_exec("UPDATE documents SET status = 'extracting'", user_b)
-    assert (await api.http.get("/v1/dashboard", headers=b)).json()["reading"] == 1
+    await api.admin_exec("UPDATE documents SET status = 'extracting' WHERE user_id = :u", user_b, u=user_b)
+    lendo = (await api.http.get("/v1/dashboard", headers=b)).json()
+    assert (lendo["reading"], lendo["reading_step"]) == (1, "reading_text")  # ainda sem evento: lendo o texto
+    # O worker grava a etapa (D12): o Resumo e Documentos mostram a mesma.
+    await api.admin_exec(
+        "INSERT INTO processing_events (document_id, user_id, stage, status) "
+        "SELECT id, user_id, 'read', 'started' FROM documents WHERE user_id = :u UNION ALL "
+        "SELECT id, user_id, 'read', 'extracting' FROM documents WHERE user_id = :u",
+        user_b,
+        u=user_b,
+    )
+    assert (await api.http.get("/v1/dashboard", headers=b)).json()["reading_step"] == "extracting"
+    docs = (await api.http.get("/v1/documents", headers=b)).json()["documents"]
+    assert [d["step"] for d in docs] == ["extracting"]
+    # A outra pessoa não vê a etapa de ninguém.
+    assert (await api.http.get("/v1/dashboard", headers=a)).json()["reading_step"] is None
     assert user_b is not None
     assert (await api.http.get("/v1/dashboard")).status_code == 401
+
+
+def test_etapa_da_leitura_pelo_estado_e_pelo_ultimo_evento() -> None:
+    from health_body_api.reading_step import reading_step
+
+    assert reading_step("uploaded", None) == "checking"
+    assert reading_step("scanning", None) == "checking"
+    assert reading_step("extracting", None) == "reading_text"
+    assert reading_step("extracting", "started") == "reading_text"
+    assert reading_step("extracting", "ocr") == "reading_scans"
+    assert reading_step("extracting", "extracting") == "extracting"
+    assert reading_step("extracting", "analyzing") == "analyzing"
+    assert reading_step("extracting", "algo_novo") == "reading_text"
+    for status in ("pending", "stored", "review", "ready", "failed", "rejected"):
+        assert reading_step(status, "analyzing") is None
 
 
 def test_destaque_desempata_pela_sequencia_e_pelas_coletas() -> None:

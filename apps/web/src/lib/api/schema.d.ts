@@ -1291,6 +1291,8 @@ export interface components {
             latest_exam: components["schemas"]["DashboardExam"] | null;
             /** Reading */
             reading: number;
+            /** Reading Step */
+            reading_step?: ("checking" | "reading_text" | "reading_scans" | "extracting" | "analyzing") | null;
             /** Rules Version */
             rules_version: number | null;
             score: components["schemas"]["DashboardScore"] | null;
@@ -1410,6 +1412,8 @@ export interface components {
              * @enum {string}
              */
             status: "pending" | "uploaded" | "scanning" | "stored" | "rejected" | "expired" | "extracting" | "review" | "ready" | "failed";
+            /** Step */
+            step?: ("checking" | "reading_text" | "reading_scans" | "extracting" | "analyzing") | null;
             /** Stored At */
             stored_at: string | null;
             /** Uploaded At */

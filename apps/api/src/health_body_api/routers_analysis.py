@@ -28,6 +28,7 @@ from health_body_api.config import Settings, get_settings
 from health_body_api.deps import Authed, get_authed
 from health_body_api.errors import problem, rate_limited
 from health_body_api.queue import request_analysis
+from health_body_api.reading_step import LAST_READ_EVENT, reading_step
 from health_body_api.routers_exams import get_catalog
 from health_body_api.rules import Rules, load_rules
 from health_body_api.schemas import (
@@ -416,6 +417,16 @@ async def dashboard(auth: AuthedDep, catalog: CatalogDep, rules: RulesDep, setti
             {"r": list(_READING)},
         )
     ).one()
+    # Etapa do documento em leitura mais recente, para "Lendo o primeiro exame" (D12).
+    latest_reading = (
+        await db.execute(
+            text(
+                f"SELECT status, {LAST_READ_EVENT} FROM documents "  # noqa: S608
+                "WHERE status = ANY(:r) ORDER BY created_at DESC LIMIT 1"
+            ),
+            {"r": list(_READING)},
+        )
+    ).first()
     sc = await scores(auth, rules)
     score = None
     if sc.current is not None:
@@ -495,6 +506,7 @@ async def dashboard(auth: AuthedDep, catalog: CatalogDep, rules: RulesDep, setti
     return DashboardOut(
         exams_ready=counts.ready,
         reading=counts.reading,
+        reading_step=reading_step(latest_reading.status, latest_reading.read_event) if latest_reading else None,
         collections=ins.collections,
         last_collected_at=ins.last_collected_at,
         score=score,

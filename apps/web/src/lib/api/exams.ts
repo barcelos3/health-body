@@ -9,8 +9,25 @@ export type ExamSummary = S["ExamSummary"];
 export type Exam = S["ExamOut"];
 export type Observation = S["ObservationOut"];
 
-export const listExams = (before?: string) =>
-  call(api.GET("/v1/exams", { params: { query: { limit: 100, ...(before ? { before } : {}) } } }));
+/** Filtros da lista (D10 da Fase 5): período pela data da coleta, parte do nome do laboratório e só os laudos com
+ *  resultado fora da faixa. */
+export type ExamFilters = { from?: string; to?: string; lab?: string; out_of_range?: boolean };
+
+export const listExams = (before?: string, filters: ExamFilters = {}) =>
+  call(
+    api.GET("/v1/exams", {
+      params: {
+        query: {
+          limit: 100,
+          ...(before ? { before } : {}),
+          ...(filters.from ? { from: filters.from } : {}),
+          ...(filters.to ? { to: filters.to } : {}),
+          ...(filters.lab ? { lab: filters.lab } : {}),
+          ...(filters.out_of_range ? { out_of_range: true } : {}),
+        },
+      },
+    }),
+  );
 
 export const getExam = (id: string) => call(api.GET("/v1/exams/{exam_id}", { params: { path: { exam_id: id } } }));
 
