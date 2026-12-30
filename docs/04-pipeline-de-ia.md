@@ -23,7 +23,7 @@ Cada etapa é idempotente e registrada em `processing_events`. O mesmo PDF nunca
 
 ## Status por resultado
 
-Seja `x` o valor em unidade canônica e `[L, H]` a faixa de referência. Implementação: `apps/worker/src/health_body_worker/analysis/status.py`; parâmetros em [`catalog/rules/v1.yaml`](../catalog/rules/v1.yaml).
+Seja `x` o valor em unidade canônica e `[L, H]` a faixa de referência. Implementação: `apps/api/src/health_body_api/analysis/status.py`; parâmetros em [`catalog/rules/v1.yaml`](../catalog/rules/v1.yaml).
 
 - **Faixa:** a do laudo (`ref_source = lab`); sem ela, a do catálogo para o sexo e a idade; sem nenhuma, o resultado fica **sem status** ("Sem faixa"), nunca "normal".
 - **Largura `W`:** `H − L`; numa faixa de um lado só ("abaixo de 130", "acima de 40"), `W` é o próprio limite. Assim "10% de `W`" no LDL quer dizer 13 mg/dL.
@@ -43,7 +43,7 @@ Os limiares ficam em configuração versionada e passam por **revisão de profis
 
 ## Tendência
 
-Para cada analito com 2 ou mais coletas, em unidade canônica. Implementação: `apps/worker/src/health_body_worker/analysis/trend.py`; parâmetros em `trend` de [`catalog/rules/v1.yaml`](../catalog/rules/v1.yaml).
+Para cada analito com 2 ou mais coletas, em unidade canônica. Implementação: `apps/api/src/health_body_api/analysis/trend.py`; parâmetros em `trend` de [`catalog/rules/v1.yaml`](../catalog/rules/v1.yaml).
 
 - **Variação:** da primeira para a última coleta (absoluta e em %) e da penúltima para a última. Valores com qualificador ("< 0,5") ficam fora da conta.
 - **Inclinação:** com 3 coletas ou mais, Theil-Sen (mediana das inclinações entre todos os pares, por ano), que não se deixa levar por um valor fora do padrão; com 2, a reta entre elas.

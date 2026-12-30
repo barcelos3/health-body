@@ -14,10 +14,10 @@ from typing import Any, cast
 import pytest
 from test_series import CATALOG, RULES, _results  # o pytest põe tests/ no caminho (modo prepend)
 
+from health_body_api.analysis.status import Reference
 from health_body_worker.analysis import insights as ai
 from health_body_worker.analysis.run import AnalysisDeps, _trend_map
 from health_body_worker.analysis.score import Result, classify_series
-from health_body_worker.analysis.status import Reference
 from health_body_worker.llm import FakeProvider, LLMError, LLMRequest, LLMResponse, _insights_answer
 
 TODAY = date(2026, 12, 29)

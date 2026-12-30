@@ -20,10 +20,10 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
+from health_body_api.analysis.status import Reference, StatusResult, classify
+from health_body_api.analysis.trend import Point, compute
 from health_body_api.catalog import CATEGORIES, Limits
 from health_body_api.rules import Rules, ScoreRules
-from health_body_worker.analysis.status import Reference, StatusResult, classify
-from health_body_worker.analysis.trend import Point, compute
 
 TOP = 3  # resultados na explicação de cada nota
 

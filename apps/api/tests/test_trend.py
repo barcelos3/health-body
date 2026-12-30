@@ -8,9 +8,9 @@ import pytest
 from hypothesis import assume, given
 from hypothesis import strategies as st
 
+from health_body_api.analysis.status import Reference, classify
+from health_body_api.analysis.trend import Point, Trend, compute, theil_sen
 from health_body_api.rules import load_rules
-from health_body_worker.analysis.status import Reference, classify
-from health_body_worker.analysis.trend import Point, Trend, compute, theil_sen
 
 RULES = load_rules()
 LDL = Reference(None, 130, "lab")

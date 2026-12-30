@@ -104,4 +104,5 @@ Já existem e foram aprovados: **Resumo / Desktop e Mobile** e **Tendências / D
 
 | PR | Situação |
 |---|---|
-| 0 · Penpot e plano | Feito |
+| 0 · Penpot e plano | Feito (#75) |
+| 1 · `status.py` e `trend.py` em `health_body_api.analysis` (D6), testes de propriedades junto, sem mudança de comportamento | Feito |

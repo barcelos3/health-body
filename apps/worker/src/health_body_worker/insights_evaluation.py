@@ -22,12 +22,12 @@ from typing import Any, cast
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from health_body_api.analysis.status import Reference
 from health_body_api.catalog import Catalog
 from health_body_api.rules import Rules
 from health_body_worker.analysis import insights as ai
 from health_body_worker.analysis.run import AnalysisDeps, _trend_map
 from health_body_worker.analysis.score import Result, classify_series
-from health_body_worker.analysis.status import Reference
 from health_body_worker.llm import LLMError, LLMProvider, LLMRequest
 from health_body_worker.normalize import parse_reference, parse_value
 

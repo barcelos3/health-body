@@ -30,6 +30,8 @@ import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from health_body_api.analysis.status import StatusResult, reference_for
+from health_body_api.analysis.trend import Point, Trend, compute
 from health_body_api.catalog import Catalog
 from health_body_api.db import Database
 from health_body_api.rules import Rules
@@ -37,8 +39,6 @@ from health_body_api.security.crypto import ColumnCipher, CryptoError
 from health_body_worker.analysis import guardrails
 from health_body_worker.analysis import insights as ai
 from health_body_worker.analysis.score import Result, classify_series, history
-from health_body_worker.analysis.status import StatusResult, reference_for
-from health_body_worker.analysis.trend import Point, Trend, compute
 from health_body_worker.llm import LLMError, LLMProvider, ResponseFormat
 from health_body_worker.normalize import Person
 from health_body_worker.pipeline import Publisher, _no_publish
