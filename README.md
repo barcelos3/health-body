@@ -9,7 +9,7 @@ Você se cadastra, envia vários PDFs de resultados e recebe um painel com os va
 
 ## Status do projeto
 
-**Fase atual: 6 · Segurança e LGPD (plano a escrever).** Fase 5 concluída em 30/12/2026 ([plano](docs/plans/fase-5-dashboard.md)). Fase 4 concluída em 29/12/2026 ([plano](docs/plans/fase-4-analise-inteligente.md); revisão clínica pendente, condição do beta). Fase 3 concluída em 28/12/2026. Fase 2 concluída em 27/12/2026. Fase 1 concluída em 27/12/2026. ADRs 0001 a 0010 aceitas; a `main` só recebe mudanças por PR com o CI verde.
+**Fase atual: 6 · Segurança e LGPD, [plano](docs/plans/fase-6-seguranca-e-lgpd.md) proposto em 30/12/2026, aguardando decisões.** Fase 5 concluída em 30/12/2026 ([plano](docs/plans/fase-5-dashboard.md)). Fase 4 concluída em 29/12/2026 ([plano](docs/plans/fase-4-analise-inteligente.md); revisão clínica pendente, condição do beta). Fase 3 concluída em 28/12/2026. Fase 2 concluída em 27/12/2026. Fase 1 concluída em 27/12/2026. ADRs 0001 a 0010 aceitas; a `main` só recebe mudanças por PR com o CI verde.
 
 | Fase | Entrega | Situação |
 |---|---|---|
@@ -19,7 +19,7 @@ Você se cadastra, envia vários PDFs de resultados e recebe um painel com os va
 | 3 | Extração dos resultados (texto/OCR + IA) e revisão assistida | Concluída em 28/12/2026: catálogo de 60 analitos, 72 laudos sintéticos, leitura (texto, OCR, remoção de identificação, IA, normalização) no worker, API de exames, telas de Documentos, Exames e Revisão com o pdf.js, avaliação (F1 do valor 100% nos laudos com texto), modelo de produção `gpt-4.1-mini` (ADR 0008), e2e e [checklist OWASP Top 10 para LLM](docs/security/owasp-llm-top10.md) ([plano](docs/plans/fase-3-extracao-dos-exames.md)) |
 | 4 | Status, tendência por data, pontuação e insights | Concluída em 29/12/2026: estado por regra (com "Sem faixa"), tendência (Theil-Sen), pontuação por coleta, aviso fixo de valor crítico, página do analito, insights da IA com consentimento próprio, resumo sem identificação, guardrails em código e tela Insights, avaliação com modelo juiz (`gpt-4.1` nos insights, [ADR 0010](docs/adr/0010-insights-da-ia.md)), [pacote do revisor clínico](docs/clinical-review/pacote-fase-4.md) e [checklist OWASP para os insights](docs/security/owasp-llm-top10.md#fase-4-insights) ([plano](docs/plans/fase-4-analise-inteligente.md)) |
 | 5 | Dashboard de acompanhamento | Concluída em 30/12/2026: Resumo, Tendências (evolução da nota, o que mudou, sinais, comparar datas e analitos), busca, filtros em Exames, etapa da leitura, relatório A4 para imprimir ou salvar em PDF, navegação por abas no celular; LCP abaixo de 1,5 s e CLS abaixo de 0,03 em 4G lento com CPU 4× ([plano](docs/plans/fase-5-dashboard.md)) |
-| 6 | Segurança e LGPD (direitos do titular, *pentest*) | Planejada |
+| 6 | Segurança e LGPD (direitos do titular, *pentest*) | Plano proposto ([plano](docs/plans/fase-6-seguranca-e-lgpd.md)) |
 | 7 | Desempenho, observabilidade e infraestrutura (GitOps) | Planejada |
 | 8 | Beta fechado e lançamento | Planejada |
 

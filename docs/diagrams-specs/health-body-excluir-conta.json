@@ -1,0 +1,97 @@
+{
+ "tipo": "sequencia",
+ "tema": "escuro",
+ "largura": 1800,
+ "passo_linha": 56,
+ "altura": 790,
+ "duracao": 24,
+ "saida": "health-body-excluir-conta.svg",
+ "titulo": "Health Body · Excluir a conta (Fase 6, D2)",
+ "subtitulo": "A chave da pessoa é destruída primeiro: os PDFs ficam ilegíveis em qualquer cópia, inclusive nos backups.",
+ "descricao": "Sequência da exclusão da conta: confirmação com senha, código e a palavra EXCLUIR; a API grava o recibo pseudônimo, destrói a chave, apaga a conta em cascata e revoga as sessões; depois, o worker apaga os objetos e o e-mail confirma.",
+ "participantes": [
+  {
+   "nome": "Pessoa",
+   "sub": "navegador",
+   "cor": "ciano"
+  },
+  {
+   "nome": "Web",
+   "sub": "Next.js",
+   "cor": "ciano"
+  },
+  {
+   "nome": "API",
+   "sub": "FastAPI",
+   "cor": "ciano"
+  },
+  {
+   "nome": "PostgreSQL",
+   "sub": "RLS",
+   "cor": "verde"
+  },
+  {
+   "nome": "Fila e worker",
+   "sub": "Celery",
+   "cor": "ambar"
+  },
+  {
+   "nome": "Armazenamento",
+   "sub": "PDFs cifrados",
+   "cor": "violeta"
+  },
+  {
+   "nome": "E-mail",
+   "sub": "SMTP",
+   "cor": "cinza"
+  }
+ ],
+ "mensagens": [
+  {
+   "de": "Pessoa",
+   "para": "Web",
+   "rotulo": "exporta antes (opcional) e pede para excluir"
+  },
+  {
+   "de": "Web",
+   "para": "API",
+   "rotulo": "POST /me/delete: senha, código, EXCLUIR"
+  },
+  {
+   "de": "API",
+   "para": "PostgreSQL",
+   "rotulo": "recibo pseudônimo (hmac do id), sem e-mail"
+  },
+  {
+   "de": "API",
+   "para": "PostgreSQL",
+   "rotulo": "apaga a chave da pessoa (crypto-shredding)"
+  },
+  {
+   "de": "API",
+   "para": "PostgreSQL",
+   "rotulo": "apaga a conta em cascata e as sessões"
+  },
+  {
+   "de": "API",
+   "para": "Fila e worker",
+   "rotulo": "enfileira a remoção dos objetos"
+  },
+  {
+   "de": "Fila e worker",
+   "para": "Armazenamento",
+   "rotulo": "apaga documentos, quarentena e exportações"
+  },
+  {
+   "de": "API",
+   "para": "E-mail",
+   "rotulo": "confirma a exclusão (sem dado de saúde)"
+  },
+  {
+   "de": "API",
+   "para": "Web",
+   "rotulo": "204: tela Conta excluída",
+   "tipo": "res"
+  }
+ ]
+}
