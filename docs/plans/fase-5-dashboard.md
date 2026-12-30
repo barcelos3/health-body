@@ -1,6 +1,6 @@
 # Plano · Fase 5 · Dashboard
 
-- **Status:** aprovado em 29/12/2026 (D1 a D4 decididas pelo Diego com as recomendações; D5 a D12 aceitas)
+- **Status:** concluída em 30/12/2026 (resultado na seção 8); aprovado em 29/12/2026 (D1 a D4 decididas pelo Diego com as recomendações; D5 a D12 aceitas)
 - **Base:** [06 · Planejamento](../06-planejamento-e-etapas.md) (tarefas 5.1 a 5.9), [plano da Fase 4](fase-4-analise-inteligente.md) (a API de notas, tendências, série e insights já existe), [04 · Pipeline de IA](../04-pipeline-de-ia.md), [ADR 0002](../adr/0002-ia-hibrida-regras-decidem.md), [ADR 0010](../adr/0010-insights-da-ia.md), boards do Penpot **Resumo** e **Tendências** (Desktop e Mobile, já desenhados)
 - **Objetivo:** um painel que conta a história da saúde da pessoa: a nota geral e por categoria com a cobertura, o exame em destaque, os insights, os resultados mais recentes, como tudo mudou entre as coletas, a comparação de datas e de exames, um relatório para levar à consulta e a navegação completa no celular. Tudo vem do que as regras e a IA já calculam; esta fase não muda nenhuma regra de saúde.
 - **Duração:** 2 a 3 semanas, em 13 PRs pequenos. Cada PR passa no CI e atualiza README, docs e CHANGELOG.
@@ -115,4 +115,27 @@ Já existem e foram aprovados: **Resumo / Desktop e Mobile** e **Tendências / D
 | 8 · Comparar datas e Comparar analitos (D11) | Feito (#83) |
 | 9 · Busca nos exames e laudos da pessoa (D4) | Feito (#84) |
 | 10 · Filtros em Exames na URL (D10) e a etapa da leitura em Documentos e no Resumo (D12) | Feito (#85) |
-| 11 · Relatório para a consulta em `/relatorio`, para imprimir ou salvar em PDF pelo navegador (D1) | Feito |
+| 11 · Relatório para a consulta em `/relatorio`, para imprimir ou salvar em PDF pelo navegador (D1) | Feito (#86) |
+| 12 · Desempenho (D9: LCP e CLS no e2e), acessibilidade e teclado, fecho da fase | Feito |
+
+## 8. Resultado
+
+**Desempenho (D9),** medido no e2e `e2e/desempenho.spec.ts` com o build de produção, a série de 5 coletas, rede "4G lenta" (150 ms, 1,6 Mbit/s) e CPU 4× mais lenta, em 30/12/2026:
+
+| Tela | LCP desktop | LCP celular | CLS desktop | CLS celular | Conteúdo pronto (celular) |
+|---|---|---|---|---|---|
+| Resumo | 0,98 s | 1,42 s | 0,013 | 0 | 1,59 s |
+| Tendências | 0,74 s | 1,09 s | 0,025 | 0 | 1,27 s |
+| Página do analito | 1,05 s | 1,08 s | 0 | 0 | 1,39 s |
+
+O orçamento é LCP < 2,5 s e CLS < 0,1 nas três telas, desktop e celular. O LCP medido costuma ser o título: os gráficos em SVG não contam como candidatos, por isso o teste também registra quando a última seção fica pronta ("conteúdo pronto") e anota acima de 5 s. **Achado e corrigido:** no celular, o "Sair da conta" do fim da tela era empurrado quando os dados chegavam (CLS 0,103 em Tendências e 0,155 na página do analito); o conteúdo passou a reservar a altura da tela.
+
+**Acessibilidade:** axe (WCAG 2.2 A e AA) sem violação grave ou crítica em todas as telas novas, desktop e celular; caminho só pelo teclado do Resumo a Tendências, Comparar datas e analito; busca só pelo teclado. **Achados e corrigidos no PR 12:** faltava o link "Pular para o conteúdo" (WCAG 2.4.1); fechar "Comparar datas" e o painel de busca do celular perdia o foco; a tabela do relatório passava da largura no celular e a área com rolagem não era alcançável pelo teclado.
+
+**Relatório:** o e2e confere as linhas do relatório com a API e gera o PDF pelo Chrome (2 páginas A4 com a série).
+
+**Ficam para depois:**
+- A prancha Exames / Filtrado é uma visão por analito (categorias, último valor, nota da categoria); a lista ficou a de laudos (D10). Decisão do Diego pendente: visão por analito depois, ou ajustar a prancha.
+- "Página 1 de 2" no rodapé do relatório (o Chrome não preenche as caixas de margem do `@page`).
+- No Resumo, "Ver todas" as 9 categorias e os períodos do gráfico do destaque (estão na página do analito).
+- A exportação completa em JSON segue na Fase 6 (D1).

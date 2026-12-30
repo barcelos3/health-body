@@ -88,36 +88,44 @@ function Load({ onData, onError }: { onData: (d: Data) => void; onError: (m: str
 
 function ResultsTable({ caption, results }: { caption: string; results: DashboardResult[] }) {
   return (
-    <table className="w-full text-left text-[13px] print:text-[11px]">
-      <caption className="sr-only">{caption}</caption>
-      <thead className="bg-subtle text-[11px] tracking-wider text-fg-secondary">
-        <tr>
-          {["EXAME", "VALOR", "FAIXA", "ESTADO", "TENDÊNCIA"].map((h) => (
-            <th key={h} scope="col" className="px-2 py-2 font-semibold">
-              {h}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {results.map((r) => {
-          const chip: ChipStatus | null = r.status ?? (r.ref_low === null && r.ref_high === null ? "no_range" : null);
-          return (
-            <tr key={r.observation_id} className="border-t border-line break-inside-avoid">
-              <th scope="row" className="px-2 py-1.5 font-medium text-fg">
-                {r.analyte.name}
+    <div
+      // Rola na tela estreita; pelo teclado também (WCAG 2.1.1), e o leitor de tela anuncia o nome.
+      role="region"
+      aria-label={caption}
+      tabIndex={0}
+      className="relative max-w-full overflow-x-auto rounded-md print:overflow-visible"
+    >
+      <table className="w-full min-w-[520px] text-left text-[13px] print:min-w-0 print:text-[11px]">
+        <caption className="sr-only">{caption}</caption>
+        <thead className="bg-subtle text-[11px] tracking-wider text-fg-secondary">
+          <tr>
+            {["EXAME", "VALOR", "FAIXA", "ESTADO", "TENDÊNCIA"].map((h) => (
+              <th key={h} scope="col" className="px-2 py-2 font-semibold">
+                {h}
               </th>
-              <td className="px-2 py-1.5 text-fg">
-                {number(r.value, r.analyte.decimals, r.value_qualifier)} {r.analyte.canonical_unit}
-              </td>
-              <td className="px-2 py-1.5 text-fg-secondary">{rangeText(r)}</td>
-              <td className="px-2 py-1.5">{chip ? <StatusChip status={chip} /> : "—"}</td>
-              <td className="px-2 py-1.5 text-fg-secondary">{r.movement ? MOVEMENT[r.movement] : "—"}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {results.map((r) => {
+            const chip: ChipStatus | null = r.status ?? (r.ref_low === null && r.ref_high === null ? "no_range" : null);
+            return (
+              <tr key={r.observation_id} className="border-t border-line break-inside-avoid">
+                <th scope="row" className="px-2 py-1.5 font-medium text-fg">
+                  {r.analyte.name}
+                </th>
+                <td className="px-2 py-1.5 text-fg">
+                  {number(r.value, r.analyte.decimals, r.value_qualifier)} {r.analyte.canonical_unit}
+                </td>
+                <td className="px-2 py-1.5 text-fg-secondary">{rangeText(r)}</td>
+                <td className="px-2 py-1.5">{chip ? <StatusChip status={chip} /> : "—"}</td>
+                <td className="px-2 py-1.5 text-fg-secondary">{r.movement ? MOVEMENT[r.movement] : "—"}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

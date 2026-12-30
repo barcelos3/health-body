@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { AppShell } from "@/components/account/account-shell";
 import { inSentence } from "@/components/insights/insight-card";
@@ -460,6 +460,16 @@ export function TrendsPage() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
+  // Quem abriu "Comparar datas": o foco volta para ele quando o diálogo fecha (o diálogo sai da árvore).
+  const opener = useRef<HTMLElement | null>(null);
+  const openPicker = () => {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setPicking(true);
+  };
+  const closePicker = () => {
+    setPicking(false);
+    requestAnimationFrame(() => opener.current?.focus());
+  };
   // Datas escolhidas em "Comparar datas" e a comparação delas; sem escolha, a das duas últimas coletas.
   const [range, setRange] = useState<Range | null>(null);
   const [chosenCompare, setChosenCompare] = useState<Compare | null>(null);
@@ -468,7 +478,7 @@ export function TrendsPage() {
   const compare = (range && chosenCompare) || data?.compare;
 
   async function compareDates(r: Range) {
-    setPicking(false);
+    closePicker();
     setCompareError(null);
     const res = await getCompare(r);
     if (!res.ok) return setCompareError(genericMessage(res.problem));
@@ -487,7 +497,7 @@ export function TrendsPage() {
       subtitle={data ? trendsSubtitle(dates) : undefined}
       action={
         data && dates.length >= 2 ? (
-          <button type="button" onClick={() => setPicking(true)} className={outlineButton}>
+          <button type="button" onClick={openPicker} className={outlineButton}>
             <Icon name="calendar" size={16} />
             Comparar datas
           </button>
@@ -516,7 +526,7 @@ export function TrendsPage() {
         <>
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:gap-6">
             <ScoreEvolution scores={data.scores} />
-            <SinceLast compare={compare!} chosen={!!range} onPick={() => setPicking(true)} onReset={reset} />
+            <SinceLast compare={compare!} chosen={!!range} onPick={openPicker} onReset={reset} />
           </div>
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:gap-6">
             <WhatChanged compare={compare!} chosen={!!range} />
@@ -524,13 +534,7 @@ export function TrendsPage() {
           </div>
           <CompareAnalytes trends={data.trends.trends} />
           {picking && (
-            <CompareDatesDialog
-              open={picking}
-              dates={dates}
-              initial={range}
-              onCancel={() => setPicking(false)}
-              onCompare={compareDates}
-            />
+            <CompareDatesDialog open={picking} dates={dates} initial={range} onCancel={closePicker} onCompare={compareDates} />
           )}
           <p className="flex items-center gap-2 text-xs text-fg-secondary">
             <Icon name="shield-check" size={14} className="shrink-0 text-brand" />
