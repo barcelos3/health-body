@@ -131,7 +131,7 @@ Plano detalhado: [`plans/fase-4-analise-inteligente.md`](plans/fase-4-analise-in
 
 ## Fase 5 · Dashboard (2 semanas)
 
-Plano detalhado: [`plans/fase-5-dashboard.md`](plans/fase-5-dashboard.md) (aprovado em 29/12/2026).
+Plano detalhado: [`plans/fase-5-dashboard.md`](plans/fase-5-dashboard.md). Concluída em 30/12/2026: LCP entre 0,7 s e 1,4 s e CLS até 0,025 nas telas medidas, em 4G lento com CPU 4×; axe sem violação grave; caminho completo pelo teclado; relatório conferido com a API (resultado na seção 8 do plano).
 
 **Objetivo:** painel que conta a história da saúde do usuário.
 

@@ -5,6 +5,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 5, PR 12 (D9): e2e de desempenho com LCP e CLS no Resumo, em Tendências e na página do analito, desktop e celular, em 4G lento com CPU 4×; link "Pular para o conteúdo" em todas as páginas; e2e só com teclado do Resumo ao analito; axe no relatório e em Exames filtrado no celular; o e2e do relatório confere as linhas com a API. **Fase 5 concluída.**
+
+### Corrigido
+- No celular, o "Sair da conta" era empurrado quando os dados chegavam (CLS 0,155); fechar "Comparar datas" ou a busca do celular perdia o foco; a tabela do relatório passava da largura no celular, e a área com rolagem não era alcançável pelo teclado.
+
+### Adicionado
 - Fase 5, PR 11 (D1): relatório para a consulta em `/relatorio`, uma folha A4 com nota, categorias, resultados da última coleta, sinais e insights, para imprimir ou salvar em PDF pelo navegador. Nada é gerado nem guardado no servidor. Link no fim do Resumo.
 
 ### Adicionado

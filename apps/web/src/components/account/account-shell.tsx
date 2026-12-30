@@ -292,6 +292,7 @@ export function AppShell({ title, subtitle, below, action, greeting = false, chi
   const back = backHref(usePathname());
   const [me, setMe] = useState<Me | null>(null);
   const [searching, setSearching] = useState(false);
+  const searchButton = useRef<HTMLButtonElement>(null);
 
   const reload = useCallback(async () => {
     const result = await getMe();
@@ -377,6 +378,7 @@ export function AppShell({ title, subtitle, below, action, greeting = false, chi
               <button
                 type="button"
                 aria-label="Buscar"
+                ref={searchButton}
                 onClick={() => setSearching(true)}
                 className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface text-fg lg:hidden"
               >
@@ -391,7 +393,9 @@ export function AppShell({ title, subtitle, below, action, greeting = false, chi
               </Link>
             </div>
             {below}
-            {children}
+            {/* No celular, o conteúdo ocupa ao menos a altura da tela: enquanto carrega, o "Sair da conta" já fica fora
+                da área visível e não é empurrado para baixo quando os dados chegam (CLS, D9 da Fase 5). */}
+            <div className="flex min-h-[calc(100dvh-5rem)] flex-col gap-5 lg:min-h-0 lg:gap-6 print:min-h-0">{children}</div>
             {/* No celular não há barra lateral: a saída fica no fim de toda tela autenticada (ASVS 7.4.4). */}
             <button
               type="button"
@@ -405,7 +409,15 @@ export function AppShell({ title, subtitle, below, action, greeting = false, chi
         </div>
       </div>
       <MobileTabs />
-      {searching && <MobileSearch onClose={() => setSearching(false)} />}
+      {searching && (
+        <MobileSearch
+          onClose={() => {
+            setSearching(false);
+            // Fechou sem escolher: o foco volta ao botão "Buscar" (ao escolher, a página muda).
+            requestAnimationFrame(() => searchButton.current?.focus());
+          }}
+        />
+      )}
     </Ctx.Provider>
   );
 }

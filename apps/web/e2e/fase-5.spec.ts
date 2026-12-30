@@ -278,8 +278,15 @@ test("@celular busca pelo botão do topo", async ({ page }) => {
   await loadSeries(token);
   await login(page, email);
   await skipMfaInvite(page);
-  await page.getByRole("button", { name: "Buscar" }).click();
+  const searchButton = page.getByRole("button", { name: "Buscar" });
+  await searchButton.click();
   const dialog = page.getByRole("dialog", { name: "Buscar" });
+  // Esc fecha o painel e o foco volta ao botão.
+  await expect(dialog.getByRole("combobox")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(searchButton).toBeFocused();
+  await searchButton.click();
   const input = dialog.getByRole("combobox", { name: "Buscar exame ou resultado" });
   await expect(input).toBeFocused();
   await input.fill("glicemia");
@@ -352,6 +359,16 @@ test("relatório para a consulta: do Resumo à folha A4, sem a moldura na impres
     sheet.getByRole("table", { name: "Resultados fora da faixa ou perto do limite" }).getByRole("rowheader").first(),
   ).toHaveText("Potássio");
   await expect(sheet.getByText(/subindo há 5 coletas/).first()).toBeVisible();
+  // As linhas conferem com a API: mesmos exames fora da faixa, na mesma quantidade, e todos os outros na página 2.
+  const latest = (await getJson(token, "/v1/dashboard")).latest_exam as {
+    results: { analyte: { name: string }; status: string | null }[];
+  };
+  const flagged = latest.results.filter((r) => r.status && r.status !== "normal").map((r) => r.analyte.name);
+  const flaggedTable = sheet.getByRole("table", { name: "Resultados fora da faixa ou perto do limite" });
+  expect((await flaggedTable.getByRole("rowheader").allTextContents()).sort()).toEqual([...flagged].sort());
+  await expect(sheet.getByRole("table", { name: "Demais resultados da última coleta" }).getByRole("rowheader")).toHaveCount(
+    latest.results.length - flagged.length,
+  );
   await axeOk(page);
 
   // Impressão: só a folha.
@@ -364,4 +381,79 @@ test("relatório para a consulta: do Resumo à folha A4, sem a moldura na impres
   expect(pages).toBeGreaterThanOrEqual(1);
   expect(pages).toBeLessThanOrEqual(3);
   await test.info().attach("relatorio.pdf", { body: pdf, contentType: "application/pdf" });
+});
+
+test("só com teclado: pular para o conteúdo, Resumo → Tendências → Comparar datas → analito", async ({ page }) => {
+  test.setTimeout(300_000);
+  const email = await createVerifiedAccount("teclado");
+  const token = await apiToken(email);
+  await loadSeries(token);
+  await until("análise das 5 coletas", async () => ((await getJson(token, "/v1/scores")).history?.length === 5 ? true : null));
+  await login(page, email);
+  await skipMfaInvite(page);
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Pontuação geral" })).toBeVisible();
+
+  // O primeiro Tab mostra "Pular para o conteúdo"; Enter leva ao conteúdo, depois do menu e da busca.
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Pular para o conteúdo" });
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#conteudo$/);
+  await page.keyboard.press("Tab");
+  const inMain = await page.evaluate(() => !!document.activeElement?.closest("main"));
+  expect(inMain).toBe(true);
+
+  // Menu → Tendências pelo teclado.
+  const menu = page.getByRole("navigation", { name: "Menu principal" });
+  await menu.getByRole("link", { name: "Resumo" }).focus();
+  for (let i = 0; i < 6; i++) {
+    if (await menu.getByRole("link", { name: "Tendências" }).evaluate((el) => el === document.activeElement)) break;
+    await page.keyboard.press("Tab");
+  }
+  await expect(menu.getByRole("link", { name: "Tendências" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/tendencias$/);
+
+  // Comparar datas: abre, Esc fecha e o foco volta ao botão; abre de novo e compara.
+  const open = page.getByRole("button", { name: "Comparar datas" }).first();
+  await open.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Comparar datas" });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(open).toBeFocused();
+  await page.keyboard.press("Enter");
+  await dialog.getByRole("button", { name: "Comparar" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("region", { name: "Entre as datas escolhidas" })).toBeVisible();
+
+  // Atenção à direção → analito.
+  const signal = page.getByRole("region", { name: "Atenção à direção" }).getByRole("link").first();
+  await signal.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/exames\/analito\/[a-z0-9-]+$/);
+  await axeOk(page);
+});
+
+test("@celular relatório e Exames com filtros: axe e sem rolagem lateral", async ({ page }) => {
+  test.setTimeout(300_000);
+  const email = await createVerifiedAccount("axe-celular");
+  const token = await apiToken(email);
+  await loadSeries(token);
+  await until("análise das 5 coletas", async () => ((await getJson(token, "/v1/scores")).history?.length === 5 ? true : null));
+  await login(page, email);
+  await skipMfaInvite(page);
+  for (const [path, ready] of [
+    ["/relatorio", () => page.getByRole("article", { name: "Relatório de exames" })],
+    ["/exames?fora=1", () => page.getByRole("list", { name: "Laudos lidos" })],
+  ] as const) {
+    await page.goto(path);
+    await expect(ready()).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `rolagem lateral em ${path}`).toBeLessThanOrEqual(0);
+    await axeOk(page);
+  }
 });
