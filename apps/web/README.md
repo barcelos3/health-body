@@ -67,6 +67,10 @@ Iguais ao Penpot (arquivo "Health Body - Design System e Telas", páginas Telas 
 | `/exames/{id}` com estado (Fase 4) | Exame analisado / Desktop e Mobile |
 | `/exames/analito/{slug}` (Fase 4) | Exame / LDL / Desktop e Mobile; com uma coleta só, Exame / LDL / Uma coleta / Desktop |
 | `/insights` (Fase 4) | Insights, Insights / Desligados e Insights / Consentimento, Desktop e Mobile |
+| `/` (Fase 5) | Resumo, Resumo / Vazio, Lendo o primeiro exame (Desktop e Mobile) e Carregando (Desktop); Busca / Aberta |
+| `/tendencias` (Fase 5) | Tendências, Tendências / Comparar datas (Desktop e Mobile) e Uma coleta só (Desktop) |
+| `/relatorio` (Fase 5) | Relatório / A4 |
+| `/exames` com filtros e `/documentos` com a etapa (Fase 5) | Exames / Filtrado e Documentos / Processando com etapa, Desktop e Mobile |
 
 - **Envio** (`src/lib/documents/use-uploads.ts`): o navegador confere tipo e tamanho (até 20 MB), calcula o SHA-256 (`crypto.subtle`), registra na API e envia **direto ao armazenamento** pela URL pré-assinada, com `XMLHttpRequest` (o `fetch` ainda não informa o progresso do envio). Até 3 arquivos ao mesmo tempo e 20 por lote; rede caída tenta de novo até 3 vezes; cancelar interrompe e apaga o registro; "Tentar de novo" recomeça. A CSP libera em `connect-src` só a origem do armazenamento (`HB_S3_PUBLIC_URL`, a mesma variável da API).
 - **Progresso** (`src/lib/documents/events.ts`): lê o SSE de `/api/v1/documents/events` com `fetch` (o `EventSource` não manda `Authorization`), reconecta com `Last-Event-ID` e recarrega a lista a cada reconexão. Cada evento traz só o id; o estado vem de `GET /v1/documents/{id}`. Enquanto houver documento em verificação, a tela também consulta a cada 5 s.

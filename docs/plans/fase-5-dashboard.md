@@ -61,6 +61,7 @@ Já existem e foram aprovados: **Resumo / Desktop e Mobile** e **Tendências / D
 - **Relatório / A4** (página de impressão).
 - **Exames / Filtros** (Desktop e Mobile) e **Documentos / Processando com etapa** (Desktop e Mobile).
 - Ajustes: sem o sino (D5); rótulo da nota com o texto "não é diagnóstico" (D3); barra de abas com 4 itens (D2) como componente.
+- **Feito no PR 0 (29/12/2026, aprovado pelo Diego):** Resumo / Vazio, Lendo o primeiro exame (Desktop e Mobile) e Carregando (Desktop); Tendências / Comparar datas (Desktop e Mobile) e Uma coleta só (Desktop); Busca / Aberta (Desktop); Relatório / A4; Exames / Filtrado (Desktop e Mobile); Documentos / Processando com etapa (Desktop e Mobile). O sino foi ocultado (não apagado) em 51 pranchas. A barra do celular mantém as 4 abas e o botão central "Enviar exames", que é uma ação, não uma aba.
 
 ## 4. PRs
 
@@ -103,4 +104,4 @@ Já existem e foram aprovados: **Resumo / Desktop e Mobile** e **Tendências / D
 
 | PR | Situação |
 |---|---|
-| 0 · Penpot e plano | A fazer |
+| 0 · Penpot e plano | Feito |
