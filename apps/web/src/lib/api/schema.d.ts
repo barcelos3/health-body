@@ -64,6 +64,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/analytes/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Analytes
+         * @description Os exames (analitos) que a pessoa tem, com nome, sinônimos, coletas e a última, para a busca (D4) e a escolha
+         *     de "Comparar analitos" (D11). Só os que estão na análise; na ordem das categorias do catálogo. O catálogo inteiro
+         *     (para a revisão) é `GET /v1/analytes`.
+         */
+        get: operations["my_analytes_v1_analytes_mine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/analytes/{slug}/series": {
         parameters: {
             query?: never;
@@ -346,6 +368,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare
+         * @description Cada analito com coleta nas duas datas: valores, variação e a direção pela mesma regra da tendência de duas
+         *     coletas (`health_body_api.analysis.trend.compute`, o código do worker; D6). Sem datas, as duas últimas coletas.
+         *     Uma data sem coleta, ou `from` igual ou depois de `to`: `422`. Com menos de duas coletas, a lista vem vazia.
+         */
+        get: operations["compare_v1_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/dashboard": {
         parameters: {
             query?: never;
@@ -553,6 +597,10 @@ export interface paths {
         /**
          * List Exams
          * @description Do mais novo ao mais antigo (pela leitura). `before` (o `next_before` da página anterior) pega a seguinte.
+         *
+         *     Filtros (Fase 5, D10): `from` e `to` pela data da coleta (inclusivas; exame sem data fica de fora quando há
+         *     filtro de data), `lab` por parte do nome do laboratório (sem diferenciar maiúsculas) e `out_of_range` só os
+         *     exames com algum resultado em atenção, alterado ou crítico.
          */
         get: operations["list_exams_v1_exams_get"];
         put?: never;
@@ -949,6 +997,25 @@ export interface components {
             rules_version: number | null;
             trend: components["schemas"]["TrendOut"] | null;
         };
+        /** AnalyteSummary */
+        AnalyteSummary: {
+            analyte: components["schemas"]["AnalyteRef"];
+            /** Collections */
+            collections: number;
+            /**
+             * Last Collected At
+             * Format: date
+             */
+            last_collected_at: string;
+            /** Last Status */
+            last_status: ("normal" | "attention" | "abnormal" | "critical") | null;
+            /** Last Value */
+            last_value: string;
+            /** Last Value Qualifier */
+            last_value_qualifier: ("<" | "<=" | ">" | ">=") | null;
+            /** Synonyms */
+            synonyms: string[];
+        };
         /** AnalyteTrendOut */
         AnalyteTrendOut: {
             analyte: components["schemas"]["AnalyteRef"];
@@ -1041,6 +1108,66 @@ export interface components {
             top_observation_ids: string[];
             /** Trend Adjust */
             trend_adjust: string | null;
+        };
+        /** CompareCounts */
+        CompareCounts: {
+            /** Improved */
+            improved: number;
+            /** Other */
+            other: number;
+            /** Stable */
+            stable: number;
+            /** Worsened */
+            worsened: number;
+        };
+        /** CompareItem */
+        CompareItem: {
+            after: components["schemas"]["CompareSide"];
+            analyte: components["schemas"]["AnalyteRef"];
+            before: components["schemas"]["CompareSide"];
+            /** Change */
+            change: string;
+            /** Change Pct */
+            change_pct: string | null;
+            /** Direction */
+            direction: ("improving" | "stable" | "worsening") | null;
+            /** Movement */
+            movement: ("up" | "down" | "flat") | null;
+        };
+        /** CompareOut */
+        CompareOut: {
+            /**
+             * Clinical Review
+             * @enum {string}
+             */
+            clinical_review: "pending" | "reviewed";
+            counts: components["schemas"]["CompareCounts"];
+            /** Dates */
+            dates: string[];
+            /** From */
+            from: string | null;
+            /** Items */
+            items: components["schemas"]["CompareItem"][];
+            /** Rules Version */
+            rules_version: number;
+            /** To */
+            to: string | null;
+        };
+        /** CompareSide */
+        CompareSide: {
+            /**
+             * Observation Id
+             * Format: uuid
+             */
+            observation_id: string;
+            /** Status */
+            status: ("normal" | "attention" | "abnormal" | "critical") | null;
+            /** Status Side */
+            status_side: ("low" | "high") | null;
+            /** Value */
+            value: string;
+            /** Value Qualifier */
+            value_qualifier: ("<" | "<=" | ">" | ">=") | null;
         };
         /** ConsentIn */
         ConsentIn: {
@@ -1606,6 +1733,11 @@ export interface components {
             /** Recovery Code */
             recovery_code?: string | null;
         };
+        /** MyAnalytesOut */
+        MyAnalytesOut: {
+            /** Analytes */
+            analytes: components["schemas"]["AnalyteSummary"][];
+        };
         /**
          * ObservationOut
          * @description Um resultado. `name_text`, `value_text` e `reference_text` são como estão no laudo e nunca mudam.
@@ -2138,6 +2270,37 @@ export interface operations {
             };
         };
     };
+    my_analytes_v1_analytes_mine_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyAnalytesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     analyte_series_v1_analytes__slug__series_get: {
         parameters: {
             query?: never;
@@ -2603,6 +2766,38 @@ export interface operations {
             };
         };
     };
+    compare_v1_compare_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompareOut"];
+                };
+            };
+            /** @description Data sem coleta */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     dashboard_v1_dashboard_get: {
         parameters: {
             query?: never;
@@ -2973,6 +3168,10 @@ export interface operations {
             query?: {
                 limit?: number;
                 before?: string | null;
+                from?: string | null;
+                to?: string | null;
+                lab?: string | null;
+                out_of_range?: boolean;
             };
             header?: {
                 authorization?: string | null;

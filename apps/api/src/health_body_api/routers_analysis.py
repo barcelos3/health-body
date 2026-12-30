@@ -11,7 +11,8 @@ Insights: a API lê o que o worker escreveu e passou pelos guardrails (D9), com 
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 from functools import cache
 from typing import Annotated, Any, Literal
 
@@ -20,6 +21,8 @@ from sqlalchemy import text
 from starlette.exceptions import HTTPException
 
 from health_body_api import consent
+from health_body_api.analysis.status import Reference
+from health_body_api.analysis.trend import Point, compute
 from health_body_api.catalog import CATEGORIES, Analyte, Catalog
 from health_body_api.config import Settings, get_settings
 from health_body_api.deps import Authed, get_authed
@@ -30,8 +33,13 @@ from health_body_api.rules import Rules, load_rules
 from health_body_api.schemas import (
     AnalyteRef,
     AnalyteSeriesOut,
+    AnalyteSummary,
     AnalyteTrendOut,
     CategoryScoreOut,
+    CompareCounts,
+    CompareItem,
+    CompareOut,
+    CompareSide,
     CriticalResult,
     DashboardExam,
     DashboardInsights,
@@ -42,6 +50,7 @@ from health_body_api.schemas import (
     InsightOut,
     InsightsOut,
     InsightsRefreshOut,
+    MyAnalytesOut,
     ScoreHistoryPoint,
     ScoreOut,
     ScoresOut,
@@ -496,3 +505,142 @@ async def dashboard(auth: AuthedDep, catalog: CatalogDep, rules: RulesDep, setti
         rules_version=sc.rules_version,
         clinical_review=_review(rules),
     )
+
+
+# --- comparar datas e lista de analitos (Fase 5, PR 4; D4, D6, D11) ---
+
+
+def _reference(low: Any, high: Any, source: Any) -> Reference | None:
+    if low is None and high is None:
+        return None
+    return Reference(
+        float(low) if low is not None else None, float(high) if high is not None else None, source or "lab"
+    )
+
+
+def _side(r: Any) -> CompareSide:
+    return CompareSide(
+        observation_id=r.observation_id,
+        value=r.value,
+        value_qualifier=r.value_qualifier,
+        status=r.status,
+        status_side=r.status_side,
+    )
+
+
+_DIRECTION_ORDER = {"worsening": 0, "improving": 1, "stable": 2, None: 3}
+
+
+@router.get("/compare", response_model=CompareOut, responses={422: {"description": "Data sem coleta"}})
+async def compare(
+    auth: AuthedDep,
+    catalog: CatalogDep,
+    rules: RulesDep,
+    from_: Annotated[date | None, Query(alias="from")] = None,
+    to: date | None = None,
+) -> CompareOut | Response:
+    """Cada analito com coleta nas duas datas: valores, variação e a direção pela mesma regra da tendência de duas
+    coletas (`health_body_api.analysis.trend.compute`, o código do worker; D6). Sem datas, as duas últimas coletas.
+    Uma data sem coleta, ou `from` igual ou depois de `to`: `422`. Com menos de duas coletas, a lista vem vazia."""
+    db = auth.db
+    dates = [
+        r.collected_at
+        for r in (await db.execute(text("SELECT DISTINCT collected_at FROM analyte_series ORDER BY 1"))).all()
+    ]
+    if from_ is None and to is None:
+        start, end = (dates[-2], dates[-1]) if len(dates) >= 2 else (None, None)
+    else:
+        bad = [f for f, d in (("from", from_), ("to", to)) if d is None or d not in dates]
+        if bad or (from_ is not None and to is not None and from_ >= to):
+            errors = [{"field": f, "code": "no_collection"} for f in bad] or [{"field": "from", "code": "not_before"}]
+            return problem(422, "Dados inválidos", errors=errors)
+        start, end = from_, to
+    items: list[CompareItem] = []
+    if start is not None and end is not None:
+        rows = (
+            await db.execute(
+                text(
+                    "SELECT DISTINCT ON (analyte_slug, collected_at) analyte_slug, collected_at, observation_id, "
+                    "value, value_qualifier, ref_low, ref_high, ref_source, status, status_side, lab_name "
+                    "FROM analyte_series "
+                    "WHERE collected_at IN (:a, :b) ORDER BY analyte_slug, collected_at, observation_id DESC"
+                ),
+                {"a": start, "b": end},
+            )
+        ).all()
+        pairs: dict[str, dict[date, Any]] = defaultdict(dict)
+        for r in rows:
+            pairs[r.analyte_slug][r.collected_at] = r
+        for slug, by_day in pairs.items():
+            analyte = catalog.get(slug)
+            if analyte is None or start not in by_day or end not in by_day:
+                continue
+            before, after = by_day[start], by_day[end]
+            ref = _reference(after.ref_low, after.ref_high, after.ref_source)
+            points = [
+                Point(r.collected_at, float(r.value), r.value_qualifier is not None, r.lab_name)
+                for r in (before, after)
+            ]
+            t = compute(points, ref, rules.trend)
+            change = after.value - before.value
+            items.append(
+                CompareItem(
+                    analyte=_ref(analyte),
+                    before=_side(before),
+                    after=_side(after),
+                    change=change,
+                    change_pct=(change / abs(before.value) * 100).quantize(Decimal("0.1")) if before.value else None,
+                    movement=t.movement if t is not None else None,
+                    direction=t.direction if t is not None else None,
+                )
+            )
+    items.sort(key=lambda i: (_DIRECTION_ORDER[i.direction], CATEGORIES.index(i.analyte.category), i.analyte.name))
+    counts = CompareCounts(
+        improved=sum(i.direction == "improving" for i in items),
+        worsened=sum(i.direction == "worsening" for i in items),
+        stable=sum(i.direction == "stable" for i in items),
+        other=sum(i.direction is None for i in items),
+    )
+    return CompareOut(
+        dates=dates,
+        from_=start,
+        to=end,
+        items=items,
+        counts=counts,
+        rules_version=rules.version,
+        clinical_review=_review(rules),
+    )
+
+
+@router.get("/analytes/mine", response_model=MyAnalytesOut)
+async def my_analytes(auth: AuthedDep, catalog: CatalogDep) -> MyAnalytesOut:
+    """Os exames (analitos) que a pessoa tem, com nome, sinônimos, coletas e a última, para a busca (D4) e a escolha
+    de "Comparar analitos" (D11). Só os que estão na análise; na ordem das categorias do catálogo. O catálogo inteiro
+    (para a revisão) é `GET /v1/analytes`."""
+    rows = (
+        await auth.db.execute(
+            text(
+                "SELECT DISTINCT ON (analyte_slug) analyte_slug, collected_at, value, value_qualifier, status, "
+                "count(*) OVER (PARTITION BY analyte_slug) AS n FROM analyte_series "
+                "ORDER BY analyte_slug, collected_at DESC, observation_id DESC"
+            )
+        )
+    ).all()
+    out = []
+    for r in rows:
+        a = catalog.get(r.analyte_slug)
+        if a is None:
+            continue
+        out.append(
+            AnalyteSummary(
+                analyte=_ref(a),
+                synonyms=list(a.synonyms),
+                collections=r.n,
+                last_collected_at=r.collected_at,
+                last_value=r.value,
+                last_value_qualifier=r.value_qualifier,
+                last_status=r.status,
+            )
+        )
+    out.sort(key=lambda s: (CATEGORIES.index(s.analyte.category), s.analyte.name))
+    return MyAnalytesOut(analytes=out)

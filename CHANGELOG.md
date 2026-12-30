@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 5, PR 4: `GET /v1/compare` (duas datas de coleta, direção pela regra da tendência, mesmo código do worker), `GET /v1/analytes/mine` (exames da pessoa, para a busca e "Comparar analitos"; `GET /v1/analytes` segue sendo o catálogo) e os filtros `from`, `to`, `lab` e `out_of_range` em `GET /v1/exams`.
+
+### Adicionado
 - Fase 5, PR 3: `GET /v1/dashboard` (D7, D8), a tela Resumo numa ida: nota com rótulo e diferença, exame em destaque por regra, 3 primeiros insights, último exame com estado e direção, aviso crítico e documentos em leitura. Contrato OpenAPI e tipos do web atualizados.
 
 ### Adicionado

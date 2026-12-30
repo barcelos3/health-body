@@ -173,6 +173,78 @@
         "title": "AnalyteSeriesOut",
         "type": "object"
       },
+      "AnalyteSummary": {
+        "properties": {
+          "analyte": {
+            "$ref": "#/components/schemas/AnalyteRef"
+          },
+          "collections": {
+            "title": "Collections",
+            "type": "integer"
+          },
+          "last_collected_at": {
+            "format": "date",
+            "title": "Last Collected At",
+            "type": "string"
+          },
+          "last_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "normal",
+                  "attention",
+                  "abnormal",
+                  "critical"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Status"
+          },
+          "last_value": {
+            "title": "Last Value",
+            "type": "string"
+          },
+          "last_value_qualifier": {
+            "anyOf": [
+              {
+                "enum": [
+                  "<",
+                  "<=",
+                  ">",
+                  ">="
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Value Qualifier"
+          },
+          "synonyms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Synonyms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "analyte",
+          "synonyms",
+          "collections",
+          "last_collected_at",
+          "last_value",
+          "last_value_qualifier",
+          "last_status"
+        ],
+        "title": "AnalyteSummary",
+        "type": "object"
+      },
       "AnalyteTrendOut": {
         "properties": {
           "analyte": {
@@ -485,6 +557,245 @@
           "top_observation_ids"
         ],
         "title": "CategoryScoreOut",
+        "type": "object"
+      },
+      "CompareCounts": {
+        "properties": {
+          "improved": {
+            "title": "Improved",
+            "type": "integer"
+          },
+          "other": {
+            "title": "Other",
+            "type": "integer"
+          },
+          "stable": {
+            "title": "Stable",
+            "type": "integer"
+          },
+          "worsened": {
+            "title": "Worsened",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "improved",
+          "worsened",
+          "stable",
+          "other"
+        ],
+        "title": "CompareCounts",
+        "type": "object"
+      },
+      "CompareItem": {
+        "properties": {
+          "after": {
+            "$ref": "#/components/schemas/CompareSide"
+          },
+          "analyte": {
+            "$ref": "#/components/schemas/AnalyteRef"
+          },
+          "before": {
+            "$ref": "#/components/schemas/CompareSide"
+          },
+          "change": {
+            "title": "Change",
+            "type": "string"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "enum": [
+                  "improving",
+                  "stable",
+                  "worsening"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "movement": {
+            "anyOf": [
+              {
+                "enum": [
+                  "up",
+                  "down",
+                  "flat"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Movement"
+          }
+        },
+        "required": [
+          "analyte",
+          "before",
+          "after",
+          "change",
+          "change_pct",
+          "movement",
+          "direction"
+        ],
+        "title": "CompareItem",
+        "type": "object"
+      },
+      "CompareOut": {
+        "properties": {
+          "clinical_review": {
+            "enum": [
+              "pending",
+              "reviewed"
+            ],
+            "title": "Clinical Review",
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/CompareCounts"
+          },
+          "dates": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Dates",
+            "type": "array"
+          },
+          "from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CompareItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "rules_version": {
+            "title": "Rules Version",
+            "type": "integer"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To"
+          }
+        },
+        "required": [
+          "dates",
+          "from",
+          "to",
+          "items",
+          "counts",
+          "rules_version",
+          "clinical_review"
+        ],
+        "title": "CompareOut",
+        "type": "object"
+      },
+      "CompareSide": {
+        "properties": {
+          "observation_id": {
+            "format": "uuid",
+            "title": "Observation Id",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "normal",
+                  "attention",
+                  "abnormal",
+                  "critical"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "status_side": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "high"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Side"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          },
+          "value_qualifier": {
+            "anyOf": [
+              {
+                "enum": [
+                  "<",
+                  "<=",
+                  ">",
+                  ">="
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Qualifier"
+          }
+        },
+        "required": [
+          "observation_id",
+          "value",
+          "value_qualifier",
+          "status",
+          "status_side"
+        ],
+        "title": "CompareSide",
         "type": "object"
       },
       "ConsentIn": {
@@ -2286,6 +2597,22 @@
         "title": "MfaVerifyIn",
         "type": "object"
       },
+      "MyAnalytesOut": {
+        "properties": {
+          "analytes": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyteSummary"
+            },
+            "title": "Analytes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "analytes"
+        ],
+        "title": "MyAnalytesOut",
+        "type": "object"
+      },
       "ObservationOut": {
         "description": "Um resultado. `name_text`, `value_text` e `reference_text` são como estão no laudo e nunca mudam.",
         "properties": {
@@ -3789,6 +4116,56 @@
         ]
       }
     },
+    "/v1/analytes/mine": {
+      "get": {
+        "description": "Os exames (analitos) que a pessoa tem, com nome, sinônimos, coletas e a última, para a busca (D4) e a escolha\nde \"Comparar analitos\" (D11). Só os que estão na análise; na ordem das categorias do catálogo. O catálogo inteiro\n(para a revisão) é `GET /v1/analytes`.",
+        "operationId": "my_analytes_v1_analytes_mine_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyAnalytesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Analytes",
+        "tags": [
+          "analysis"
+        ]
+      }
+    },
     "/v1/analytes/{slug}/series": {
       "get": {
         "description": "As coletas de um analito da pessoa, em ordem de data, com a faixa e o status de cada uma e a tendência.\n\nEntram só resultados de exames prontos, com data e número (visão `analyte_series`). Analito fora do catálogo:\n`404`. Sem coletas: lista vazia (a tela mostra \"sem dados suficientes\").",
@@ -4435,6 +4812,83 @@
         "summary": "Verify Email",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/v1/compare": {
+      "get": {
+        "description": "Cada analito com coleta nas duas datas: valores, variação e a direção pela mesma regra da tendência de duas\ncoletas (`health_body_api.analysis.trend.compute`, o código do worker; D6). Sem datas, as duas últimas coletas.\nUma data sem coleta, ou `from` igual ou depois de `to`: `422`. Com menos de duas coletas, a lista vem vazia.",
+        "operationId": "compare_v1_compare_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Data sem coleta"
+          }
+        },
+        "summary": "Compare",
+        "tags": [
+          "analysis"
         ]
       }
     },
@@ -5109,7 +5563,7 @@
     },
     "/v1/exams": {
       "get": {
-        "description": "Do mais novo ao mais antigo (pela leitura). `before` (o `next_before` da página anterior) pega a seguinte.",
+        "description": "Do mais novo ao mais antigo (pela leitura). `before` (o `next_before` da página anterior) pega a seguinte.\n\nFiltros (Fase 5, D10): `from` e `to` pela data da coleta (inclusivas; exame sem data fica de fora quando há\nfiltro de data), `lab` por parte do nome do laboratório (sem diferenciar maiúsculas) e `out_of_range` só os\nexames com algum resultado em atenção, alterado ou crítico.",
         "operationId": "list_exams_v1_exams_get",
         "parameters": [
           {
@@ -5139,6 +5593,68 @@
                 }
               ],
               "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lab",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lab"
+            }
+          },
+          {
+            "in": "query",
+            "name": "out_of_range",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Out Of Range",
+              "type": "boolean"
             }
           },
           {
