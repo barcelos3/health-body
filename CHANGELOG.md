@@ -4,6 +4,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Não lançado]
 
+### Alterado
+- Fase 5, PR 1 (D6): `status.py` e `trend.py` passaram de `health_body_worker.analysis` para `health_body_api.analysis`, com os testes de propriedades (Hypothesis agora também na API). O worker importa de lá; nenhum comportamento muda.
+
 ### Adicionado
 - Fase 5, PR 0: pranchas do Penpot para os estados do Resumo (vazio, lendo, carregando), Tendências (comparar datas, uma coleta só), busca, relatório A4, filtros em Exames e a etapa no "Processando"; sino ocultado nas pranchas (D5).
 

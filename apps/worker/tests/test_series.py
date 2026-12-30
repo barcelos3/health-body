@@ -13,11 +13,11 @@ from typing import Any
 
 import pytest
 
+from health_body_api.analysis.status import Reference, classify
+from health_body_api.analysis.trend import Point, compute
 from health_body_api.catalog import load_catalog
 from health_body_api.rules import load_rules
 from health_body_worker.analysis.score import Result, history
-from health_body_worker.analysis.status import Reference, classify
-from health_body_worker.analysis.trend import Point, compute
 from health_body_worker.normalize import parse_reference, parse_value
 
 SERIES = Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "series"

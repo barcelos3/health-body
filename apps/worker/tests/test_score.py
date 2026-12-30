@@ -9,10 +9,10 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from health_body_api.analysis.status import Reference, StatusResult, classify
 from health_body_api.catalog import Limits
 from health_body_api.rules import load_rules
 from health_body_worker.analysis.score import Result, history, result_score, score_as_of
-from health_body_worker.analysis.status import Reference, StatusResult, classify
 
 RULES = load_rules()
 SR = RULES.score

@@ -8,9 +8,9 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from health_body_api.analysis.status import SEVERITY, Reference, StatusResult, classify, reference_for
 from health_body_api.catalog import Limits, load_catalog
 from health_body_api.rules import StatusRules, load_rules
-from health_body_worker.analysis.status import SEVERITY, Reference, StatusResult, classify, reference_for
 
 RULES = load_rules().status
 CATALOG = load_catalog()

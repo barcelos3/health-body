@@ -31,10 +31,10 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from health_body_api.analysis.status import SEVERITY, StatusResult
+from health_body_api.analysis.trend import Trend
 from health_body_api.catalog import Catalog
 from health_body_worker.analysis.score import Result
-from health_body_worker.analysis.status import SEVERITY, StatusResult
-from health_body_worker.analysis.trend import Trend
 from health_body_worker.llm import LLMError, LLMProvider, LLMRequest, ResponseFormat
 
 PROMPT_VERSION = "v2"  # v2: de 1 a 6 evidências por insight (com a v1, o modelo citava 14 num insight geral)

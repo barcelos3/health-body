@@ -29,8 +29,8 @@ from datetime import date
 from statistics import median
 from typing import Literal
 
+from health_body_api.analysis.status import Reference, Side
 from health_body_api.rules import TrendRules
-from health_body_worker.analysis.status import Reference, Side
 
 Movement = Literal["up", "down", "flat"]
 Direction = Literal["improving", "stable", "worsening"]
