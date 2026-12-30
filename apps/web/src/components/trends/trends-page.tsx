@@ -22,12 +22,14 @@ import { CATEGORIES } from "@/lib/exams/labels";
 import { formatIsoDay, formatMonthYear } from "@/lib/format";
 import type { ChipStatus } from "@/lib/status";
 
-import { LINE_STYLES, LineSwatch, ScoreChart, type ScoreLine } from "./score-chart";
+import { CompareAnalytes } from "./compare-analytes";
+import { CompareDatesDialog, type Range } from "./compare-dates-dialog";
+import { LINE_STYLES, LineSwatch, ScoreChart, type ChartLine } from "./score-chart";
 
 /* Tendências (Fase 5, PR 7; Penpot: Tendências / Desktop e Mobile, Uma coleta só). A evolução da nota geral e de até 3
    categorias (`GET /v1/scores`), o que mudou entre as duas últimas coletas (`GET /v1/compare`, com a mesma regra da
    tendência do worker, D6) e os exames que vêm mudando na mesma direção há várias coletas (`GET /v1/trends`). Tudo é
-   calculado na API e no worker; aqui só o texto. "Comparar datas" e "Comparar analitos" entram no PR 8. */
+   calculado na API e no worker; aqui só o texto. "Comparar datas" e "Comparar analitos" (PR 8) trocam a comparação e põem vários exames num gráfico. */
 
 export const SIGNAL_NOTE = "Isso é um sinal para acompanhar, não um diagnóstico.";
 
@@ -133,12 +135,12 @@ function ScoreEvolution({ scores }: { scores: Scores }) {
     .slice(0, 3)
     .map((c) => c.category);
   const [hidden, setHidden] = useState<string[]>([]);
-  const series: ScoreLine[] = [
+  const series: ChartLine[] = [
     {
       key: "geral",
       label: "Nota geral",
       ...LINE_STYLES[0],
-      values: history.map((h) => ({ day: h.collected_at, score: h.score === null ? null : Math.round(Number(h.score)) })),
+      values: history.map((h) => ({ day: h.collected_at, value: h.score === null ? null : Math.round(Number(h.score)) })),
     },
     ...categories.map((c, i) => ({
       key: c,
@@ -146,18 +148,18 @@ function ScoreEvolution({ scores }: { scores: Scores }) {
       ...LINE_STYLES[i + 1],
       values: history.map((h) => {
         const v = h.categories[c];
-        return { day: h.collected_at, score: v === null || v === undefined ? null : Math.round(Number(v)) };
+        return { day: h.collected_at, value: v === null || v === undefined ? null : Math.round(Number(v)) };
       }),
     })),
   ];
-  const overall = series[0].values.filter((v) => v.score !== null);
+  const overall = series[0].values.filter((v) => v.value !== null);
   const now = overall.at(-1);
   const start = overall[0];
-  const change = now && start && overall.length >= 2 ? now.score! - start.score! : null;
+  const change = now && start && overall.length >= 2 ? now.value! - start.value! : null;
   const shown = series.filter((l) => !hidden.includes(l.key));
   const summary =
     now && start
-      ? `Nota geral de ${start.score} em ${formatMonthYear(start.day)} para ${now.score} em ${formatMonthYear(now.day)}.`
+      ? `Nota geral de ${start.value} em ${formatMonthYear(start.day)} para ${now.value} em ${formatMonthYear(now.day)}.`
       : "Evolução da nota de saúde.";
 
   return (
@@ -171,7 +173,7 @@ function ScoreEvolution({ scores }: { scores: Scores }) {
         </div>
         {now && (
           <p className="flex items-baseline gap-2">
-            <span className="text-4xl font-extrabold text-fg">{now.score}</span>
+            <span className="text-4xl font-extrabold text-fg">{now.value}</span>
             {change !== null && start && (
               <span className="text-sm text-fg-secondary">
                 {change === 0
@@ -228,7 +230,7 @@ function ScoreEvolution({ scores }: { scores: Scores }) {
                   </th>
                   {series.map((l) => (
                     <td key={l.key} className="px-3 py-2 text-fg">
-                      {l.values[di].score ?? "—"}
+                      {l.values[di].value ?? "—"}
                     </td>
                   ))}
                 </tr>
@@ -241,7 +243,17 @@ function ScoreEvolution({ scores }: { scores: Scores }) {
   );
 }
 
-function SinceLast({ compare }: { compare: Compare }) {
+function SinceLast({
+  compare,
+  chosen,
+  onPick,
+  onReset,
+}: {
+  compare: Compare;
+  chosen: boolean;
+  onPick: () => void;
+  onReset: () => void;
+}) {
   const { counts, items } = compare;
   const names = (d: CompareItem["direction"]) => items.filter((i) => i.direction === d).map((i) => i.analyte.name);
   const tiles: { label: string; n: number; detail: string; icon: "trending-up" | "trending-down" | "minus"; tone: string }[] = [
@@ -271,7 +283,7 @@ function SinceLast({ compare }: { compare: Compare }) {
     <section aria-labelledby="desde" className={card}>
       <div>
         <h2 id="desde" className="text-md font-semibold text-fg">
-          Desde a última coleta
+          {chosen ? "Entre as datas escolhidas" : "Desde a última coleta"}
         </h2>
         {compare.from && compare.to && (
           <p className="text-xs text-fg-secondary">
@@ -292,6 +304,25 @@ function SinceLast({ compare }: { compare: Compare }) {
           </li>
         ))}
       </ul>
+      <div className="flex flex-wrap gap-x-4">
+        <button
+          type="button"
+          onClick={onPick}
+          className="inline-flex min-h-touch items-center gap-1 text-sm font-semibold text-brand lg:hidden"
+        >
+          <Icon name="calendar" size={16} />
+          Comparar datas
+        </button>
+        {chosen && (
+          <button
+            type="button"
+            onClick={onReset}
+            className="inline-flex min-h-touch items-center text-sm font-semibold text-brand"
+          >
+            Voltar às duas últimas coletas
+          </button>
+        )}
+      </div>
       {counts.other > 0 && (
         <p className="text-xs text-fg-secondary">
           {plural(counts.other, "exame sem direção", "exames sem direção")} (sem faixa de referência ou com valor tipo “&lt;
@@ -307,7 +338,8 @@ const DIRECTION_CHIP: Record<string, { chip: ChipStatus; label: string }> = {
   worsening: { chip: "attention", label: "Piorou" },
 };
 
-function WhatChanged({ compare }: { compare: Compare }) {
+function WhatChanged({ compare, chosen }: { compare: Compare; chosen: boolean }) {
+  const period = chosen ? "entre as datas escolhidas" : "entre as duas últimas coletas";
   const [filter, setFilter] = useState<Filter>("all");
   const changed = compare.items.filter((i) => i.direction === "improving" || i.direction === "worsening");
   const shown = filter === "all" ? changed : changed.filter((i) => i.direction === filter);
@@ -341,10 +373,10 @@ function WhatChanged({ compare }: { compare: Compare }) {
       {shown.length === 0 ? (
         <p className="rounded-xl bg-subtle px-4 py-3 text-sm text-fg-secondary">
           {changed.length === 0
-            ? "Nada mudou o bastante entre as duas últimas coletas."
+            ? `Nada mudou o bastante ${period}.`
             : filter === "improving"
-              ? "Nenhum exame melhorou entre as duas últimas coletas."
-              : "Nenhum exame piorou entre as duas últimas coletas."}
+              ? `Nenhum exame melhorou ${period}.`
+              : `Nenhum exame piorou ${period}.`}
         </p>
       ) : (
         <ul className="flex flex-col">
@@ -427,10 +459,41 @@ function Signals({ trends }: { trends: Trends }) {
 export function TrendsPage() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  // Datas escolhidas em "Comparar datas" e a comparação delas; sem escolha, a das duas últimas coletas.
+  const [range, setRange] = useState<Range | null>(null);
+  const [chosenCompare, setChosenCompare] = useState<Compare | null>(null);
+  const [compareError, setCompareError] = useState<string | null>(null);
   const dates = data?.compare.dates ?? [];
+  const compare = (range && chosenCompare) || data?.compare;
+
+  async function compareDates(r: Range) {
+    setPicking(false);
+    setCompareError(null);
+    const res = await getCompare(r);
+    if (!res.ok) return setCompareError(genericMessage(res.problem));
+    setRange(r);
+    setChosenCompare(res.data);
+  }
+
+  function reset() {
+    setRange(null);
+    setChosenCompare(null);
+  }
 
   return (
-    <AppShell title="Tendências" subtitle={data ? trendsSubtitle(dates) : undefined}>
+    <AppShell
+      title="Tendências"
+      subtitle={data ? trendsSubtitle(dates) : undefined}
+      action={
+        data && dates.length >= 2 ? (
+          <button type="button" onClick={() => setPicking(true)} className={outlineButton}>
+            <Icon name="calendar" size={16} />
+            Comparar datas
+          </button>
+        ) : null
+      }
+    >
       <Load onData={setData} onError={setError} />
       {error && (
         <div role="alert" className="rounded-xl border border-critical-solid bg-critical-bg px-4 py-3 text-sm text-critical-fg">
@@ -444,16 +507,31 @@ export function TrendsPage() {
       )}
       {data && <p className="-mt-3 text-xs text-fg-secondary lg:hidden">{trendsShortSubtitle(dates)}</p>}
       {data && dates.length < 2 && <NotEnough dates={dates} />}
+      {compareError && (
+        <div role="alert" className="rounded-xl border border-critical-solid bg-critical-bg px-4 py-3 text-sm text-critical-fg">
+          {compareError}
+        </div>
+      )}
       {data && dates.length >= 2 && (
         <>
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:gap-6">
             <ScoreEvolution scores={data.scores} />
-            <SinceLast compare={data.compare} />
+            <SinceLast compare={compare!} chosen={!!range} onPick={() => setPicking(true)} onReset={reset} />
           </div>
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)] lg:gap-6">
-            <WhatChanged compare={data.compare} />
+            <WhatChanged compare={compare!} chosen={!!range} />
             <Signals trends={data.trends} />
           </div>
+          <CompareAnalytes trends={data.trends.trends} />
+          {picking && (
+            <CompareDatesDialog
+              open={picking}
+              dates={dates}
+              initial={range}
+              onCancel={() => setPicking(false)}
+              onCompare={compareDates}
+            />
+          )}
           <p className="flex items-center gap-2 text-xs text-fg-secondary">
             <Icon name="shield-check" size={14} className="shrink-0 text-brand" />
             {data.compare.clinical_review === "pending"

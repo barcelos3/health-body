@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 5, PR 8 (D11): em Tendências, "Comparar datas" (diálogo com De e Até entre as datas de coleta, prévia de quantos exames entram e a comparação no lugar de "Desde a última coleta") e "Comparar analitos" (até 4 exames da mesma unidade num gráfico, com tabela; unidades diferentes são explicadas, e escalas muito diferentes, avisadas).
+
+### Adicionado
 - Fase 5, PR 7: tela Tendências (`/tendencias`) com a evolução da nota geral e de 3 categorias (gráfico com tabela equivalente), "Desde a última coleta", "O que mudou" com filtros e "Atenção à direção"; estados de uma coleta só e sem coletas. Tendências ganhou link no menu e na barra de abas.
 
 ### Adicionado
