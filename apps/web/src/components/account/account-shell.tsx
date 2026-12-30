@@ -26,7 +26,7 @@ const MENU: { icon: IconName; label: string; href?: string }[] = [
   { icon: "layout-grid", label: "Resumo", href: "/" },
   { icon: "flask-conical", label: "Exames", href: "/exames" },
   { icon: "file-text", label: "Documentos", href: "/documentos" },
-  { icon: "trending-up", label: "Tendências" },
+  { icon: "trending-up", label: "Tendências", href: "/tendencias" },
   { icon: "sparkles", label: "Insights", href: "/insights" },
 ];
 
@@ -59,7 +59,7 @@ export function backHref(pathname: string): string | null {
 const TAB_ITEMS: { icon: IconName; label: string; href?: string }[] = [
   { icon: "layout-grid", label: "Resumo", href: "/" },
   { icon: "flask-conical", label: "Exames", href: "/exames" },
-  { icon: "trending-up", label: "Tendências" },
+  { icon: "trending-up", label: "Tendências", href: "/tendencias" },
   { icon: "file-text", label: "Documentos", href: "/documentos" },
 ];
 
