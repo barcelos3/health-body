@@ -237,3 +237,55 @@ test("@celular comparar datas pela tela de Tendências", async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(0);
   await axeOk(page);
 });
+
+test("busca só com teclado: do Resumo ao analito e a um laudo", async ({ page }) => {
+  test.setTimeout(300_000);
+  const email = await createVerifiedAccount("busca");
+  const token = await apiToken(email);
+  await loadSeries(token);
+  await login(page, email);
+  await skipMfaInvite(page);
+  const input = page.getByRole("combobox", { name: "Buscar exame ou resultado" });
+  await input.focus();
+  await page.keyboard.type("ldl");
+  const list = page.getByRole("listbox", { name: "Sugestões da busca" });
+  await expect(list.getByRole("group", { name: "EXAMES" }).getByRole("option").first()).toContainText("LDL colesterol");
+  await expect(page.getByText(/setas para escolher · Enter para abrir · Esc para fechar/)).toBeVisible();
+  await axeOk(page);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/exames\/analito\/ldl$/);
+
+  // Laudo pela data da coleta.
+  await input.focus();
+  await page.keyboard.type("dez 2026");
+  await expect(list.getByRole("group", { name: "LAUDOS" }).getByRole("option")).toHaveCount(1);
+  await page.keyboard.press("ArrowDown"); // sem exames com esse texto, o laudo já é o primeiro; a seta mantém nele
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/exames\/[0-9a-f-]{36}$/);
+
+  // Esc fecha; nada encontrado avisa.
+  await input.focus();
+  await page.keyboard.type("xyzw");
+  await expect(page.getByText("Nada encontrado para “xyzw” nos seus exames.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(input).toHaveAttribute("aria-expanded", "false");
+});
+
+test("@celular busca pelo botão do topo", async ({ page }) => {
+  test.setTimeout(300_000);
+  const email = await createVerifiedAccount("busca-celular");
+  const token = await apiToken(email);
+  await loadSeries(token);
+  await login(page, email);
+  await skipMfaInvite(page);
+  await page.getByRole("button", { name: "Buscar" }).click();
+  const dialog = page.getByRole("dialog", { name: "Buscar" });
+  const input = dialog.getByRole("combobox", { name: "Buscar exame ou resultado" });
+  await expect(input).toBeFocused();
+  await input.fill("glicemia");
+  await expect(dialog.getByRole("option", { name: /Glicose em jejum/ })).toBeVisible();
+  await axeOk(page);
+  await dialog.getByRole("option", { name: /Glicose em jejum/ }).click();
+  await expect(page).toHaveURL(/\/exames\/analito\/glicose/);
+  await expect(dialog).toHaveCount(0);
+});

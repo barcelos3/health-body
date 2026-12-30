@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Logo } from "@/components/auth/auth-shell";
+import { SearchBox } from "@/components/search/search-box";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { getMe, type Me } from "@/lib/api/auth";
 import { isAuthenticated, logout, onSessionChange, refreshSession } from "@/lib/api/session";
@@ -229,6 +230,36 @@ function Tabs() {
   );
 }
 
+/** Busca no celular (D4): painel em tela cheia, aberto pelo botão do topo; fecha com Esc, "Fechar" ou ao escolher. */
+function MobileSearch({ onClose }: { onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!ref.current?.open) ref.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label="Buscar"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      className="m-0 h-dvh max-h-none w-full max-w-none bg-canvas p-5 pt-[max(1.25rem,env(safe-area-inset-top))]"
+    >
+      <div className="flex items-start gap-3">
+        <SearchBox autoFocus onNavigate={onClose} />
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex min-h-12 shrink-0 items-center px-2 text-sm font-semibold text-brand"
+        >
+          Fechar
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
 type AppShellProps = {
   title: string;
   /** Linha abaixo do título (só no desktop). */
@@ -260,6 +291,7 @@ export function AppShell({ title, subtitle, below, action, greeting = false, chi
   const router = useRouter();
   const back = backHref(usePathname());
   const [me, setMe] = useState<Me | null>(null);
+  const [searching, setSearching] = useState(false);
 
   const reload = useCallback(async () => {
     const result = await getMe();
@@ -303,7 +335,8 @@ export function AppShell({ title, subtitle, below, action, greeting = false, chi
       <div className="flex min-h-dvh bg-canvas">
         <Sidebar onExit={exit} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="hidden items-center justify-end px-8 pt-8 lg:flex">
+          <header className="hidden items-center justify-between gap-6 px-8 pt-8 lg:flex">
+            <SearchBox />
             <Link href="/perfil" className="flex min-h-12 items-center gap-3 rounded-full pr-2 hover:bg-subtle">
               <span className="grid size-10 place-items-center rounded-full bg-brand text-sm font-bold text-fg-on-brand" aria-hidden="true">
                 {initials(me.display_name, me.email)}
@@ -341,6 +374,14 @@ export function AppShell({ title, subtitle, below, action, greeting = false, chi
                 {subtitle && <p className="mt-1 hidden text-md text-fg-secondary lg:block">{subtitle}</p>}
               </div>
               {action && <div className="hidden shrink-0 lg:block">{action}</div>}
+              <button
+                type="button"
+                aria-label="Buscar"
+                onClick={() => setSearching(true)}
+                className="grid size-11 shrink-0 place-items-center rounded-full border border-line bg-surface text-fg lg:hidden"
+              >
+                <Icon name="search" />
+              </button>
               <Link
                 href="/perfil"
                 aria-label="Perfil"
@@ -364,6 +405,7 @@ export function AppShell({ title, subtitle, below, action, greeting = false, chi
         </div>
       </div>
       <MobileTabs />
+      {searching && <MobileSearch onClose={() => setSearching(false)} />}
     </Ctx.Provider>
   );
 }
