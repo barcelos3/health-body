@@ -331,6 +331,32 @@ class DocumentsOut(BaseModel):
     next_before: datetime | None  # cursor da página seguinte (mais antiga); None quando acabou
 
 
+ExportStatus = Literal["pending", "building", "ready", "failed", "expired"]
+
+
+class ExportCreateIn(Strict):
+    password: Annotated[str, Field(min_length=1, max_length=1024)]  # pedir os dados pede a senha de novo (D1)
+
+
+class ExportOut(BaseModel):
+    """Um pedido de exportação (Fase 6, D1). `expires_at` só quando pronta; depois dela, `expired`."""
+
+    id: uuid.UUID
+    status: ExportStatus
+    fail_reason: Literal["too_large", "timeout", "no_key"] | None
+    created_at: datetime
+    ready_at: datetime | None
+    expires_at: datetime | None
+    downloaded_at: datetime | None
+    size_bytes: int | None
+    documents: int | None
+
+
+class ExportsOut(BaseModel):
+    items: list[ExportOut]  # do mais novo ao mais antigo, até 10
+    next_allowed_at: datetime | None  # quando dá para pedir outra (um pedido por hora); None = agora
+
+
 class DocumentLinkIn(Strict):
     disposition: Literal["inline", "attachment"] = "inline"  # ver numa aba ou baixar
 

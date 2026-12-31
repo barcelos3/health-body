@@ -188,3 +188,17 @@ def mfa_change_email(settings: Settings, to: str, event: str) -> EmailMessage:
     ]
     text = f"{lines[0]}\n\n{lines[1]}\n\nRedefinir senha: {forgot}\n"
     return _build(settings, to, f"{title} no Health Body", text, _page(title, lines, forgot, "Redefinir senha"))
+
+
+def export_ready_email(settings: Settings, to: str, hours: int) -> EmailMessage:
+    """Aviso de exportação pronta (Fase 6, D1). Nenhum dado da pessoa nem link de download: baixar exige entrar."""
+    link = f"{settings.web_base_url}/privacidade"
+    lines = [
+        "A exportação dos seus dados no Health Body está pronta.",
+        f"Para baixar, entre na sua conta e abra Privacidade. O arquivo fica disponível por {hours} horas.",
+        "Se você não pediu, troque a senha e encerre as outras sessões na tela Segurança.",
+    ]
+    text = f"{lines[0]}\n\n{lines[1]}\n\n{link}\n\n{lines[2]}\n"
+    return _build(
+        settings, to, "Sua exportação está pronta", text, _page("Exportação pronta", lines, link, "Abrir Privacidade")
+    )

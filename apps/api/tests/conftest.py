@@ -34,7 +34,15 @@ _REQUIRE_STORAGE = os.environ.get("HB_REQUIRE_STORAGE") == "1"
 _WEB_ORIGIN = os.environ.get("HB_WEB_BASE_URL", "http://localhost:3000")
 _S3 = {
     name: os.environ.get(f"HB_S3_{name.upper()}")
-    for name in ("endpoint_url", "public_url", "access_key", "secret_key", "quarantine_bucket", "documents_bucket")
+    for name in (
+        "endpoint_url",
+        "public_url",
+        "access_key",
+        "secret_key",
+        "quarantine_bucket",
+        "documents_bucket",
+        "exports_bucket",
+    )
 }
 
 
@@ -291,6 +299,7 @@ def storage_settings() -> Settings:
         s3_secret_key=SecretStr(_S3["secret_key"]),
         s3_quarantine_bucket=_S3["quarantine_bucket"] or "hb-quarantine",
         s3_documents_bucket=_S3["documents_bucket"] or "hb-documents",
+        s3_exports_bucket=_S3["exports_bucket"] or "hb-exports",
         web_base_url=_WEB_ORIGIN,
     )
 
@@ -305,6 +314,7 @@ class FakeQueue:
         self.sent: list[tuple[uuid.UUID, uuid.UUID]] = []
         self.reads: list[tuple[uuid.UUID, uuid.UUID]] = []
         self.analyses: list[tuple[uuid.UUID, str]] = []
+        self.exports: list[tuple[uuid.UUID, uuid.UUID]] = []
         self.fail = False
 
     async def enqueue_document(self, user_id: uuid.UUID, document_id: uuid.UUID) -> None:
@@ -322,6 +332,11 @@ class FakeQueue:
             raise ConnectionError("redis fora do ar")
         self.analyses.append((user_id, trigger))
 
+    async def enqueue_export(self, user_id: uuid.UUID, export_id: uuid.UUID) -> None:
+        if self.fail:
+            raise ConnectionError("redis fora do ar")
+        self.exports.append((user_id, export_id))
+
 
 @pytest.fixture
 def doc_api(make_api: Callable[..., Api], storage_settings: Settings) -> Callable[..., Api]:
@@ -330,7 +345,14 @@ def doc_api(make_api: Callable[..., Api], storage_settings: Settings) -> Callabl
     def build(**overrides: object) -> Api:
         storage = {
             name: getattr(storage_settings, name)
-            for name in ("s3_endpoint_url", "s3_public_url", "s3_access_key", "s3_secret_key", "s3_quarantine_bucket")
+            for name in (
+                "s3_endpoint_url",
+                "s3_public_url",
+                "s3_access_key",
+                "s3_secret_key",
+                "s3_quarantine_bucket",
+                "s3_exports_bucket",
+            )
         }
         api = make_api(
             **storage,

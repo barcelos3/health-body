@@ -10,3 +10,7 @@ Schemas do que o modelo de linguagem devolve, conferidos no worker (escritos à 
 
 - `extraction.schema.json`: a leitura de um laudo (Fase 3, prompt `apps/worker/prompts/extraction/`).
 - `insights.schema.json`: os insights a partir do resumo sem identificação (Fase 4, prompt `apps/worker/prompts/insights/`).
+
+Schema do que o Health Body entrega à pessoa:
+
+- `export.schema.json`: o `dados.json` da exportação dos dados (Fase 6, D1), gerado pelo worker (`exporting.py`) e conferido nos testes do worker. Mudar um campo muda `schema_version`.

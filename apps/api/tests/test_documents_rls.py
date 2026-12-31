@@ -184,9 +184,14 @@ async def test_worker_le_e_atualiza_so_o_estado_do_documento_da_pessoa_declarada
         "DELETE FROM documents",
         "INSERT INTO documents (user_id, filename_enc, size_bytes, sha256, quarantine_key) "
         "VALUES (app_current_user_id(), 'x', 1, decode(repeat('00', 32), 'hex'), 'k')",
+        # Fase 6 (exportação): o worker lê da conta só as colunas sem segredo, e o perfil (com a pessoa declarada).
         "SELECT * FROM users",
+        "SELECT password_hash FROM users",
+        "SELECT mfa_secret_enc FROM users",
         "SELECT * FROM sessions",
-        "SELECT * FROM profiles",
+        "UPDATE profiles SET height_cm = 170",
+        "UPDATE users SET email = 'x@exemplo.test'",
+        "INSERT INTO audit_logs (user_id, actor, action) VALUES (app_current_user_id(), 'system', 'x')",
         "INSERT INTO user_keys (user_id, wrapped_dek, kek_version) VALUES (app_current_user_id(), 'x', 1)",
     ):
         with pytest.raises(DBAPIError, match="permission denied"):

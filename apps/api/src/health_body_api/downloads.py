@@ -19,13 +19,16 @@ from redis.exceptions import RedisError
 from health_body_api.security.ratelimit import LimiterUnavailableError
 
 Disposition = Literal["inline", "attachment"]
+# Fase 6 (D1): o mesmo mecanismo serve o ZIP da exportação; o tipo vai junto, e um link nunca vale para o outro tipo.
+Kind = Literal["document", "export"]
 
 
 @dataclass(frozen=True)
 class Ticket:
     user_id: uuid.UUID
-    document_id: uuid.UUID
+    document_id: uuid.UUID  # ou o id da exportação, quando `kind` é "export"
     disposition: Disposition
+    kind: Kind = "document"
 
 
 class DownloadTickets:
@@ -38,7 +41,8 @@ class DownloadTickets:
     async def issue(self, ticket: Ticket) -> str:
         secret = secrets.token_urlsafe(32)
         value = json.dumps(
-            {"u": str(ticket.user_id), "d": str(ticket.document_id), "m": ticket.disposition}, separators=(",", ":")
+            {"u": str(ticket.user_id), "d": str(ticket.document_id), "m": ticket.disposition, "k": ticket.kind},
+            separators=(",", ":"),
         )
         try:
             await self._r.set(self._key(secret), value, ex=self.ttl)
@@ -57,4 +61,4 @@ class DownloadTickets:
         if raw is None:
             return None
         data = json.loads(raw)
-        return Ticket(uuid.UUID(data["u"]), uuid.UUID(data["d"]), data["m"])
+        return Ticket(uuid.UUID(data["u"]), uuid.UUID(data["d"]), data["m"], data.get("k", "document"))

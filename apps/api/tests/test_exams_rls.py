@@ -129,13 +129,19 @@ async def test_api_so_le_e_excluir_o_documento_apaga_tudo(
         assert (await s.execute(text("SELECT count(*) FROM extraction_runs"))).scalar() == 0
 
 
-async def test_worker_nao_le_usuarios_e_a_funcao_devolve_so_a_pessoa_declarada(
+async def test_worker_le_so_a_conta_declarada_e_a_funcao_devolve_so_a_pessoa_declarada(
     worker_db: Database, two_people: tuple[uuid.UUID, uuid.UUID]
 ) -> None:
     a, b = two_people
+    # Fase 6 (exportação): o worker lê o e-mail, mas só o da pessoa declarada (RLS), e nunca a senha.
+    async with worker_db.session(a) as s:
+        assert (await s.execute(text("SELECT count(*) FROM users"))).scalar() == 1
+        assert (await s.execute(text("SELECT id FROM users"))).scalar() == a
+    async with worker_db.session() as s:
+        assert (await s.execute(text("SELECT count(*) FROM users"))).scalar() == 0
     with pytest.raises(DBAPIError, match="permission denied"):
         async with worker_db.session(a) as s:
-            await s.execute(text("SELECT email FROM users"))
+            await s.execute(text("SELECT password_hash FROM users"))
     async with worker_db.session(a) as s:
         rows = (await s.execute(text("SELECT display_name, email, sex_at_birth FROM worker_person()"))).all()
     assert [(r.display_name, r.sex_at_birth) for r in rows] == [("Pessoa A", "female")]

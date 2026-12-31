@@ -568,6 +568,43 @@ class HealthDataPurge(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
 
 
+class Export(Base):
+    """Pedido de exportação dos dados (Fase 6, D1): a API cria, o worker monta o ZIP cifrado e marca pronto; vence em
+    24 horas. Um pedido em andamento por pessoa."""
+
+    __tablename__ = "exports"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending', 'building', 'ready', 'failed', 'expired')", name="export_status_valid"),
+        CheckConstraint(
+            "fail_reason IS NULL OR (status = 'failed' AND fail_reason IN ('too_large', 'timeout', 'no_key'))",
+            name="export_fail_reason_valid",
+        ),
+        CheckConstraint(
+            "status <> 'ready' OR (object_key IS NOT NULL AND expires_at IS NOT NULL)", name="export_ready_complete"
+        ),
+        Index("ix_exports_user_created", "user_id", "created_at"),
+        Index(
+            "ux_exports_one_active",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status IN ('pending', 'building')"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, server_default=_UUID_DEFAULT)
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"))
+    status: Mapped[str] = mapped_column(Text, server_default="pending")
+    fail_reason: Mapped[str | None] = mapped_column(Text)
+    size_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    documents: Mapped[int | None] = mapped_column(Integer)
+    object_key: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    ready_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    downloaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 __all__ = [
     "AnalysisRun",
     "AnalyteSynonym",
@@ -579,6 +616,7 @@ __all__ = [
     "Document",
     "EmailToken",
     "Exam",
+    "Export",
     "ExtractionRun",
     "HealthDataPurge",
     "Insight",

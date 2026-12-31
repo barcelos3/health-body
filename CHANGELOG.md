@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 6, PR 2 (D1): exportação dos dados na API e no worker. `POST /v1/me/exports` pede com a senha (um por hora, um em andamento); o worker monta um ZIP com `dados.json` (formato em `packages/contracts/export.schema.json`), os PDFs originais e um `LEIA-ME.txt`, cifra com a chave da pessoa, guarda por 24 horas no bucket `hb-exports` e avisa por e-mail sem nenhum dado; o download é por link de uso único e fica na atividade da conta. A varredura apaga as vencidas e reenfileira as paradas. Migração 0016 (`exports`); o worker passa a ler as colunas sem segredo da conta, o perfil e a atividade, sempre da pessoa declarada.
+
+### Adicionado
 - Fase 6, PR 1 (D7): fim da guarda depois de revogar. Revogar o consentimento de saúde agenda a exclusão em 30 dias (migração 0015, `health_data_purges`); reaceitar cancela. A varredura do worker apaga documentos, arquivos, exames, resultados, notas, tendências, insights e os campos de saúde do perfil e grava `health_data_purged` na atividade da conta. Quem já tinha revogado entra na fila com a data da revogação mais 30 dias.
 
 ### Adicionado

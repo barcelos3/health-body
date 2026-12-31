@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/barcelos3/health-body/packages/contracts/export.schema.json",
+  "title": "Exportação dos dados de uma pessoa (Fase 6, D1), arquivo dados.json",
+  "description": "Tudo o que o Health Body guarda sobre a pessoa, para a portabilidade (LGPD, art. 18, V). Datas em ISO 8601 (UTC), números decimais como texto, para não perder casas, e cada código com o texto em pt-BR ao lado (campos *_label). Campos sem valor vêm como null. Os PDFs ficam na pasta pdfs/ do ZIP, apontados pelo campo pdf de cada documento.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "export_id", "generated_at", "notice", "account", "profile", "consents", "documents", "exams", "scores", "trends", "insights", "activity"],
+  "$defs": {
+    "id": {"type": "string", "format": "uuid"},
+    "datetime": {"type": "string", "format": "date-time"},
+    "datetime_or_null": {"type": ["string", "null"], "format": "date-time"},
+    "date": {"type": "string", "format": "date"},
+    "decimal": {"type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$"},
+    "decimal_or_null": {"anyOf": [{"$ref": "#/$defs/decimal"}, {"type": "null"}]},
+    "text_or_null": {"type": ["string", "null"]},
+    "strings": {"type": ["array", "null"], "items": {"type": "string"}}
+  },
+  "properties": {
+    "schema_version": {"const": "1"},
+    "export_id": {"$ref": "#/$defs/id"},
+    "generated_at": {"$ref": "#/$defs/datetime"},
+    "notice": {"type": "string"},
+    "account": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "email", "display_name", "created_at", "email_verified_at", "mfa_enabled"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "email": {"type": "string"},
+        "display_name": {"$ref": "#/$defs/text_or_null"},
+        "created_at": {"$ref": "#/$defs/datetime"},
+        "email_verified_at": {"$ref": "#/$defs/datetime_or_null"},
+        "mfa_enabled": {"type": "boolean"}
+      }
+    },
+    "profile": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["birth_date", "sex_at_birth", "height_cm", "weight_kg", "timezone"],
+      "properties": {
+        "birth_date": {"type": ["string", "null"], "format": "date"},
+        "sex_at_birth": {"enum": ["female", "male", null]},
+        "height_cm": {"type": ["integer", "null"]},
+        "weight_kg": {"$ref": "#/$defs/decimal_or_null"},
+        "timezone": {"$ref": "#/$defs/text_or_null"}
+      }
+    },
+    "consents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "type_label", "version", "granted_at", "revoked_at"],
+        "properties": {
+          "type": {"enum": ["terms", "health_data", "ai_processing", "ai_insights"]},
+          "type_label": {"type": "string"},
+          "version": {"type": "string"},
+          "granted_at": {"$ref": "#/$defs/datetime"},
+          "revoked_at": {"$ref": "#/$defs/datetime_or_null"}
+        }
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "filename", "status", "status_label", "size_bytes", "sha256", "page_count", "created_at", "uploaded_at", "stored_at", "pdf", "pdf_missing"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "filename": {"type": "string"},
+          "status": {"enum": ["pending", "uploaded", "scanning", "stored", "rejected", "expired", "extracting", "review", "ready", "failed"]},
+          "status_label": {"type": "string"},
+          "size_bytes": {"type": "integer", "minimum": 0},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "page_count": {"type": ["integer", "null"]},
+          "created_at": {"$ref": "#/$defs/datetime"},
+          "uploaded_at": {"$ref": "#/$defs/datetime_or_null"},
+          "stored_at": {"$ref": "#/$defs/datetime_or_null"},
+          "pdf": {"type": ["string", "null"], "pattern": "^pdfs/[0-9]{3}-[^/\\\\]+\\.pdf$", "description": "Caminho do PDF no ZIP; null se o documento não foi guardado ou não pôde ser incluído."},
+          "pdf_missing": {"type": "boolean", "description": "true quando o documento estava guardado, mas o arquivo não pôde ser incluído."}
+        }
+      }
+    },
+    "exams": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "document_id", "lab_name", "collected_at", "status", "status_label", "review_reasons", "confirmed_at", "results"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "document_id": {"$ref": "#/$defs/id"},
+          "lab_name": {"$ref": "#/$defs/text_or_null"},
+          "collected_at": {"type": ["string", "null"], "format": "date"},
+          "status": {"enum": ["review", "ready"]},
+          "status_label": {"type": "string"},
+          "review_reasons": {"$ref": "#/$defs/strings"},
+          "confirmed_at": {"$ref": "#/$defs/datetime_or_null"},
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "analyte_slug", "analyte_name", "category", "name_text", "value_text", "value_num", "value_qualifier", "unit", "unit_canonical_value", "canonical_unit", "reference_text", "ref_low", "ref_high", "ref_source", "flag", "status", "status_label", "status_side", "status_reason", "status_reason_label", "source_page", "corrected_at", "confirmed_at"],
+              "properties": {
+                "id": {"$ref": "#/$defs/id"},
+                "analyte_slug": {"$ref": "#/$defs/text_or_null"},
+                "analyte_name": {"$ref": "#/$defs/text_or_null"},
+                "category": {"$ref": "#/$defs/text_or_null"},
+                "name_text": {"type": "string", "description": "O nome do exame como está no laudo."},
+                "value_text": {"$ref": "#/$defs/text_or_null"},
+                "value_num": {"$ref": "#/$defs/decimal_or_null"},
+                "value_qualifier": {"$ref": "#/$defs/text_or_null"},
+                "unit": {"$ref": "#/$defs/text_or_null"},
+                "unit_canonical_value": {"$ref": "#/$defs/decimal_or_null"},
+                "canonical_unit": {"$ref": "#/$defs/text_or_null"},
+                "reference_text": {"$ref": "#/$defs/text_or_null"},
+                "ref_low": {"$ref": "#/$defs/decimal_or_null"},
+                "ref_high": {"$ref": "#/$defs/decimal_or_null"},
+                "ref_source": {"enum": ["lab", "catalog", null]},
+                "flag": {"$ref": "#/$defs/text_or_null"},
+                "status": {"enum": ["normal", "attention", "abnormal", "critical", null]},
+                "status_label": {"$ref": "#/$defs/text_or_null"},
+                "status_side": {"enum": ["low", "high", null]},
+                "status_reason": {"enum": ["no_range", "not_numeric", "ambiguous_qualifier", null]},
+                "status_reason_label": {"$ref": "#/$defs/text_or_null"},
+                "source_page": {"type": ["integer", "null"]},
+                "corrected_at": {"$ref": "#/$defs/datetime_or_null"},
+                "confirmed_at": {"$ref": "#/$defs/datetime_or_null"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "scores": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["collected_at", "category", "score", "coverage", "rules_version", "computed_at"],
+        "properties": {
+          "collected_at": {"$ref": "#/$defs/date"},
+          "category": {"$ref": "#/$defs/text_or_null", "description": "null: a nota geral."},
+          "score": {"$ref": "#/$defs/decimal_or_null", "description": "De 0 a 100; null: sem dados suficientes."},
+          "coverage": {"type": "integer"},
+          "rules_version": {"type": "integer"},
+          "computed_at": {"$ref": "#/$defs/datetime"}
+        }
+      }
+    },
+    "trends": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["analyte_slug", "count", "first_day", "first_value", "last_day", "last_value", "change", "change_pct", "slope_per_year", "movement", "direction", "direction_label", "approaching", "signal", "lab_changed", "rules_version", "computed_at"],
+        "properties": {
+          "analyte_slug": {"type": "string"},
+          "count": {"type": "integer", "minimum": 2},
+          "first_day": {"$ref": "#/$defs/date"},
+          "first_value": {"$ref": "#/$defs/decimal"},
+          "last_day": {"$ref": "#/$defs/date"},
+          "last_value": {"$ref": "#/$defs/decimal"},
+          "change": {"$ref": "#/$defs/decimal"},
+          "change_pct": {"$ref": "#/$defs/decimal_or_null"},
+          "slope_per_year": {"$ref": "#/$defs/decimal_or_null"},
+          "movement": {"enum": ["up", "down", "flat"]},
+          "direction": {"enum": ["improving", "stable", "worsening", null]},
+          "direction_label": {"$ref": "#/$defs/text_or_null"},
+          "approaching": {"enum": ["low", "high", null]},
+          "signal": {"type": "boolean"},
+          "lab_changed": {"type": "boolean"},
+          "rules_version": {"type": "integer"},
+          "computed_at": {"$ref": "#/$defs/datetime"}
+        }
+      }
+    },
+    "insights": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "scope", "analyte_slug", "severity", "severity_label", "title", "body", "evidence_observation_ids", "questions_for_doctor", "rules_version", "stale"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "scope": {"enum": ["analyte", "exam", "overall"]},
+          "analyte_slug": {"$ref": "#/$defs/text_or_null"},
+          "severity": {"enum": ["info", "attention", "important"]},
+          "severity_label": {"type": "string"},
+          "title": {"type": "string"},
+          "body": {"type": "string"},
+          "evidence_observation_ids": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/id"}},
+          "questions_for_doctor": {"type": "array", "items": {"type": "string"}},
+          "rules_version": {"type": "integer"},
+          "stale": {"type": "boolean"}
+        }
+      }
+    },
+    "activity": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["at", "actor", "action", "resource"],
+        "properties": {
+          "at": {"$ref": "#/$defs/datetime"},
+          "actor": {"type": "string"},
+          "action": {"type": "string"},
+          "resource": {"$ref": "#/$defs/text_or_null"}
+        }
+      }
+    }
+  }
+}
