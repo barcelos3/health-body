@@ -90,6 +90,7 @@ Criadas antes do código, Desktop e Mobile:
 - **Privacidade / Atividade** com os filtros (D8).
 - **Política de privacidade** (página pública, leitura longa, índice).
 - Ajuste em Privacidade: "Exportar relatório (PDF)" leva a `/relatorio`.
+- **Feito no PR 0 (30/12/2026, aguardando a aprovação do Diego):** 14 pranchas. Desktop: Privacidade / Exportar / Confirmar (com a senha), Preparando, Pronta e Expirada; Privacidade / Excluir conta / Passo 1 e Passo 2; Conta excluída; Privacidade / Atividade com filtros; Política de privacidade. Mobile: Privacidade / Exportar / Pronta; Privacidade / Excluir conta / Passo 1 e Passo 2; Conta excluída; Política de privacidade. Nas pranchas de Privacidade que já existiam, "Exportar meus dados (JSON)" virou "Exportar meus dados" e "Exportar relatório (PDF)" virou "Relatório para a consulta (PDF)". **Diferença em relação a esta seção:** o estado de erro da exclusão fica nas mensagens de campo que as telas de senha e de código já têm (Penpot da Fase 1), sem prancha própria.
 
 ## 4. PRs
 
@@ -134,7 +135,7 @@ Criadas antes do código, Desktop e Mobile:
 
 | PR | Situação |
 |---|---|
-| 0 · Penpot e plano | A fazer |
+| 0 · Penpot e plano | Feito, aguardando aprovação das telas |
 
 ## 8. Fontes
 
