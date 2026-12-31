@@ -55,6 +55,7 @@ Também entram aqui pendências das fases anteriores: o alerta do Dependabot sob
   - Sem evento SSE: o canal de eventos é dos documentos. A tela (PR 3) consulta `GET /v1/me/exports` enquanto o pedido está em andamento; o e-mail avisa quem saiu da tela.
   - Quem nunca enviou um PDF ainda não tem chave: o pedido cria a chave da pessoa, para o ZIP ser cifrado com ela.
   - O worker passa a ler, com a pessoa declarada, as colunas sem segredo de `users` (nunca `password_hash` nem o segredo do MFA), `profiles` e `audit_logs`.
+  - **PR 3 (web, 31/12/2026):** "Seus dados" segue as pranchas Confirmar, Preparando, Pronta e Expirada, consulta a lista a cada 5 s enquanto o pedido está em andamento e liga "Relatório para a consulta (PDF)" a `/relatorio`. A exportação pronta pode ser baixada mais de uma vez nas 24 horas (cada download pede um link de uso único); por isso o texto do Penpot mudou de "o link vale até ... e funciona uma vez" para "Fica disponível até ...", nas pranchas e na tela. O e-mail leva a `/perfil/privacidade`.
   - Também há um pedido em andamento por pessoa (índice único) e a varredura reenfileira o que parou há mais de `HB_STUCK_EXPORT_MINUTES` (15) e encerra como `timeout` o que está em andamento há mais de um dia.
 
 ### 2.2 Exclusão da conta (D2)
@@ -105,7 +106,7 @@ Criadas antes do código, Desktop e Mobile:
 | 0 | Penpot: telas da seção 3 e este plano aprovado | 6.1, 6.2, 6.8 |
 | 1 | Fim da guarda depois de revogar (D7): função de banco, varredura, auditoria, testes com o relógio adiantado · **Feito** | 6.1 |
 | 2 | Exportação na API e no worker (D1): migração `exports`, rotas, ZIP com schema, cifra, link de uso único, e-mail, varredura · **Feito** | 6.1 |
-| 3 | Web: exportar em Privacidade (estados do Penpot) e o relatório A4 ligado | 6.1 |
+| 3 | Web: exportar em Privacidade (estados do Penpot) e o relatório A4 ligado · **Feito** | 6.1 |
 | 4 | Exclusão da conta na API e no worker (D2): reautenticação forte, *crypto-shredding*, cascata, objetos, recibo pseudônimo, e-mail | 6.1 |
 | 5 | Web: excluir conta (dois passos) e a tela Conta excluída | 6.1 |
 | 6 | Auditoria visível (D8): eventos novos e filtros | 6.2 |

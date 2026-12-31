@@ -296,6 +296,7 @@ describe("privacidade", () => {
   beforeEach(() => {
     pathname = "/perfil/privacidade";
     routes["GET /api/v1/me/consents"] = () => json(200, consents(true));
+    routes["GET /api/v1/me/exports"] = () => json(200, { items: [], next_allowed_at: null });
     routes["GET /api/v1/me/audit"] = () =>
       json(200, {
         items: [
@@ -337,7 +338,7 @@ describe("privacidade", () => {
     const aiRow = screen.getByText("Leitura automática por IA").closest("li") as HTMLElement;
     fireEvent.click(within(aiRow).getByRole("button", { name: "Aceitar" }));
     await waitFor(() => expect(sent("POST", "/api/v1/me/consents")?.body).toEqual({ type: "ai_processing", version: "2026-12-28" }));
-    expect(screen.getByRole("button", { name: /Exportar meus dados/ })).toBeDisabled();
+    expect(await screen.findByRole("link", { name: "Relatório para a consulta (PDF)" })).toHaveAttribute("href", "/relatorio");
   });
 
   it("ligar os insights passa pelo diálogo do termo; desligar avisa que apaga os já escritos", async () => {
@@ -369,6 +370,97 @@ describe("privacidade", () => {
     fireEvent.click(within(revoke).getByRole("button", { name: "Desligar e apagar insights" }));
     expect(await screen.findByText("Consentimento de insights da IA revogado.")).toBeInTheDocument();
     expect(sent("DELETE", "/api/v1/me/consents/ai_insights")).toBeDefined();
+  });
+});
+
+describe("exportar os dados (Fase 6, PR 3)", () => {
+  const item = (status: string, extra: Record<string, unknown> = {}) => ({
+    id: "00000000-0000-4000-8000-0000000000e1",
+    status,
+    fail_reason: null,
+    created_at: "2026-12-30T22:00:00Z",
+    ready_at: status === "ready" ? "2026-12-30T22:40:00Z" : null,
+    expires_at: status === "ready" ? "2099-12-31T22:40:00Z" : null,
+    downloaded_at: null,
+    size_bytes: status === "ready" ? 19_293_798 : null,
+    documents: null,
+    ...extra,
+  });
+
+  beforeEach(() => {
+    pathname = "/perfil/privacidade";
+    routes["GET /api/v1/me/consents"] = () => json(200, { consents: [], history: [], health_data_retained_until: null });
+    routes["GET /api/v1/me/audit"] = () => json(200, { items: [], next_before: null });
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute("open", "");
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute("open");
+    };
+  });
+
+  it("pede com a senha: erro no campo, depois prepara e consulta até ficar pronta", async () => {
+    let list = { items: [] as unknown[], next_allowed_at: null as string | null };
+    routes["GET /api/v1/me/exports"] = () => json(200, list);
+    let attempt = 0;
+    routes["POST /api/v1/me/exports"] = (body) => {
+      attempt += 1;
+      if ((body as { password: string }).password !== PASSWORD_FIXTURE) return json(400, { code: "invalid_current_password" });
+      list = { items: [item("pending")], next_allowed_at: "2099-01-01T00:00:00Z" };
+      return json(202, item("pending"));
+    };
+    inShell(<PrivacyPage />);
+    const start = await screen.findByRole("button", { name: "Exportar meus dados" });
+    await waitFor(() => expect(start).toBeEnabled()); // depois de carregar a lista
+    fireEvent.click(start);
+    const dialog = await screen.findByRole("dialog", { name: "Exportar todos os seus dados?" });
+    expect(within(dialog).getByText(/sem nenhum dado no texto/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Preparar exportação" }));
+    expect(await within(dialog).findByText("Digite a sua senha.")).toBeInTheDocument();
+    expect(attempt).toBe(0);
+    type("Confirme com a sua senha", "errada");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Preparar exportação" }));
+    expect(await within(dialog).findByText("Senha incorreta.")).toBeInTheDocument();
+    type("Confirme com a sua senha", PASSWORD_FIXTURE);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Preparar exportação" }));
+    expect(await screen.findByText(/Preparando seus dados em JSON e os PDFs originais/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Preparando a exportação/ })).toBeDisabled();
+    expect(screen.queryByRole("dialog", { name: "Exportar todos os seus dados?" })).toBeNull();
+
+    // O worker terminou: a próxima consulta (a cada 5 s) mostra pronta.
+    list = { items: [item("ready")], next_allowed_at: "2099-01-01T00:00:00Z" };
+    expect(await screen.findByText(/1 arquivo ZIP de 18 MB/, {}, { timeout: 7000 })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Baixar exportação (ZIP)" })).toBeEnabled();
+  }, 10_000);
+
+  it("pronta baixa pelo link de uso único; expirada pede outra; falha explica", async () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    routes["GET /api/v1/me/exports"] = () => json(200, { items: [item("ready")], next_allowed_at: null });
+    routes["POST /api/v1/me/exports/00000000-0000-4000-8000-0000000000e1/link"] = () =>
+      json(200, { url: "/api/v1/me/exports/e1/content?t=segredo", expires_in: 60 });
+    inShell(<PrivacyPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Baixar exportação (ZIP)" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/api/v1/me/exports/e1/content?t=segredo"));
+    cleanup();
+
+    routes["GET /api/v1/me/exports"] = () => json(200, { items: [item("expired")], next_allowed_at: null });
+    inShell(<PrivacyPage />);
+    expect(await screen.findByText(/A exportação de 30 dez 2026 expirou e o arquivo foi apagado/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Exportar meus dados" })).toBeEnabled();
+    cleanup();
+
+    routes["GET /api/v1/me/exports"] = () =>
+      json(200, { items: [item("failed", { fail_reason: "too_large" })], next_allowed_at: "2099-01-01T00:00:00Z" });
+    inShell(<PrivacyPage />);
+    expect(await screen.findByText(/passam do tamanho máximo de uma exportação/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Exportar meus dados" })).toBeDisabled(); // um pedido por hora
+    expect(screen.getByText(/Dá para pedir outra exportação a partir de/)).toBeInTheDocument();
+  });
+
+  it("eventos da exportação têm nome na atividade", () => {
+    expect(AUDIT_LABELS.export_requested).toBe("Exportação dos dados pedida");
+    expect(AUDIT_LABELS.export_downloaded).toBe("Exportação dos dados baixada");
   });
 });
 
