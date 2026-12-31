@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 6, PR 0: pranchas do Penpot para exportar os dados (confirmar com a senha, preparando, pronta, expirada), excluir a conta (dois passos), conta excluída, atividade com filtros e a política de privacidade (rascunho), desktop e celular.
+
+### Adicionado
 - Plano da Fase 6 · Segurança e LGPD (`docs/plans/fase-6-seguranca-e-lgpd.md`): 10 decisões (D1 a D5 aprovadas com as recomendações; D6: o Diego, pessoa física, é controlador e encarregado), desenho técnico da exportação, da exclusão da conta e do fim da guarda depois de revogar, telas do Penpot e 13 PRs; diagramas da exportação e da exclusão.
 
 ### Adicionado
