@@ -20,6 +20,7 @@ from health_body_api.mail import SmtpMailer
 from health_body_api.queue import CeleryQueue
 from health_body_api.routers_analysis import router as analysis_router
 from health_body_api.routers_auth import router as auth_router
+from health_body_api.routers_delete import router as delete_router
 from health_body_api.routers_documents import router as documents_router
 from health_body_api.routers_exams import router as exams_router
 from health_body_api.routers_exports import router as exports_router
@@ -97,6 +98,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(password_router)
     app.include_router(me_router)
     app.include_router(exports_router)
+    app.include_router(delete_router)
     app.include_router(documents_router)
     app.include_router(exams_router)
     app.include_router(analysis_router)

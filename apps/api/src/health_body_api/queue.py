@@ -25,6 +25,8 @@ class TaskQueue(Protocol):
 
     async def enqueue_export(self, user_id: uuid.UUID, export_id: uuid.UUID) -> None: ...
 
+    async def enqueue_account_objects(self, user_id: uuid.UUID) -> None: ...
+
 
 class CeleryQueue:
     """Publica pelo nome da tarefa (`HB_DOCUMENT_TASK`), sem importar o código do worker."""
@@ -37,6 +39,7 @@ class CeleryQueue:
         self._analysis_task = settings.analysis_task
         self._analysis_delay = settings.analysis_delay_seconds
         self._export_task = settings.export_task
+        self._account_objects_task = settings.account_objects_task
 
     async def enqueue_document(self, user_id: uuid.UUID, document_id: uuid.UUID) -> None:
         # Só ids na mensagem: nada de nome de arquivo nem conteúdo na fila.
@@ -47,6 +50,9 @@ class CeleryQueue:
 
     async def enqueue_export(self, user_id: uuid.UUID, export_id: uuid.UUID) -> None:
         await asyncio.to_thread(self._app.send_task, self._export_task, args=[str(user_id), str(export_id)])
+
+    async def enqueue_account_objects(self, user_id: uuid.UUID) -> None:
+        await asyncio.to_thread(self._app.send_task, self._account_objects_task, args=[str(user_id)])
 
     async def enqueue_analysis(self, user_id: uuid.UUID, trigger: AnalysisTrigger) -> None:
         # A hora do pedido vai junto: se outra análise rodar depois dela, esta pula (mudanças seguidas, uma rodada).

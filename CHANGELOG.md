@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 6, PR 4 (D2): exclusão da conta na API e no worker. `POST /v1/me/delete` pede a senha, o código da verificação em duas etapas (se ativa) e a palavra "EXCLUIR"; grava um recibo pseudônimo (`deletion_receipts`, migração 0017), destrói a chave da pessoa, apaga a conta com tudo em cascata, inclusive a atividade, e encerra as sessões. Depois, o worker apaga a pasta da pessoa nos buckets (`health_body.delete_account_objects`), os contadores dela somem do Redis e um e-mail confirma a exclusão.
+
+### Adicionado
 - Fase 6, PR 3 (D1): exportar os dados em Privacidade. "Exportar meus dados" pede a senha num diálogo, mostra "Preparando" e consulta a lista até ficar pronta; "Baixar exportação (ZIP)" usa o link de uso único; a expirada pede outra e a falha explica o motivo. "Relatório para a consulta (PDF)" leva a `/relatorio`. A atividade da conta nomeia o pedido e o download da exportação. e2e da exportação (desktop e celular, com axe).
 
 ### Corrigido

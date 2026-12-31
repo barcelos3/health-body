@@ -605,6 +605,22 @@ class Export(Base):
     downloaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class DeletionReceipt(Base):
+    """Recibo de exclusão de conta (Fase 6, D2): HMAC do id da pessoa, a data e quantos documentos havia. Sem e-mail,
+    nome nem chave estrangeira; só a função `delete_account` grava."""
+
+    __tablename__ = "deletion_receipts"
+    __table_args__ = (
+        CheckConstraint("octet_length(subject) = 32", name="receipt_subject_length"),
+        UniqueConstraint("subject", name="uq_deletion_receipts_subject"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    subject: Mapped[bytes] = mapped_column(LargeBinary)
+    documents: Mapped[int] = mapped_column(Integer)
+    deleted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+
+
 __all__ = [
     "AnalysisRun",
     "AnalyteSynonym",
@@ -613,6 +629,7 @@ __all__ = [
     "AuthSession",
     "CatalogAnalyte",
     "Consent",
+    "DeletionReceipt",
     "Document",
     "EmailToken",
     "Exam",

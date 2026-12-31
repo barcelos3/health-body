@@ -202,3 +202,15 @@ def export_ready_email(settings: Settings, to: str, hours: int) -> EmailMessage:
     return _build(
         settings, to, "Sua exportação está pronta", text, _page("Exportação pronta", lines, link, "Abrir Privacidade")
     )
+
+
+def account_deleted_email(settings: Settings, to: str) -> EmailMessage:
+    """Confirmação da exclusão da conta (Fase 6, D2), para o endereço guardado antes de apagar. Sem link de entrada."""
+    lines = [
+        "Atendemos o seu pedido: a sua conta no Health Body e todos os seus dados foram excluídos.",
+        "A chave que protegia os seus arquivos foi destruída, então nenhuma cópia deles pode mais ser lida. As cópias "
+        "de segurança do sistema são apagadas em até 30 dias.",
+        "Se você não pediu a exclusão, responda a este e-mail para falar com a gente.",
+    ]
+    text = "\n\n".join(lines) + "\n"
+    return _build(settings, to, "Sua conta no Health Body foi excluída", text, _page("Conta excluída", lines, None, ""))

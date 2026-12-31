@@ -17,6 +17,7 @@ from health_body_api.config import Settings
 
 if TYPE_CHECKING:
     from mypy_boto3_s3.client import S3Client
+    from mypy_boto3_s3.type_defs import ObjectIdentifierTypeDef
 
 PDF_CONTENT_TYPE = "application/pdf"
 
@@ -122,6 +123,23 @@ class ObjectStore:
         await asyncio.to_thread(
             self._s3.put_object, Bucket=bucket, Key=key, Body=data, ContentType="application/octet-stream"
         )
+
+    async def delete_prefix(self, bucket: str, prefix: str) -> int:
+        """Apaga todos os objetos que começam com `prefix` (a pasta de uma pessoa: `<user_id>/`). Devolve quantos."""
+        if not prefix.endswith("/") or len(prefix) < 2:
+            raise ValueError("prefixo precisa ser uma pasta, como '<user_id>/'")
+
+        def run() -> int:
+            removed = 0
+            paginator = self._s3.get_paginator("list_objects_v2")
+            for page in paginator.paginate(Bucket=bucket, Prefix=prefix):
+                keys: list[ObjectIdentifierTypeDef] = [{"Key": o["Key"]} for o in page.get("Contents", [])]
+                if keys:
+                    self._s3.delete_objects(Bucket=bucket, Delete={"Objects": keys, "Quiet": True})
+                    removed += len(keys)
+            return removed
+
+        return await asyncio.to_thread(run)
 
     async def delete(self, bucket: str, key: str) -> None:
         """Apaga o objeto. Apagar o que não existe não é erro."""

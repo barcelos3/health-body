@@ -29,6 +29,7 @@ def test_tarefas_registradas_com_nomes_estaveis() -> None:
         "health_body.analyze_person",
         "health_body.sweep_documents",
         "health_body.build_export",
+        "health_body.delete_account_objects",
     } <= set(app.tasks)
 
 
@@ -327,3 +328,34 @@ async def test_exportar_com_dependencias_reais(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setenv("HB_DATA_ENCRYPTION_KEY", base64.b64encode(os.urandom(32)).decode())
     # Pedido que não existe (conta excluída depois do pedido): termina sem gravar nada e sem erro.
     assert await tasks._run_export(uuid.uuid4(), uuid.uuid4()) == "skipped"
+
+
+def test_apagar_objetos_da_conta_recebe_so_o_id(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[uuid.UUID] = []
+
+    async def fake(user_id: uuid.UUID) -> int:
+        seen.append(user_id)
+        return 3
+
+    monkeypatch.setattr(tasks, "_run_account_objects", fake)
+    u = uuid.uuid4()
+    assert tasks.account_objects.apply(args=[str(u)]).get() == 3
+    assert seen == [u]
+    task = app.tasks["health_body.delete_account_objects"]
+    assert TransientError in task.autoretry_for and task.max_retries == 12
+
+
+async def test_apagar_objetos_com_dependencias_reais(monkeypatch: pytest.MonkeyPatch) -> None:
+    import base64
+    import os
+
+    from conftest import _ENV, _need
+
+    _need("HB_WORKER_DATABASE_URL", "HB_S3_ENDPOINT_URL", "HB_S3_ACCESS_KEY", "HB_S3_SECRET_KEY")
+    for name, value in _ENV.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("HB_STORAGE_KEK", base64.b64encode(os.urandom(32)).decode())
+    from health_body_worker.config import Settings
+
+    monkeypatch.setattr(tasks.settings, "worker_database_url", Settings().worker_database_url)
+    assert await tasks._run_account_objects(uuid.uuid4()) == 0

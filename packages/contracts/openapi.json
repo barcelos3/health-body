@@ -15,6 +15,53 @@
         "title": "Accepted",
         "type": "object"
       },
+      "AccountDeleteIn": {
+        "additionalProperties": false,
+        "description": "Excluir a conta (Fase 6, D2): senha, a palavra digitada e, com a verificação em duas etapas ativa, um código do\napp ou de recuperação.",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "confirmation": {
+            "const": "EXCLUIR",
+            "title": "Confirmation",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          },
+          "recovery_code": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Code"
+          }
+        },
+        "required": [
+          "password",
+          "confirmation"
+        ],
+        "title": "AccountDeleteIn",
+        "type": "object"
+      },
       "AnalyteOut": {
         "description": "Um analito do catálogo, para a revisão escolher o exame e a unidade (sem faixas: são da Fase 4).",
         "properties": {
@@ -6555,6 +6602,59 @@
           }
         },
         "summary": "Revoke Consent",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/v1/me/delete": {
+      "post": {
+        "description": "Exclui a conta e todos os dados, na hora. Não tem volta: por isso a senha, o segundo fator e a palavra.",
+        "operationId": "delete_account_v1_me_delete_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountDeleteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Account",
         "tags": [
           "me"
         ]

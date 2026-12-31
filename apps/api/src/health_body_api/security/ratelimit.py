@@ -159,6 +159,17 @@ class RateLimiter:
             "reauth_fail", str(user_id), limit=s.reauth_attempts_limit, window=s.reauth_attempts_window_seconds
         )
 
+    async def forget(self, user_id: object, email: str) -> None:
+        """Conta excluída (Fase 6, D2): apaga os contadores da pessoa, pelo id e pelo e-mail."""
+        by_user = [
+            self._key(b, identifier(str(user_id))) for b in ("mfa_fail", "reauth_fail", "upload_user", "extract_user")
+        ]
+        by_email = [self._key(b, identifier(email)) for b in ("login_fail", "lock", "strikes", "mail")]
+        try:
+            await self._r.delete(*by_user, *by_email)
+        except RedisError as exc:
+            raise LimiterUnavailableError from exc
+
     async def clear_reauth_failures(self, user_id: object) -> None:
         try:
             await self._r.delete(self._key("reauth_fail", identifier(str(user_id))))
