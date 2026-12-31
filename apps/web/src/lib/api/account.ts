@@ -34,8 +34,22 @@ export const endSession = (id: string) =>
   call(api.DELETE("/v1/me/sessions/{session_id}", { params: { path: { session_id: id } } }));
 export const endOtherSessions = () => call(api.DELETE("/v1/me/sessions"));
 
-export const getAudit = (before?: number, limit = 10) =>
-  call(api.GET("/v1/me/audit", { params: { query: { limit, ...(before ? { before } : {}) } } }));
+export type AuditCategory = NonNullable<AuditItem["category"]>;
+export type AuditFilter = { category?: AuditCategory; days?: number };
+
+export const getAudit = (before?: number, limit = 10, filter: AuditFilter = {}) =>
+  call(
+    api.GET("/v1/me/audit", {
+      params: {
+        query: {
+          limit,
+          ...(before ? { before } : {}),
+          ...(filter.category ? { category: filter.category } : {}),
+          ...(filter.days ? { days: filter.days } : {}),
+        },
+      },
+    }),
+  );
 
 // Fase 6 (D1): exportação dos dados. O pedido pede a senha; o download é por link de uso único, como o do PDF.
 export const getExports = () => call(api.GET("/v1/me/exports"));

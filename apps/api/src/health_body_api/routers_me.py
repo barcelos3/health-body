@@ -415,25 +415,50 @@ async def end_session(session_id: uuid.UUID, auth: AuthedDep, settings: Settings
 # --- auditoria ---
 
 
+_AUDIT_QUERY = text(
+    # Nos logins, o recurso é a sessão; dela vem o rótulo do aparelho ("Chrome no Linux"). Nos eventos de documento,
+    # exame e resultado, o recurso leva ao documento, e dele vem o nome do PDF (Fase 6, D8). A RLS de cada tabela já
+    # limita os JOINs às linhas da pessoa; o que foi excluído simplesmente não tem nome.
+    "SELECT a.id, a.action, a.actor, a.at, a.resource, s.device_label, "
+    "coalesce(d.filename_enc, de.filename_enc, dob.filename_enc) AS filename_enc, "
+    "coalesce(d.id, de.id, dob.id) AS document_id FROM audit_logs a "
+    "LEFT JOIN sessions s ON a.action IN ('login', 'login_mfa_recovery') AND s.id::text = a.resource "
+    "LEFT JOIN documents d ON a.action LIKE 'document\\_%' AND d.id::text = a.resource "
+    "LEFT JOIN exams e ON a.action LIKE 'exam\\_%' AND e.id::text = a.resource "
+    "LEFT JOIN documents de ON de.id = e.document_id "
+    "LEFT JOIN observations o ON a.action = 'observation_corrected' AND o.id::text = a.resource "
+    "LEFT JOIN exams eo ON eo.id = o.exam_id "
+    "LEFT JOIN documents dob ON dob.id = eo.document_id "
+    "WHERE (CAST(:before AS bigint) IS NULL OR a.id < CAST(:before AS bigint)) "
+    "AND (CAST(:actions AS text[]) IS NULL OR a.action = ANY(CAST(:actions AS text[]))) "
+    "AND (CAST(:days AS integer) IS NULL OR a.at >= now() - make_interval(days => CAST(:days AS integer))) "
+    "ORDER BY a.id DESC LIMIT :n"
+)
+
+
+def _document_name(cipher: ColumnCipher, user_id: uuid.UUID, enc: bytes | None) -> str | None:
+    if enc is None:
+        return None
+    try:
+        return cipher.decrypt(bytes(enc), user_id).decode()
+    except CryptoError:
+        return None
+
+
 @router.get("/audit", response_model=AuditOut)
 async def list_audit(
     auth: AuthedDep,
+    cipher: CipherDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     before: Annotated[int | None, Query(ge=1)] = None,
+    category: Annotated[audit.Category | None, Query()] = None,
+    days: Annotated[int | None, Query(ge=1, le=3650)] = None,
 ) -> AuditOut:
-    """Eventos da conta, do mais recente para o mais antigo. Sem IP nem detalhes internos."""
-    rows = (
-        await auth.db.execute(
-            text(
-                # Nos logins, o recurso é a sessão; dela vem o rótulo do aparelho ("Chrome no Linux"). A RLS de
-                # sessions já limita o JOIN às sessões do usuário.
-                "SELECT a.id, a.action, a.actor, a.at, a.resource, s.device_label FROM audit_logs a "
-                "LEFT JOIN sessions s ON a.action IN ('login', 'login_mfa_recovery') AND s.id::text = a.resource "
-                "WHERE CAST(:before AS bigint) IS NULL OR a.id < CAST(:before AS bigint) ORDER BY a.id DESC LIMIT :n"
-            ),
-            {"before": before, "n": limit + 1},
-        )
-    ).all()
+    """Eventos da conta, do mais recente para o mais antigo. Sem IP nem detalhes internos. Filtros (Fase 6, D8):
+    `category` (acessos, documentos, privacidade, segurança) e `days` (os últimos N dias)."""
+    actions = sorted(audit.CATEGORIES[category]) if category else None
+    params = {"before": before, "n": limit + 1, "actions": actions, "days": days}
+    rows = (await auth.db.execute(_AUDIT_QUERY, params)).all()
     items = [
         AuditEntry(
             id=r.id,
@@ -442,6 +467,8 @@ async def list_audit(
             at=r.at,
             detail=r.resource if r.action.startswith("consent_") else None,
             device=r.device_label,
+            category=audit.category_of(r.action),
+            document=_document_name(cipher, auth.user_id, r.filename_enc),
         )
         for r in rows[:limit]
     ]

@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 6, PR 6 (D8): filtros na Atividade da conta. `GET /v1/me/audit` aceita `category` (acessos, documentos, privacidade, segurança) e `days`, e devolve o grupo de cada evento e o nome do PDF nos eventos de documento, exame e resultado. O envio de um laudo entra na atividade (`document_uploaded`). Em Privacidade, os grupos e o período da prancha do Penpot, com nomes em pt-BR para os eventos de documentos e exames.
+
+### Adicionado
 - Fase 6, PR 5 (D2): excluir a conta na tela. Em Privacidade, "Excluir conta e dados" abre o diálogo em dois passos do Penpot: o que é apagado e o que fica nos backups (com "Exportar meus dados antes"), depois a senha, o código da verificação em duas etapas (se ativa, ou um código de recuperação) e digitar EXCLUIR. Excluída, a tela vai para a página pública `/conta-excluida`. e2e desktop e celular, com axe.
 
 ### Corrigido

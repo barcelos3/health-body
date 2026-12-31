@@ -464,6 +464,40 @@ describe("exportar os dados (Fase 6, PR 3)", () => {
   });
 });
 
+describe("atividade com filtros (Fase 6, PR 6)", () => {
+  it("grupo e período vão na consulta; documento mostra o nome; sem eventos explica", async () => {
+    pathname = "/perfil/privacidade";
+    routes["GET /api/v1/me/consents"] = () => json(200, { consents: [], history: [], health_data_retained_until: null });
+    routes["GET /api/v1/me/exports"] = () => json(200, { items: [], next_allowed_at: null });
+    const queries: string[] = [];
+    routes["GET /api/v1/me/audit"] = (_b, request) => {
+      const q = new URL(request.url).searchParams;
+      queries.push(`${q.get("category") ?? "todos"}:${q.get("days") ?? "sempre"}`);
+      if (q.get("category") === "security") return json(200, { items: [], next_before: null });
+      return json(200, {
+        items: [
+          {
+            id: 9, action: "document_viewed", actor: "user", at: new Date().toISOString(), detail: null, device: null,
+            category: "documents", document: "perfil-lipidico.pdf",
+          },
+        ],
+        next_before: null,
+      });
+    };
+    inShell(<PrivacyPage />);
+    expect(await screen.findByText("Laudo visto · perfil-lipidico.pdf")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Todos" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Documentos" }));
+    await waitFor(() => expect(queries).toContain("documents:30"));
+    expect(screen.getByRole("button", { name: "Documentos" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.change(screen.getByLabelText("Período"), { target: { value: "0" } });
+    await waitFor(() => expect(queries).toContain("documents:sempre"));
+    fireEvent.click(screen.getByRole("button", { name: "Segurança" }));
+    expect(await screen.findByText("Nenhum evento com estes filtros.")).toBeInTheDocument();
+    expect(queries[0]).toBe("todos:30");
+  });
+});
+
 describe("excluir a conta (Fase 6, PR 5)", () => {
   beforeEach(() => {
     pathname = "/perfil/privacidade";

@@ -730,7 +730,8 @@ export interface paths {
         };
         /**
          * List Audit
-         * @description Eventos da conta, do mais recente para o mais antigo. Sem IP nem detalhes internos.
+         * @description Eventos da conta, do mais recente para o mais antigo. Sem IP nem detalhes internos. Filtros (Fase 6, D8):
+         *     `category` (acessos, documentos, privacidade, segurança) e `days` (os últimos N dias).
          */
         get: operations["list_audit_v1_me_audit_get"];
         put?: never;
@@ -1181,10 +1182,14 @@ export interface components {
              * Format: date-time
              */
             at: string;
+            /** Category */
+            category: ("access" | "documents" | "privacy" | "security") | null;
             /** Detail */
             detail: string | null;
             /** Device */
             device: string | null;
+            /** Document */
+            document: string | null;
             /** Id */
             id: number;
         };
@@ -3601,6 +3606,8 @@ export interface operations {
             query?: {
                 limit?: number;
                 before?: number | null;
+                category?: ("access" | "documents" | "privacy" | "security") | null;
+                days?: number | null;
             };
             header?: {
                 authorization?: string | null;

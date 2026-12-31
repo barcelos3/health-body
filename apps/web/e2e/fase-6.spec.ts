@@ -146,3 +146,27 @@ test("@celular excluir a conta: passo 2 e Conta excluída cabem na tela", async 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+for (const mobile of [false, true]) {
+  test(`${mobile ? "@celular " : ""}atividade com filtros: grupo, período e o nome do laudo`, async ({ page }) => {
+    const email = await createVerifiedAccount(mobile ? "atividade-celular" : "atividade");
+    const token = await apiToken(email);
+    await uploadViaApi(token, "perfil-lipidico.pdf", laudo("atividade"));
+    await login(page, email);
+    await skipMfaInvite(page);
+    await page.goto("/perfil/privacidade");
+    const activity = page.locator("section", { has: page.getByRole("heading", { name: "Atividade da conta" }) });
+    await expect(activity.getByText(/^Login/).first()).toBeVisible();
+    await activity.getByRole("button", { name: "Documentos" }).click();
+    await expect(activity.getByText("Laudo enviado · perfil-lipidico.pdf")).toBeVisible();
+    await expect(activity.getByText(/^Login/)).toHaveCount(0);
+    await expect(activity.getByRole("button", { name: "Documentos" })).toHaveAttribute("aria-pressed", "true");
+    await activity.getByLabel("Período").selectOption({ label: "Últimos 7 dias" });
+    await expect(activity.getByText("Laudo enviado · perfil-lipidico.pdf")).toBeVisible();
+    await activity.getByRole("button", { name: "Segurança" }).click();
+    await expect(activity.getByText("Nenhum evento com estes filtros.")).toBeVisible();
+    await axeOk(page);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}

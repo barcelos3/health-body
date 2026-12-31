@@ -489,6 +489,23 @@
             "title": "At",
             "type": "string"
           },
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "access",
+                  "documents",
+                  "privacy",
+                  "security"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
           "detail": {
             "anyOf": [
               {
@@ -511,6 +528,17 @@
             ],
             "title": "Device"
           },
+          "document": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -522,7 +550,9 @@
           "actor",
           "at",
           "detail",
-          "device"
+          "device",
+          "category",
+          "document"
         ],
         "title": "AuditEntry",
         "type": "object"
@@ -6364,7 +6394,7 @@
     },
     "/v1/me/audit": {
       "get": {
-        "description": "Eventos da conta, do mais recente para o mais antigo. Sem IP nem detalhes internos.",
+        "description": "Eventos da conta, do mais recente para o mais antigo. Sem IP nem detalhes internos. Filtros (Fase 6, D8):\n`category` (acessos, documentos, privacidade, segurança) e `days` (os últimos N dias).",
         "operationId": "list_audit_v1_me_audit_get",
         "parameters": [
           {
@@ -6394,6 +6424,46 @@
                 }
               ],
               "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "access",
+                    "documents",
+                    "privacy",
+                    "security"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 3650,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Days"
             }
           },
           {

@@ -247,6 +247,9 @@ class AuditEntry(BaseModel):
     at: datetime
     detail: str | None  # só em consentimentos: "tipo@versão"
     device: str | None  # só em logins: rótulo do aparelho da sessão
+    # Fase 6 (D8): o grupo do filtro e, nos eventos de um documento, exame ou resultado que ainda existe, o nome do PDF.
+    category: Literal["access", "documents", "privacy", "security"] | None
+    document: str | None
 
 
 class AuditOut(BaseModel):
