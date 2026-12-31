@@ -71,6 +71,8 @@ Também entram aqui pendências das fases anteriores: o alerta do Dependabot sob
   - As sessões somem com a conta (cascata), em vez de serem revogadas; o token de acesso deixa de valer na próxima requisição, e a resposta apaga o cookie de refresh.
   - O recibo usa `HB_IP_HASH_KEY` com um contexto próprio (`health-body:account-deletion:v1:`), sem um segredo novo.
   - O worker apaga a pasta da pessoa (`<user_id>/`) nos três buckets, em vez de uma lista de chaves; se a fila não responder, a própria API apaga.
+- **PR 5 (web, 31/12/2026):** "Excluir conta e dados" abre o diálogo em dois passos das pranchas; o campo do código aparece só com a verificação em duas etapas ativa e aceita também um código de recuperação; "EXCLUIR" pode ser digitado em minúsculas. "Exportar meus dados antes" fecha a exclusão e abre a exportação (ou baixa a pronta). Excluída, a sessão some e a tela vai para `/conta-excluida`. O link "Política de privacidade" da prancha Conta excluída entra com a página da política (PR 11).
+  - **Achado para o PR 7:** a sessão do banco das rotas autenticadas (`get_authed`, dependência com `yield`) só faz o commit depois de a resposta ser enviada (padrão do FastAPI, `scope="request"`). Um GET logo depois de um POST pode não ver o que acabou de ser gravado, e uma falha no commit chega depois de um 2xx. Apareceu no e2e da exportação no celular; a tela passou a usar o pedido devolvido pelo POST. Correção prevista no PR 7: `Depends(get_authed, scope="function")` (commit antes da resposta), conferindo o SSE de eventos, que usa a sessão durante o fluxo.
 - Colunas cifradas com a chave da aplicação (nome do arquivo, data de nascimento) somem com as linhas; o que fica nos backups por até 30 dias (D3) está escrito na política.
 
 ### 2.3 Fim da guarda depois de revogar (D7)
@@ -113,7 +115,7 @@ Criadas antes do código, Desktop e Mobile:
 | 2 | Exportação na API e no worker (D1): migração `exports`, rotas, ZIP com schema, cifra, link de uso único, e-mail, varredura · **Feito** | 6.1 |
 | 3 | Web: exportar em Privacidade (estados do Penpot) e o relatório A4 ligado · **Feito** | 6.1 |
 | 4 | Exclusão da conta na API e no worker (D2): reautenticação forte, *crypto-shredding*, cascata, objetos, recibo pseudônimo, e-mail · **Feito** | 6.1 |
-| 5 | Web: excluir conta (dois passos) e a tela Conta excluída | 6.1 |
+| 5 | Web: excluir conta (dois passos) e a tela Conta excluída · **Feito** | 6.1 |
 | 6 | Auditoria visível (D8): eventos novos e filtros | 6.2 |
 | 7 | Endurecimento: cabeçalhos e CORS da API, cookies, limites por rota, saídas de rede (D9), Pillow, nome do laboratório na remoção de identificação | 6.3 |
 | 8 | Autorização por objeto em todas as rotas e ZAP *baseline* no CI; ZAP completo manual (D4) | 6.5 |

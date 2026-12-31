@@ -155,7 +155,7 @@ function RevokeDialog({
           </div>
           {health && (
             <p className="text-center text-xs text-fg-muted">
-              “Excluir tudo agora” chega com a exclusão de conta, na próxima etapa do app.
+              Para apagar tudo agora, use “Excluir conta e dados” em Seus dados.
             </p>
           )}
         </div>

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
-import { Card } from "@/components/account/account-shell";
+import { Card, useAccount } from "@/components/account/account-shell";
+import { DeleteAccountDialog } from "@/components/account/delete-account";
 import { Alert, Button, PasswordField } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
 import { exportLink, getExports, requestExport, type ExportItem, type Exports } from "@/lib/api/account";
@@ -26,7 +27,15 @@ const OUTLINE_LINK =
   "inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-sm font-semibold text-fg hover:bg-subtle lg:rounded-md";
 
 /** Diálogo de confirmação com a senha (Penpot: Privacidade / Exportar / Confirmar). */
-function ExportDialog({ open, onCancel, onDone }: { open: boolean; onCancel: () => void; onDone: () => void }) {
+function ExportDialog({
+  open,
+  onCancel,
+  onDone,
+}: {
+  open: boolean;
+  onCancel: () => void;
+  onDone: (created: ExportItem | null) => void;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const [password, setPassword] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -55,7 +64,7 @@ function ExportDialog({ open, onCancel, onDone }: { open: boolean; onCancel: () 
     setBusy(false);
     if (r.ok || r.problem.code === "export_in_progress") {
       setPassword("");
-      return onDone();
+      return onDone(r.ok ? r.data : null);
     }
     if (r.problem.code === "invalid_current_password") return setFieldError("Senha incorreta.");
     if (r.problem.code === "export_rate_limited")
@@ -133,10 +142,12 @@ function describe(latest: ExportItem | undefined): { text: string; tone?: "error
   return { text: FAILED[latest.fail_reason ?? ""] ?? FAILED.timeout, tone: "error" };
 }
 
-/** Cartão "Seus dados": exportar, relatório para a consulta e (na próxima etapa) excluir a conta. */
+/** Cartão "Seus dados": exportar, relatório para a consulta e excluir a conta. */
 export function YourDataCard({ onChange }: { onChange: () => void }) {
   const [data, setData] = useState<Exports | null>(null);
   const [asking, setAsking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const { me } = useAccount();
   const [error, setError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
 
@@ -207,7 +218,7 @@ export function YourDataCard({ onChange }: { onChange: () => void }) {
           <Icon name="file-text" size={16} />
           Relatório para a consulta (PDF)
         </Link>
-        <Button variant="danger" disabled className="lg:ml-auto">
+        <Button variant="danger" onClick={() => setDeleting(true)} className="lg:ml-auto">
           <Icon name="trash-2" size={16} />
           Excluir conta e dados
         </Button>
@@ -215,14 +226,26 @@ export function YourDataCard({ onChange }: { onChange: () => void }) {
       {waitUntil && (
         <p className="text-xs text-fg-secondary">Dá para pedir outra exportação a partir de {formatDayTime(waitUntil)}.</p>
       )}
-      <p className="text-xs text-fg-muted">A exclusão da conta chega numa próxima etapa do app.</p>
+      <DeleteAccountDialog
+        open={deleting}
+        mfa={me.mfa_enabled}
+        onCancel={() => setDeleting(false)}
+        onExportFirst={() => {
+          setDeleting(false);
+          if (ready) return void download();
+          if (!active && !waitUntil) setAsking(true);
+        }}
+      />
       <ExportDialog
         open={asking}
         onCancel={() => setAsking(false)}
-        onDone={() => {
+        onDone={(created) => {
           setAsking(false);
           onChange();
-          load();
+          // O pedido devolvido já põe a tela em "Preparando" e liga a consulta; a lista pode ainda não mostrá-lo.
+          if (created)
+            setData((old) => ({ items: [created, ...(old?.items ?? [])], next_allowed_at: old?.next_allowed_at ?? null }));
+          else load();
         }}
       />
     </Card>
