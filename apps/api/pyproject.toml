@@ -22,7 +22,7 @@ dependencies = [
     "zxcvbn==4.5.0",
     "pyotp==2.12.5",
     "cryptography==51.0.1",
-    "httpx2==2.18.2",
+    "httpx2==2.18.4",
     "boto3==1.45.8",
     "celery[redis]==5.7.0",
     "pyyaml==6.0.5",
