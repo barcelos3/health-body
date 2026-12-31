@@ -16,7 +16,7 @@ from health_body_api.config import Settings as ApiSettings
 from health_body_api.db import Database
 from health_body_api.security.keys import KeyRing
 from health_body_api.storage import ObjectStore, document_key
-from health_body_worker.pipeline import Deps, purge_due
+from health_body_worker.pipeline import Deps, TransientError, delete_account_objects, purge_due
 
 
 class _Unused:
@@ -144,3 +144,30 @@ async def test_a_funcao_so_apaga_quem_venceu(worker_db: Database, make_person: C
 
         assert (await s.execute(text("SELECT * FROM purge_health_data(:u)"), {"u": person.id})).all() == []
     assert await person.document(doc) is not None
+
+
+async def test_conta_excluida_perde_a_pasta_nos_tres_buckets(deps: Deps) -> None:
+    """Fase 6 (D2): a API já apagou a conta e a chave; o worker tira os objetos cifrados que sobraram."""
+    user, other = uuid.uuid4(), uuid.uuid4()
+    store = deps.store
+    keys = [(store.quarantine, f"{user}/a"), (store.documents, f"{user}/b"), (store.exports, f"{user}/c.zip")]
+    for bucket, key in keys:
+        await store.write(bucket, key, b"cifrado")
+    await store.write(store.documents, f"{other}/d", b"de outra pessoa")
+    assert await delete_account_objects(deps, user) == 3
+    for bucket, key in keys:
+        assert not await _exists(store, bucket, key)
+    assert await _exists(store, store.documents, f"{other}/d")
+    assert await delete_account_objects(deps, user) == 0  # de novo: nada a fazer, sem erro
+    await store.delete(store.documents, f"{other}/d")
+
+
+async def test_armazenamento_fora_do_ar_tenta_de_novo(deps: Deps) -> None:
+    from botocore.exceptions import EndpointConnectionError
+
+    async def down(_bucket: str, _prefix: str) -> int:
+        raise EndpointConnectionError(endpoint_url="http://armazenamento")
+
+    deps.store.delete_prefix = down  # type: ignore[method-assign]
+    with pytest.raises(TransientError):
+        await delete_account_objects(deps, uuid.uuid4())

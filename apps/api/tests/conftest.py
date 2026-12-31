@@ -315,6 +315,7 @@ class FakeQueue:
         self.reads: list[tuple[uuid.UUID, uuid.UUID]] = []
         self.analyses: list[tuple[uuid.UUID, str]] = []
         self.exports: list[tuple[uuid.UUID, uuid.UUID]] = []
+        self.account_objects: list[uuid.UUID] = []
         self.fail = False
 
     async def enqueue_document(self, user_id: uuid.UUID, document_id: uuid.UUID) -> None:
@@ -336,6 +337,11 @@ class FakeQueue:
         if self.fail:
             raise ConnectionError("redis fora do ar")
         self.exports.append((user_id, export_id))
+
+    async def enqueue_account_objects(self, user_id: uuid.UUID) -> None:
+        if self.fail:
+            raise ConnectionError("redis fora do ar")
+        self.account_objects.append(user_id)
 
 
 @pytest.fixture

@@ -28,7 +28,15 @@ from health_body_worker.extract_text import Reading, read_isolated
 from health_body_worker.inspect_pdf import Verdict, inspect_isolated
 from health_body_worker.llm import provider_from_settings
 from health_body_worker.ocr import OcrPage, ocr_pages
-from health_body_worker.pipeline import Deps, TransientError, process, purge_due, stuck_reads, sweep
+from health_body_worker.pipeline import (
+    Deps,
+    TransientError,
+    delete_account_objects,
+    process,
+    purge_due,
+    stuck_reads,
+    sweep,
+)
 from health_body_worker.reading import ReadDeps, read
 
 
@@ -243,6 +251,24 @@ async def _run_export(user_id: uuid.UUID, export_id: uuid.UUID) -> str:
 def export_data(user_id: str, export_id: str) -> str:
     """Fase 6 (D1): monta a exportação da pessoa. Só os ids chegam pela fila."""
     return asyncio.run(_run_export(uuid.UUID(user_id), uuid.UUID(export_id)))
+
+
+async def _run_account_objects(user_id: uuid.UUID) -> int:
+    async with _deps() as deps:
+        return await delete_account_objects(deps, user_id)
+
+
+@app.task(  # type: ignore[untyped-decorator]
+    name="health_body.delete_account_objects",
+    autoretry_for=(TransientError,),
+    retry_backoff=30,
+    retry_backoff_max=3600,
+    retry_jitter=True,
+    max_retries=12,
+)
+def account_objects(user_id: str) -> int:
+    """Fase 6 (D2): apaga os objetos de uma conta já excluída. Só o id chega pela fila."""
+    return asyncio.run(_run_account_objects(uuid.UUID(user_id)))
 
 
 async def _run_sweep() -> int:

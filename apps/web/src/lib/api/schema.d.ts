@@ -783,6 +783,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Account
+         * @description Exclui a conta e todos os dados, na hora. Não tem volta: por isso a senha, o segundo fator e a palavra.
+         */
+        post: operations["delete_account_v1_me_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/exports": {
         parameters: {
             query?: never;
@@ -1008,6 +1028,24 @@ export interface components {
              * @constant
              */
             status: "verification_sent";
+        };
+        /**
+         * AccountDeleteIn
+         * @description Excluir a conta (Fase 6, D2): senha, a palavra digitada e, com a verificação em duas etapas ativa, um código do
+         *     app ou de recuperação.
+         */
+        AccountDeleteIn: {
+            /** Code */
+            code?: string | null;
+            /**
+             * Confirmation
+             * @constant
+             */
+            confirmation: "EXCLUIR";
+            /** Password */
+            password: string;
+            /** Recovery Code */
+            recovery_code?: string | null;
         };
         /**
          * AnalyteOut
@@ -3679,6 +3717,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ConsentsOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_account_v1_me_delete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

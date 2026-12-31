@@ -139,6 +139,8 @@ class Settings(BaseSettings):
     # Exportação dos dados (Fase 6, D1): um pedido a cada `export_interval_seconds`, pronta por `export_ttl_hours`, ZIP
     # de até `max_export_bytes` (os PDFs passam na memória do worker; acima disso o pedido falha com `too_large`).
     export_task: str = "health_body.build_export"
+    # Exclusão da conta (Fase 6, D2): o worker apaga a pasta da pessoa nos três buckets.
+    account_objects_task: str = "health_body.delete_account_objects"
     export_interval_seconds: int = 3600
     export_ttl_hours: int = 24
     max_export_bytes: int = 1024**3

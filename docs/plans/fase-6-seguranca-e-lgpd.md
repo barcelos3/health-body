@@ -66,6 +66,11 @@ Também entram aqui pendências das fases anteriores: o alerta do Dependabot sob
 
 - `POST /v1/me/delete` com senha, código do segundo fator (se ativo) e a palavra de confirmação. Na mesma transação: grava `account_deleted` com `hmac(segredo, user_id)` numa tabela sem RLS de pessoa e sem chave estrangeira (`deletion_receipts`), apaga a linha de `user_keys` (*crypto-shredding*), apaga `users` (cascata em tudo), revoga as sessões. Depois do commit: enfileira a remoção dos objetos (documentos, quarentena, exportações), apaga as chaves da pessoa no Redis, envia o e-mail de confirmação para o endereço guardado antes de apagar. Responde `204` e o web leva a `/conta-excluida`.
 - Se a remoção dos objetos falhar, a tarefa tenta de novo; os objetos já são ilegíveis sem a chave.
+- **Feito no PR 4 (31/12/2026), com estas diferenças:**
+  - Tudo o que fica no banco sai numa função só, `delete_account` (SECURITY DEFINER, só para a pessoa declarada): o hb_app não tem `DELETE` em `audit_logs`, e a trilha não tem chave estrangeira para a cascata. A trilha da pessoa também é apagada; o recibo é o registro do atendimento.
+  - As sessões somem com a conta (cascata), em vez de serem revogadas; o token de acesso deixa de valer na próxima requisição, e a resposta apaga o cookie de refresh.
+  - O recibo usa `HB_IP_HASH_KEY` com um contexto próprio (`health-body:account-deletion:v1:`), sem um segredo novo.
+  - O worker apaga a pasta da pessoa (`<user_id>/`) nos três buckets, em vez de uma lista de chaves; se a fila não responder, a própria API apaga.
 - Colunas cifradas com a chave da aplicação (nome do arquivo, data de nascimento) somem com as linhas; o que fica nos backups por até 30 dias (D3) está escrito na política.
 
 ### 2.3 Fim da guarda depois de revogar (D7)
@@ -107,7 +112,7 @@ Criadas antes do código, Desktop e Mobile:
 | 1 | Fim da guarda depois de revogar (D7): função de banco, varredura, auditoria, testes com o relógio adiantado · **Feito** | 6.1 |
 | 2 | Exportação na API e no worker (D1): migração `exports`, rotas, ZIP com schema, cifra, link de uso único, e-mail, varredura · **Feito** | 6.1 |
 | 3 | Web: exportar em Privacidade (estados do Penpot) e o relatório A4 ligado · **Feito** | 6.1 |
-| 4 | Exclusão da conta na API e no worker (D2): reautenticação forte, *crypto-shredding*, cascata, objetos, recibo pseudônimo, e-mail | 6.1 |
+| 4 | Exclusão da conta na API e no worker (D2): reautenticação forte, *crypto-shredding*, cascata, objetos, recibo pseudônimo, e-mail · **Feito** | 6.1 |
 | 5 | Web: excluir conta (dois passos) e a tela Conta excluída | 6.1 |
 | 6 | Auditoria visível (D8): eventos novos e filtros | 6.2 |
 | 7 | Endurecimento: cabeçalhos e CORS da API, cookies, limites por rota, saídas de rede (D9), Pillow, nome do laboratório na remoção de identificação | 6.3 |

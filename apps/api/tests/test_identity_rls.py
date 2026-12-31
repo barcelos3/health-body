@@ -17,7 +17,8 @@ pytestmark = pytest.mark.db
 OWNED = ["profiles", "consents", "sessions", "refresh_tokens", "email_tokens", "mfa_recovery_codes"]
 # Tabelas do esquema que ficam só com ENABLE (o dono não é barrado). Ver a migração 0002.
 # health_data_purges (0015) e exports (0016): as funções SECURITY DEFINER da varredura rodam como dono.
-ENABLE_ONLY = {"users", "audit_logs", "documents", "user_keys", "health_data_purges", "exports"}
+# deletion_receipts (0017): sem política nenhuma; só a função delete_account (dono) grava.
+ENABLE_ONLY = {"users", "audit_logs", "documents", "user_keys", "health_data_purges", "exports", "deletion_receipts"}
 FUTURE = datetime.now(UTC) + timedelta(days=1)
 
 

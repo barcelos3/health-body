@@ -197,6 +197,20 @@ async def sweep(
     return [(uuid.UUID(str(r.user_id)), uuid.UUID(str(r.document_id))) for r in stuck]
 
 
+async def delete_account_objects(deps: Deps, user: uuid.UUID) -> int:
+    """Conta excluída (Fase 6, D2): apaga a pasta da pessoa (`<user_id>/`) na quarentena, nos documentos e nas
+    exportações. A conta e a chave já foram apagadas pela API, então os objetos já estão ilegíveis; isto tira o lixo
+    cifrado. Pode rodar de novo sem problema (pasta vazia não é erro)."""
+    try:
+        removed = 0
+        for bucket in (deps.store.quarantine, deps.store.documents, deps.store.exports):
+            removed += await deps.store.delete_prefix(bucket, f"{user}/")
+    except (BotoCoreError, ClientError) as exc:
+        raise TransientError(type(exc).__name__) from exc
+    _log.info("account_objects_deleted", objects=removed)
+    return removed
+
+
 async def purge_due(deps: Deps, *, limit: int = 50) -> int:
     """Fim da guarda (Fase 6, D7): apaga os dados de saúde de quem revogou o consentimento há mais de 30 dias e não
     aceitou de novo. O banco decide quem venceu e apaga (`purge_health_data`, que confere de novo); aqui só saem os
