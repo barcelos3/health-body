@@ -22,6 +22,7 @@ from health_body_api.routers_analysis import router as analysis_router
 from health_body_api.routers_auth import router as auth_router
 from health_body_api.routers_documents import router as documents_router
 from health_body_api.routers_exams import router as exams_router
+from health_body_api.routers_exports import router as exports_router
 from health_body_api.routers_me import router as me_router
 from health_body_api.routers_mfa import router as mfa_router
 from health_body_api.routers_password import router as password_router
@@ -95,6 +96,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(mfa_router)
     app.include_router(password_router)
     app.include_router(me_router)
+    app.include_router(exports_router)
     app.include_router(documents_router)
     app.include_router(exams_router)
     app.include_router(analysis_router)

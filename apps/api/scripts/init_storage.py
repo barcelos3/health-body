@@ -4,6 +4,8 @@
   vírgula, como a porta dos testes e2e; só PUT; só os cabeçalhos assinados) e apaga
   qualquer objeto com mais de `HB_QUARANTINE_EXPIRE_DAYS` dias.
 - Documentos: sem CORS; só a API e o worker leem e gravam.
+- Exportações (Fase 6): sem CORS; o worker grava o ZIP cifrado, a API entrega; apaga qualquer objeto com mais de um
+  dia (a exportação vale 24 horas; a varredura do worker apaga antes).
 
 Uso: `uv run python scripts/init_storage.py` (lê a configuração HB_* do ambiente).
 """
@@ -52,7 +54,7 @@ def main() -> int:
     settings = Settings()
     store = ObjectStore(settings)
     s3 = store._s3
-    for bucket in (store.quarantine, store.documents):
+    for bucket in (store.quarantine, store.documents, store.exports):
         try:
             s3.create_bucket(Bucket=bucket)
             print(f"bucket {bucket} criado")
@@ -84,6 +86,14 @@ def main() -> int:
                     "Filter": {"Prefix": ""},
                     "Expiration": {"Days": settings.quarantine_expire_days},
                 }
+            ]
+        },
+    )
+    s3.put_bucket_lifecycle_configuration(
+        Bucket=store.exports,
+        LifecycleConfiguration={
+            "Rules": [
+                {"ID": "exportacao-curta", "Status": "Enabled", "Filter": {"Prefix": ""}, "Expiration": {"Days": 1}}
             ]
         },
     )

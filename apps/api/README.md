@@ -108,6 +108,10 @@ Todas exigem `Authorization: Bearer` e respondem `Cache-Control: no-store`. A RL
 | `GET /v1/me/sessions` | Sessões ativas: rótulo do aparelho ("Chrome no Linux"), criação, último uso e `current`. Sem IP nem User-Agent |
 | `DELETE /v1/me/sessions` | Encerra todas as sessões menos a atual ("Sair de todos os outros dispositivos") e devolve quantas |
 | `DELETE /v1/me/sessions/{id}` | Encerra uma sessão. Sessão já encerrada ou de outra pessoa dá `404` |
+| `POST /v1/me/exports` | Fase 6 (D1): `{"password"}` pede a exportação dos dados e responde `202` com o pedido `pending`. Senha errada: `400 invalid_current_password`, no mesmo limite da troca de senha (`429 reauth_locked`). Um em andamento (`409 export_in_progress`) e um a cada `HB_EXPORT_INTERVAL_SECONDS` (`429 export_rate_limited` com `Retry-After`). Cria a chave da pessoa se ainda não houver, grava `export_requested` e põe `health_body.build_export` na fila (`HB_EXPORT_TASK`) |
+| `GET /v1/me/exports` | Os 10 pedidos mais novos (estado, pronto em, expira em, baixado em, tamanho, documentos) e `next_allowed_at`. Pronto e vencido aparece `expired` antes de a varredura passar |
+| `POST /v1/me/exports/{id}/link` | Link de uso único (`HB_DOWNLOAD_LINK_TTL_SECONDS`) para baixar o ZIP: `409 export_not_ready`, `410 export_expired`. O link leva o tipo (`export`): um link de PDF não abre a exportação, nem o contrário |
+| `GET /v1/me/exports/{id}/content?t=` | Sem token de acesso: vale o link. Decifra o ZIP com a chave da pessoa, grava `export_downloaded` e responde `application/zip`, `attachment; filename="health-body-dados-AAAA-MM-DD.zip"`, com os mesmos cabeçalhos do PDF |
 | `GET /v1/me/audit` | Eventos da conta do mais novo ao mais antigo (`limit` de 1 a 100, `before` para a página seguinte). Sem IP; `detail` só nos consentimentos (`tipo@versão`) e `device` só nos logins (rótulo do aparelho da sessão) |
 
 - Revogar o consentimento de dados de saúde **não apaga** nada: os dados ficam 30 dias (`HB_HEALTH_DATA_RETENTION_DAYS`) e a eliminação, inclusive "excluir tudo agora", chega na Fase 6. Reaceitar antes do prazo cancela a contagem.

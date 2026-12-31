@@ -5,6 +5,7 @@ import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from email.message import EmailMessage
 from typing import Any
 
 from redis.asyncio import Redis
@@ -13,6 +14,7 @@ from health_body_api import events
 from health_body_api.catalog import load_catalog
 from health_body_api.config import Settings as ApiSettings
 from health_body_api.db import Database
+from health_body_api.mail import SmtpMailer, send_safely
 from health_body_api.rules import load_rules
 from health_body_api.security.crypto import ColumnCipher, parse_key
 from health_body_api.security.keys import KeyRing
@@ -21,6 +23,7 @@ from health_body_worker import __version__
 from health_body_worker.analysis.run import AnalysisDeps, InsightsConfig, Trigger, analyze, rollout
 from health_body_worker.celery_app import app, settings
 from health_body_worker.clamav import ScanResult, scan
+from health_body_worker.exporting import ExportDeps, build_export, sweep_exports
 from health_body_worker.extract_text import Reading, read_isolated
 from health_body_worker.inspect_pdf import Verdict, inspect_isolated
 from health_body_worker.llm import provider_from_settings
@@ -213,6 +216,35 @@ def analyze_person(user_id: str, trigger: Trigger, requested_at: str | None = No
     return summary
 
 
+async def _run_export(user_id: uuid.UUID, export_id: uuid.UUID) -> str:
+    async with _deps() as base:
+        api = base.api
+        if api.data_encryption_key is None:
+            raise RuntimeError("HB_DATA_ENCRYPTION_KEY é obrigatória para exportar")
+        mailer = SmtpMailer(api)
+
+        async def send_mail(message: EmailMessage) -> None:
+            await send_safely(mailer, message)  # falha de e-mail não desfaz a exportação
+
+        deps = ExportDeps(
+            base=base, cipher=ColumnCipher(parse_key(api.data_encryption_key.get_secret_value())), send_mail=send_mail
+        )
+        return await build_export(deps, user_id, export_id)
+
+
+@app.task(  # type: ignore[untyped-decorator]
+    name="health_body.build_export",
+    autoretry_for=(TransientError,),
+    retry_backoff=30,
+    retry_backoff_max=600,
+    retry_jitter=True,
+    max_retries=5,
+)
+def export_data(user_id: str, export_id: str) -> str:
+    """Fase 6 (D1): monta a exportação da pessoa. Só os ids chegam pela fila."""
+    return asyncio.run(_run_export(uuid.UUID(user_id), uuid.UUID(export_id)))
+
+
 async def _run_sweep() -> int:
     async with _deps() as deps:
         stuck = await sweep(
@@ -223,6 +255,8 @@ async def _run_sweep() -> int:
         reads = await stuck_reads(deps, minutes=settings.stuck_extracting_minutes)
         # Fase 6 (D7): fim da guarda dos dados de saúde de quem revogou o consentimento.
         await purge_due(deps)
+        # Fase 6 (D1): apaga as exportações vencidas e reenfileira as paradas.
+        exports = await sweep_exports(deps, minutes=settings.stuck_export_minutes)
         # Fase 4 (D11): versão nova das regras, uma vez só, reanalisa todo mundo com documento pronto.
         everyone = await rollout(deps.db, load_rules().version)
     for user_id in everyone:
@@ -231,6 +265,8 @@ async def _run_sweep() -> int:
         process_document.delay(str(user_id), str(document_id))
     for user_id, document_id in reads:
         read_document.delay(str(user_id), str(document_id))
+    for user_id, export_id in exports:
+        export_data.delay(str(user_id), str(export_id))
     return len(stuck) + len(reads)
 
 

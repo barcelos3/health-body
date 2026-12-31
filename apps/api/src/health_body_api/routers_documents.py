@@ -555,7 +555,7 @@ async def document_content(
 ) -> Response:
     """Devolve o PDF decifrado. Não usa o token de acesso: vale o link de uso único de `POST .../link`."""
     ticket = await tickets.redeem(t)
-    if ticket is None or ticket.document_id != document_id:
+    if ticket is None or ticket.kind != "document" or ticket.document_id != document_id:
         return problem(404, "Link inválido ou expirado. Abra o documento de novo.", code="invalid_link")
     async with db.session(ticket.user_id) as s:
         row = (

@@ -63,6 +63,7 @@ class ObjectStore:
         self.settings = settings
         self.quarantine = settings.s3_quarantine_bucket
         self.documents = settings.s3_documents_bucket
+        self.exports = settings.s3_exports_bucket
         self._s3 = _client(settings, settings.s3_endpoint_url)
         # A assinatura inclui o host: a URL do navegador é assinada com o endereço que ele usa.
         self._signer = _client(settings, settings.s3_public_url or settings.s3_endpoint_url)
@@ -133,3 +134,7 @@ def quarantine_key(user_id: object, document_id: object) -> str:
 
 def document_key(user_id: object, document_id: object) -> str:
     return f"{user_id}/{document_id}"
+
+
+def export_key(user_id: object, export_id: object) -> str:
+    return f"{user_id}/{export_id}.zip"

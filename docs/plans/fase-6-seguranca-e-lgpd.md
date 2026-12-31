@@ -50,6 +50,12 @@ Também entram aqui pendências das fases anteriores: o alerta do Dependabot sob
 - `dados.json` tem um `schema_version` e um JSON Schema em `packages/contracts/export.schema.json`, para a portabilidade valer de verdade. Datas em ISO 8601, números como texto (sem perder casas), códigos com o texto em pt-BR ao lado.
 - Varredura: pedidos expirados viram `expired` e o objeto some (o ciclo de vida do bucket é a segunda garantia).
 - Migração nova: `exports` (id, pessoa, estado, tamanho, criado, pronto, expira, chave do objeto), com RLS.
+- **Feito no PR 2 (31/12/2026), com estas diferenças:**
+  - O ZIP é montado no próprio worker, sem o subprocesso isolado: os PDFs só são copiados, nunca interpretados, e o subprocesso existe para isolar as bibliotecas que leem PDF. O teto é o tamanho: `HB_MAX_EXPORT_BYTES` (1 GiB), acima dele o pedido falha com `too_large`. Montar em partes, sem passar tudo pela memória, fica para a Fase 7.
+  - Sem evento SSE: o canal de eventos é dos documentos. A tela (PR 3) consulta `GET /v1/me/exports` enquanto o pedido está em andamento; o e-mail avisa quem saiu da tela.
+  - Quem nunca enviou um PDF ainda não tem chave: o pedido cria a chave da pessoa, para o ZIP ser cifrado com ela.
+  - O worker passa a ler, com a pessoa declarada, as colunas sem segredo de `users` (nunca `password_hash` nem o segredo do MFA), `profiles` e `audit_logs`.
+  - Também há um pedido em andamento por pessoa (índice único) e a varredura reenfileira o que parou há mais de `HB_STUCK_EXPORT_MINUTES` (15) e encerra como `timeout` o que está em andamento há mais de um dia.
 
 ### 2.2 Exclusão da conta (D2)
 
@@ -98,7 +104,7 @@ Criadas antes do código, Desktop e Mobile:
 |---|---|---|
 | 0 | Penpot: telas da seção 3 e este plano aprovado | 6.1, 6.2, 6.8 |
 | 1 | Fim da guarda depois de revogar (D7): função de banco, varredura, auditoria, testes com o relógio adiantado · **Feito** | 6.1 |
-| 2 | Exportação na API e no worker (D1): migração `exports`, rotas, ZIP com schema, cifra, link de uso único, e-mail, varredura | 6.1 |
+| 2 | Exportação na API e no worker (D1): migração `exports`, rotas, ZIP com schema, cifra, link de uso único, e-mail, varredura · **Feito** | 6.1 |
 | 3 | Web: exportar em Privacidade (estados do Penpot) e o relatório A4 ligado | 6.1 |
 | 4 | Exclusão da conta na API e no worker (D2): reautenticação forte, *crypto-shredding*, cascata, objetos, recibo pseudônimo, e-mail | 6.1 |
 | 5 | Web: excluir conta (dois passos) e a tela Conta excluída | 6.1 |

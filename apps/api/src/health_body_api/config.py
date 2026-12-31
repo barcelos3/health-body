@@ -103,6 +103,8 @@ class Settings(BaseSettings):
     s3_secret_key: SecretStr | None = None
     s3_quarantine_bucket: str = "hb-quarantine"
     s3_documents_bucket: str = "hb-documents"
+    # Exportações prontas (Fase 6, D1): ZIP cifrado com a chave da pessoa; a regra de ciclo de vida apaga em 1 dia.
+    s3_exports_bucket: str = "hb-exports"
     # Chave mestra (KEK) que embrulha a chave de cada pessoa (ADR 0007). 32 bytes em base64, diferente de
     # HB_DATA_ENCRYPTION_KEY. Na troca, a anterior vai para HB_STORAGE_KEK_PREVIOUS ("versão:chave").
     storage_kek: SecretStr | None = None
@@ -134,6 +136,12 @@ class Settings(BaseSettings):
     # Fase 4 (D10): uma chamada ao provedor de insights a cada tanto por pessoa; o worker usa o mesmo número
     # (HB_INSIGHTS_MIN_INTERVAL_SECONDS), e a API só usa para responder 429 e dizer quando dá para atualizar.
     insights_min_interval_seconds: int = 600
+    # Exportação dos dados (Fase 6, D1): um pedido a cada `export_interval_seconds`, pronta por `export_ttl_hours`, ZIP
+    # de até `max_export_bytes` (os PDFs passam na memória do worker; acima disso o pedido falha com `too_large`).
+    export_task: str = "health_body.build_export"
+    export_interval_seconds: int = 3600
+    export_ttl_hours: int = 24
+    max_export_bytes: int = 1024**3
     extract_per_hour: int = 30  # pedidos de nova leitura (`POST /v1/documents/{id}/extract`) por pessoa
 
     @model_validator(mode="after")

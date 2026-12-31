@@ -28,6 +28,7 @@ def test_tarefas_registradas_com_nomes_estaveis() -> None:
         "health_body.read_document",
         "health_body.analyze_person",
         "health_body.sweep_documents",
+        "health_body.build_export",
     } <= set(app.tasks)
 
 
@@ -176,6 +177,14 @@ def test_varredura_reenfileira_os_parados(monkeypatch: pytest.MonkeyPatch) -> No
         return 0
 
     monkeypatch.setattr(tasks, "purge_due", fake_purge_due)
+    export = (uuid.uuid4(), uuid.uuid4())
+    exports: list[tuple[str, str]] = []
+
+    async def fake_sweep_exports(_deps: object, **_: object) -> list[tuple[uuid.UUID, uuid.UUID]]:
+        return [export]
+
+    monkeypatch.setattr(tasks, "sweep_exports", fake_sweep_exports)
+    monkeypatch.setattr(tasks.export_data, "delay", lambda u, e: exports.append((u, e)))
     everyone = [uuid.uuid4()]
     versions: list[int] = []
 
@@ -193,6 +202,8 @@ def test_varredura_reenfileira_os_parados(monkeypatch: pytest.MonkeyPatch) -> No
     assert reads == [(str(u), str(d)) for u, d in reading]
     # Fase 6 (D7): a varredura também roda o fim da guarda.
     assert len(purged) == 1
+    # Fase 6 (D1): e devolve à fila a exportação parada.
+    assert exports == [(str(export[0]), str(export[1]))]
     # Fase 4 (D11): a versão atual das regras reanalisa quem tem documento pronto, uma vez.
     assert versions == [tasks.load_rules().version]
     assert analyses == [(str(everyone[0]), "rules_changed")]
@@ -280,3 +291,39 @@ async def test_analise_com_dependencias_reais(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr(tasks.settings, "worker_database_url", Settings().worker_database_url)
     # Pessoa que não existe mais (conta excluída depois do pedido): termina sem gravar nada e sem erro.
     assert await tasks._run_analysis(uuid.uuid4(), "refresh", None) == {"outcome": "gone"}
+
+
+def test_exportar_recebe_so_ids_e_tenta_de_novo(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[tuple[uuid.UUID, uuid.UUID]] = []
+
+    async def fake(user_id: uuid.UUID, export_id: uuid.UUID) -> str:
+        seen.append((user_id, export_id))
+        return "ready"
+
+    monkeypatch.setattr(tasks, "_run_export", fake)
+    u, e = uuid.uuid4(), uuid.uuid4()
+    assert tasks.export_data.apply(args=[str(u), str(e)]).get() == "ready"
+    assert seen == [(u, e)]
+    task = app.tasks["health_body.build_export"]
+    assert TransientError in task.autoretry_for and task.max_retries == 5
+
+
+async def test_exportar_com_dependencias_reais(monkeypatch: pytest.MonkeyPatch) -> None:
+    import base64
+    import os
+
+    from conftest import _ENV, _need
+
+    _need("HB_WORKER_DATABASE_URL", "HB_S3_ENDPOINT_URL", "HB_S3_ACCESS_KEY", "HB_S3_SECRET_KEY")
+    for name, value in _ENV.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv("HB_STORAGE_KEK", base64.b64encode(os.urandom(32)).decode())
+    from health_body_worker.config import Settings
+
+    monkeypatch.setattr(tasks.settings, "worker_database_url", Settings().worker_database_url)
+    monkeypatch.delenv("HB_DATA_ENCRYPTION_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="HB_DATA_ENCRYPTION_KEY"):
+        await tasks._run_export(uuid.uuid4(), uuid.uuid4())
+    monkeypatch.setenv("HB_DATA_ENCRYPTION_KEY", base64.b64encode(os.urandom(32)).decode())
+    # Pedido que não existe (conta excluída depois do pedido): termina sem gravar nada e sem erro.
+    assert await tasks._run_export(uuid.uuid4(), uuid.uuid4()) == "skipped"
