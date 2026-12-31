@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta
 
 import pytest
 from conftest import ADULT_BIRTH, CHROME_LINUX, Api, FakeQueue
+from sqlalchemy import text
 
 from health_body_api.consent import CURRENT_VERSIONS
 
@@ -188,12 +189,38 @@ async def test_revogar_saude_desliga_os_insights_e_apaga_os_escritos(api: Api) -
 
 
 async def test_reaceitar_saude_depois_de_revogar(api: Api) -> None:
-    _, h = await user(api)
-    await api.http.delete("/v1/me/consents/health_data", headers=h)
+    email, h = await user(api)
+    uid = await api.user_id(email)
+    revoked = (await api.http.delete("/v1/me/consents/health_data", headers=h)).json()
+    # A revogação agenda o fim da guarda na mesma data que a tela mostra (D7 da Fase 6).
+    due = await api.admin_exec("SELECT due_at, purged_at FROM health_data_purges WHERE user_id = :u", uid, u=uid)
+    assert len(due) == 1 and due[0].purged_at is None  # type: ignore[attr-defined]
+    retained = datetime.fromisoformat(revoked["health_data_retained_until"])
+    assert abs((due[0].due_at - retained).total_seconds()) < 5  # type: ignore[attr-defined]
     r = await api.http.post("/v1/me/consents", json={"type": "health_data", "version": V}, headers=h)
     body = r.json()
     assert state(body, "health_data")["active"] and body["health_data_retained_until"] is None
     assert len([x for x in body["history"] if x["type"] == "health_data"]) == 2
+    # Aceitou de novo antes do prazo: o agendamento sai.
+    assert await api.admin_exec("SELECT 1 FROM health_data_purges WHERE user_id = :u", uid, u=uid) == []
+    # Revogar outra vez reagenda, mesmo depois de um apagamento anterior.
+    await api.admin_exec(
+        "INSERT INTO health_data_purges (user_id, due_at, purged_at) VALUES (:u, now(), now())", uid, u=uid
+    )
+    await api.http.delete("/v1/me/consents/health_data", headers=h)
+    again = await api.admin_exec("SELECT purged_at FROM health_data_purges WHERE user_id = :u", uid, u=uid)
+    assert again[0].purged_at is None  # type: ignore[attr-defined]
+
+
+async def test_agendamento_do_fim_da_guarda_e_so_da_propria_pessoa(api: Api) -> None:
+    """O papel da aplicação vê só a própria linha de `health_data_purges`."""
+    email, h = await user(api)
+    await api.http.delete("/v1/me/consents/health_data", headers=h)
+    mine = await api.user_id(email)
+    async with api.db.session(mine) as s:
+        assert len((await s.execute(text("SELECT user_id FROM health_data_purges"))).all()) == 1
+    async with api.db.session(uuid.uuid4()) as s:
+        assert (await s.execute(text("SELECT user_id FROM health_data_purges"))).all() == []
 
 
 async def test_versao_nova_pede_reaceite_e_o_reaceite_encerra_o_registro_antigo(api: Api) -> None:

@@ -16,7 +16,8 @@ pytestmark = pytest.mark.db
 
 OWNED = ["profiles", "consents", "sessions", "refresh_tokens", "email_tokens", "mfa_recovery_codes"]
 # Tabelas do esquema que ficam só com ENABLE (o dono não é barrado). Ver a migração 0002.
-ENABLE_ONLY = {"users", "audit_logs", "documents", "user_keys"}
+# health_data_purges (0015): as funções SECURITY DEFINER do fim da guarda rodam como dono.
+ENABLE_ONLY = {"users", "audit_logs", "documents", "user_keys", "health_data_purges"}
 FUTURE = datetime.now(UTC) + timedelta(days=1)
 
 

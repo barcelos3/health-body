@@ -169,6 +169,13 @@ def test_varredura_reenfileira_os_parados(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(tasks, "_deps", FakeDeps)
     monkeypatch.setattr(tasks, "sweep", fake_sweep)
     monkeypatch.setattr(tasks, "stuck_reads", fake_stuck_reads)
+    purged: list[object] = []
+
+    async def fake_purge_due(deps: object, **_: object) -> int:
+        purged.append(deps)
+        return 0
+
+    monkeypatch.setattr(tasks, "purge_due", fake_purge_due)
     everyone = [uuid.uuid4()]
     versions: list[int] = []
 
@@ -184,6 +191,8 @@ def test_varredura_reenfileira_os_parados(monkeypatch: pytest.MonkeyPatch) -> No
     assert tasks.sweep_documents.apply().get() == 3
     assert queued == [(str(u), str(d)) for u, d in stuck]
     assert reads == [(str(u), str(d)) for u, d in reading]
+    # Fase 6 (D7): a varredura também roda o fim da guarda.
+    assert len(purged) == 1
     # Fase 4 (D11): a versão atual das regras reanalisa quem tem documento pronto, uma vez.
     assert versions == [tasks.load_rules().version]
     assert analyses == [(str(everyone[0]), "rules_changed")]

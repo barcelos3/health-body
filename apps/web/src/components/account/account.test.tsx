@@ -73,7 +73,7 @@ describe("utilitários", () => {
   });
 
   it("toda ação auditada tem nome na tela", () => {
-    for (const action of ["login", "password_changed", "mfa_enabled", "consent_revoked", "sessions_ended_others"]) {
+    for (const action of ["login", "password_changed", "mfa_enabled", "consent_revoked", "sessions_ended_others", "health_data_purged"]) {
       expect(AUDIT_LABELS[action]).toBeTruthy();
     }
   });

@@ -195,3 +195,24 @@ async def sweep(
     if expired:
         _log.info("uploads_expired", count=len(expired))
     return [(uuid.UUID(str(r.user_id)), uuid.UUID(str(r.document_id))) for r in stuck]
+
+
+async def purge_due(deps: Deps, *, limit: int = 50) -> int:
+    """Fim da guarda (Fase 6, D7): apaga os dados de saúde de quem revogou o consentimento há mais de 30 dias e não
+    aceitou de novo. O banco decide quem venceu e apaga (`purge_health_data`, que confere de novo); aqui só saem os
+    objetos do armazenamento, antes do commit: se a remoção falhar, nada é apagado e a próxima varredura tenta de
+    novo (apagar objeto que já não existe não é erro)."""
+    async with deps.db.session() as s:
+        due = [r.user_id for r in (await s.execute(text("SELECT user_id FROM health_purges_due(:n)"), {"n": limit}))]
+    purged = 0
+    for user in due:
+        async with deps.db.session() as s:
+            keys = (await s.execute(text("SELECT * FROM purge_health_data(:u)"), {"u": user})).all()
+            for k in keys:
+                if k.storage_key:
+                    await deps.store.delete(deps.store.documents, k.storage_key)
+                if k.quarantine_key:
+                    await deps.store.delete(deps.store.quarantine, k.quarantine_key)
+        purged += 1
+        _log.info("health_data_purged", documents=len(keys))
+    return purged
