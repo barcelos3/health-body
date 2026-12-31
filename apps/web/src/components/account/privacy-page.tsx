@@ -8,7 +8,16 @@ import { InsightsConsentDialog } from "@/components/analysis/insights-consent-di
 import { ConsentLink, consentVersion, type ConsentKind } from "@/components/consent/consent-text";
 import { Alert, Button } from "@/components/ui/controls";
 import { Icon, type IconName } from "@/components/ui/icon";
-import { getAudit, getConsents, grantConsent, revokeConsent, type AuditItem, type Consents, type ConsentType } from "@/lib/api/account";
+import {
+  getAudit,
+  getConsents,
+  grantConsent,
+  revokeConsent,
+  type AuditCategory,
+  type AuditItem,
+  type Consents,
+  type ConsentType,
+} from "@/lib/api/account";
 import { genericMessage } from "@/lib/api/problems";
 import { formatDate, formatDayTime } from "@/lib/format";
 
@@ -78,6 +87,15 @@ export const AUDIT_LABELS: Record<string, string> = {
   session_ended: "Sessão encerrada",
   sessions_ended_others: "Saída dos outros dispositivos",
   health_data_purged: "Dados de saúde apagados no fim do prazo de 30 dias",
+  document_uploaded: "Laudo enviado",
+  document_viewed: "Laudo visto",
+  document_downloaded: "Laudo baixado",
+  document_deleted: "Laudo excluído",
+  document_read_requested: "Nova leitura do laudo pedida",
+  exam_confirmed: "Exame confirmado",
+  exam_corrected: "Exame corrigido",
+  observation_corrected: "Resultado corrigido",
+  refresh_reuse_detected: "Sessão encerrada por uso suspeito",
   export_requested: "Exportação dos dados pedida",
   export_downloaded: "Exportação dos dados baixada",
   password_reset_requested: "Pedido de nova senha",
@@ -100,6 +118,7 @@ function auditLabel(item: AuditItem): string {
     const kind = item.detail.split("@")[0] as ConsentType;
     if (LABELS[kind]) return `${base} · ${LABELS[kind].title}`;
   }
+  if (item.document) return `${base} · ${item.document}`;
   return item.device ? `${base} · ${item.device}` : base;
 }
 
@@ -310,38 +329,102 @@ function ConsentsCard({ onChange }: { onChange: () => void }) {
   );
 }
 
+const CATEGORY_CHIPS: { value: AuditCategory | null; label: string }[] = [
+  { value: null, label: "Todos" },
+  { value: "access", label: "Acessos" },
+  { value: "documents", label: "Documentos" },
+  { value: "privacy", label: "Privacidade" },
+  { value: "security", label: "Segurança" },
+];
+const PERIODS = [
+  { value: 7, label: "Últimos 7 dias" },
+  { value: 30, label: "Últimos 30 dias" },
+  { value: 90, label: "Últimos 90 dias" },
+  { value: 0, label: "Todo o período" },
+];
+
+/** Atividade da conta com filtros (Fase 6, D8; Penpot: Privacidade / Atividade com filtros). */
 function ActivityCard() {
   const [items, setItems] = useState<AuditItem[] | null>(null);
   const [next, setNext] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [category, setCategory] = useState<AuditCategory | null>(null);
+  const [days, setDays] = useState(30);
 
-  const load = useCallback(async (before?: number) => {
-    setBusy(true);
-    const r = await getAudit(before);
-    setBusy(false);
-    if (!r.ok) return setError(genericMessage(r.problem));
-    setItems((old) => (before ? [...(old ?? []), ...r.data.items] : r.data.items));
-    setNext(r.data.next_before ?? null);
-  }, []);
+  const load = useCallback(
+    async (before?: number) => {
+      setBusy(true);
+      const r = await getAudit(before, 10, { category: category ?? undefined, days: days || undefined });
+      setBusy(false);
+      if (!r.ok) return setError(genericMessage(r.problem));
+      setError(null);
+      setItems((old) => (before ? [...(old ?? []), ...r.data.items] : r.data.items));
+      setNext(r.data.next_before ?? null);
+    },
+    [category, days],
+  );
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial da lista
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial e a cada filtro
     load();
   }, [load]);
 
   return (
-    <Card title="Atividade da conta" description="Os últimos eventos de segurança. Se algum não for seu, troque a senha.">
+    <Card
+      title="Atividade da conta"
+      description="Acessos, documentos, privacidade e segurança. Se algum evento não for seu, troque a senha."
+    >
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar a atividade">
+        {CATEGORY_CHIPS.map((c) => {
+          const on = category === c.value;
+          return (
+            <button
+              key={c.label}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setCategory(c.value)}
+              className={`h-11 rounded-full border px-4 text-sm font-medium transition-colors ${
+                on ? "border-brand bg-brand-subtle text-brand" : "border-line-strong bg-surface text-fg hover:bg-subtle"
+              }`}
+            >
+              {c.label}
+            </button>
+          );
+        })}
+        <label className="sr-only" htmlFor="atividade-periodo">
+          Período
+        </label>
+        <select
+          id="atividade-periodo"
+          value={days}
+          onChange={(e) => setDays(Number(e.target.value))}
+          className="h-11 rounded-full border border-line-strong bg-surface px-4 text-sm text-fg"
+        >
+          {PERIODS.map((p) => (
+            <option key={p.value} value={p.value}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+      </div>
       {error && <Alert tone="error">{error}</Alert>}
       {!items ? (
         <p role="status" className="text-sm text-fg-secondary">
           Carregando…
         </p>
+      ) : items.length === 0 ? (
+        <p role="status" className="border-t border-line pt-4 text-sm text-fg-secondary">
+          Nenhum evento com estes filtros.
+        </p>
       ) : (
-        <ol className="flex flex-col border-t border-line">
+        <ol className="flex flex-col border-t border-line" aria-busy={busy}>
           {items.map((e) => (
             <li key={e.id} className="flex items-center justify-between gap-3 border-b border-line py-3 last:border-b-0">
-              <span className="text-sm text-fg">{auditLabel(e)}</span>
+              <span className="flex min-w-0 items-center gap-2.5 text-sm text-fg">
+                <Icon name="shield-check" size={16} className="shrink-0 text-fg-secondary" />
+                <span className="min-w-0 break-words">{auditLabel(e)}</span>
+              </span>
               <time dateTime={e.at} className="shrink-0 text-xs text-fg-secondary">
                 {formatDayTime(e.at)}
               </time>

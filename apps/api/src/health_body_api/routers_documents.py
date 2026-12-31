@@ -276,6 +276,14 @@ async def complete_upload(
         {"d": document_id},
     )
     done = await events.record(auth.db, document_id, auth.user_id, "upload", "done")
+    # Fase 6 (D8): o envio entra na atividade da conta (o nome do PDF vem do documento, nunca da trilha).
+    await audit.record(
+        auth.db,
+        action="document_uploaded",
+        user_id=auth.user_id,
+        resource=str(document_id),
+        ip_hash=ip_hash(request, settings),
+    )
     _publish_later(background, request, settings, auth.user_id, [done])
     background.add_task(_enqueue, queue, auth.user_id, document_id)
     return _out(await _get(auth.db, document_id), cipher, auth.user_id)
