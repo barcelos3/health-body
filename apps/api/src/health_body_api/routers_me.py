@@ -232,6 +232,9 @@ async def grant_consent(
             resource=f"{body.type}@{body.version}",
             ip_hash=ip_hash(request, settings),
         )
+        if body.type == "health_data":
+            # Aceitou de novo antes do prazo: os dados não são mais apagados (D7 da Fase 6).
+            await s.execute(text("DELETE FROM health_data_purges WHERE purged_at IS NULL"))
         if body.type == "ai_insights":
             # Ligou os insights: uma análise já escreve os primeiros, sem esperar o próximo exame.
             request_analysis(background, request, auth.user_id, "consent")
@@ -263,6 +266,16 @@ async def revoke_consent(kind: str, auth: AuthedDep, settings: SettingsDep, requ
             user_id=auth.user_id,
             resource=f"{row.type}@{row.version}",
             ip_hash=ip_hash(request, settings),
+        )
+    if any(row.type == "health_data" for row in revoked):
+        # O fim da guarda (D7 da Fase 6): o worker apaga os dados de saúde quando vencer, a menos que a pessoa aceite
+        # de novo. A data é a mesma que a tela mostra em "guardados até".
+        await auth.db.execute(
+            text(
+                "INSERT INTO health_data_purges (user_id, due_at) VALUES (:u, now() + make_interval(days => :d)) "
+                "ON CONFLICT (user_id) DO UPDATE SET due_at = EXCLUDED.due_at, purged_at = NULL"
+            ),
+            {"u": auth.user_id, "d": settings.health_data_retention_days},
         )
     if "ai_insights" in kinds:
         # Desligar os insights apaga os já escritos (D2), na mesma transação da revogação. Também quando a revogação

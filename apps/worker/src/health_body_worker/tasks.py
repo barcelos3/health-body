@@ -25,7 +25,7 @@ from health_body_worker.extract_text import Reading, read_isolated
 from health_body_worker.inspect_pdf import Verdict, inspect_isolated
 from health_body_worker.llm import provider_from_settings
 from health_body_worker.ocr import OcrPage, ocr_pages
-from health_body_worker.pipeline import Deps, TransientError, process, stuck_reads, sweep
+from health_body_worker.pipeline import Deps, TransientError, process, purge_due, stuck_reads, sweep
 from health_body_worker.reading import ReadDeps, read
 
 
@@ -221,6 +221,8 @@ async def _run_sweep() -> int:
             scanning_minutes=settings.stuck_scanning_minutes,
         )
         reads = await stuck_reads(deps, minutes=settings.stuck_extracting_minutes)
+        # Fase 6 (D7): fim da guarda dos dados de saúde de quem revogou o consentimento.
+        await purge_due(deps)
         # Fase 4 (D11): versão nova das regras, uma vez só, reanalisa todo mundo com documento pronto.
         everyone = await rollout(deps.db, load_rules().version)
     for user_id in everyone:

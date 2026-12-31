@@ -5,6 +5,9 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 6, PR 1 (D7): fim da guarda depois de revogar. Revogar o consentimento de saúde agenda a exclusão em 30 dias (migração 0015, `health_data_purges`); reaceitar cancela. A varredura do worker apaga documentos, arquivos, exames, resultados, notas, tendências, insights e os campos de saúde do perfil e grava `health_data_purged` na atividade da conta. Quem já tinha revogado entra na fila com a data da revogação mais 30 dias.
+
+### Adicionado
 - Fase 6, PR 0: pranchas do Penpot para exportar os dados (confirmar com a senha, preparando, pronta, expirada), excluir a conta (dois passos), conta excluída, atividade com filtros e a política de privacidade (rascunho), desktop e celular.
 
 ### Adicionado

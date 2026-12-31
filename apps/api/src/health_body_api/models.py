@@ -555,6 +555,19 @@ class RulesRollout(Base):
     users: Mapped[int] = mapped_column(Integer, server_default="0")
 
 
+class HealthDataPurge(Base):
+    """Fim da guarda dos dados de saúde depois de revogar (Fase 6, D7): quando vence e quando foi apagado. A API grava
+    na revogação e apaga se a pessoa aceitar de novo; a função `purge_health_data` apaga e marca."""
+
+    __tablename__ = "health_data_purges"
+    __table_args__ = (Index("ix_health_data_purges_due", "due_at", postgresql_where=text("purged_at IS NULL")),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    purged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=_NOW)
+
+
 __all__ = [
     "AnalysisRun",
     "AnalyteSynonym",
@@ -567,6 +580,7 @@ __all__ = [
     "EmailToken",
     "Exam",
     "ExtractionRun",
+    "HealthDataPurge",
     "Insight",
     "MfaRecoveryCode",
     "Observation",

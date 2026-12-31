@@ -76,6 +76,7 @@ export const AUDIT_LABELS: Record<string, string> = {
   logout_all: "Saída de todos os dispositivos",
   session_ended: "Sessão encerrada",
   sessions_ended_others: "Saída dos outros dispositivos",
+  health_data_purged: "Dados de saúde apagados no fim do prazo de 30 dias",
   password_reset_requested: "Pedido de nova senha",
   password_reset: "Senha redefinida pelo e-mail",
   password_changed: "Senha alterada",

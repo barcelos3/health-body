@@ -97,7 +97,7 @@ Criadas antes do código, Desktop e Mobile:
 | PR | Conteúdo | Tarefas |
 |---|---|---|
 | 0 | Penpot: telas da seção 3 e este plano aprovado | 6.1, 6.2, 6.8 |
-| 1 | Fim da guarda depois de revogar (D7): função de banco, varredura, auditoria, testes com o relógio adiantado | 6.1 |
+| 1 | Fim da guarda depois de revogar (D7): função de banco, varredura, auditoria, testes com o relógio adiantado · **Feito** | 6.1 |
 | 2 | Exportação na API e no worker (D1): migração `exports`, rotas, ZIP com schema, cifra, link de uso único, e-mail, varredura | 6.1 |
 | 3 | Web: exportar em Privacidade (estados do Penpot) e o relatório A4 ligado | 6.1 |
 | 4 | Exclusão da conta na API e no worker (D2): reautenticação forte, *crypto-shredding*, cascata, objetos, recibo pseudônimo, e-mail | 6.1 |
