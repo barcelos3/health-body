@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 
+import { API_URL } from "../playwright.config";
+
 import {
   apiToken,
   createVerifiedAccount,
@@ -14,7 +16,7 @@ import {
   waitForStatus,
 } from "./helpers";
 
-/* e2e da Fase 6: exportar os dados em Privacidade (PR 3, D1), com API, worker e armazenamento de verdade. */
+/* e2e da Fase 6: exportar os dados (PR 3, D1) e excluir a conta (PR 5, D2), com API, worker e armazenamento de verdade. */
 
 const axeOk = async (page: import("@playwright/test").Page) => {
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
@@ -87,6 +89,59 @@ test("@celular exportar: diálogo e pronta cabem na tela, sem rolagem lateral", 
   await axeOk(page);
   await dialog.getByRole("button", { name: "Preparar exportação" }).click();
   await expect(page.getByRole("button", { name: "Baixar exportação (ZIP)" })).toBeVisible({ timeout: 60_000 });
+  await axeOk(page);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("excluir a conta em dois passos: some tudo, a sessão acaba e o e-mail confirma", async ({ page }) => {
+  test.setTimeout(120_000);
+  const email = await createVerifiedAccount("excluir");
+  const token = await apiToken(email);
+  const id = await uploadViaApi(token, "laudo.pdf", laudo("exclusao"));
+  await waitForStatus(token, id, "stored");
+
+  await login(page, email);
+  await skipMfaInvite(page);
+  await page.goto("/perfil/privacidade");
+  await page.getByRole("button", { name: "Excluir conta e dados" }).click();
+  const first = page.getByRole("dialog", { name: "Excluir sua conta e todos os dados?" });
+  await expect(first.getByText(/Não dá para desfazer/)).toBeVisible();
+  await axeOk(page);
+  await first.getByRole("button", { name: "Continuar" }).click();
+  const second = page.getByRole("dialog", { name: "Confirme a exclusão da conta" });
+  await second.getByLabel("Sua senha").fill(PASSPHRASE);
+  await second.getByLabel("Digite EXCLUIR para confirmar").fill("EXCLUIR");
+  await axeOk(page);
+  await second.getByRole("button", { name: "Excluir conta para sempre" }).click();
+
+  await expect(page).toHaveURL(/\/conta-excluida$/);
+  await expect(page.getByRole("heading", { name: "Sua conta foi excluída" })).toBeVisible();
+  await axeOk(page);
+  // O token antigo não vale mais e não dá para entrar de novo.
+  const me = await fetch(`${API_URL}/v1/me`, { headers: { authorization: `Bearer ${token}` } });
+  expect(me.status).toBe(401);
+  await page.getByRole("link", { name: "Ir para a página inicial" }).click();
+  await login(page, email);
+  await expect(page.getByText(/E-mail ou senha incorretos/)).toBeVisible();
+  await expect.poll(() => mailSubjects(email), { timeout: 10_000 }).toContain("Sua conta no Health Body foi excluída");
+});
+
+test("@celular excluir a conta: passo 2 e Conta excluída cabem na tela", async ({ page }) => {
+  const email = await createVerifiedAccount("excluir-celular");
+  await login(page, email);
+  await skipMfaInvite(page);
+  await page.goto("/perfil/privacidade");
+  await page.getByRole("button", { name: "Excluir conta e dados" }).click();
+  await page.getByRole("button", { name: "Continuar" }).click();
+  const second = page.getByRole("dialog", { name: "Confirme a exclusão da conta" });
+  const box = await second.boundingBox();
+  const viewport = page.viewportSize();
+  expect(box && viewport && box.x >= 0 && box.x + box.width <= viewport.width).toBeTruthy();
+  await second.getByLabel("Sua senha").fill(PASSPHRASE);
+  await second.getByLabel("Digite EXCLUIR para confirmar").fill("excluir");
+  await second.getByRole("button", { name: "Excluir conta para sempre" }).click();
+  await expect(page.getByRole("heading", { name: "Sua conta foi excluída" })).toBeVisible();
   await axeOk(page);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);

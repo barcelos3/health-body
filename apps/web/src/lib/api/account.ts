@@ -43,6 +43,10 @@ export const requestExport = (password: string) => call(api.POST("/v1/me/exports
 export const exportLink = (id: string) =>
   call(api.POST("/v1/me/exports/{export_id}/link", { params: { path: { export_id: id } } }));
 
+// Fase 6 (D2): excluir a conta. Senha, a palavra e, com a verificação em duas etapas ativa, um dos fatores.
+export const deleteAccount = (password: string, factor: { code?: string; recovery_code?: string }) =>
+  call(api.POST("/v1/me/delete", { body: { password, confirmation: "EXCLUIR", ...factor } }));
+
 export const enrollMfa = () => call(api.POST("/v1/auth/mfa/enroll"));
 export const activateMfa = (code: string, password: string) =>
   call(api.POST("/v1/auth/mfa/activate", { body: { code, password } }));

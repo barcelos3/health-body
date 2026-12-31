@@ -5,6 +5,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 6, PR 5 (D2): excluir a conta na tela. Em Privacidade, "Excluir conta e dados" abre o diálogo em dois passos do Penpot: o que é apagado e o que fica nos backups (com "Exportar meus dados antes"), depois a senha, o código da verificação em duas etapas (se ativa, ou um código de recuperação) e digitar EXCLUIR. Excluída, a tela vai para a página pública `/conta-excluida`. e2e desktop e celular, com axe.
+
+### Corrigido
+- Exportar no celular podia ficar em "Exportar meus dados" depois do pedido: a lista vinha antes de o pedido aparecer no banco (o commit das rotas autenticadas acontece depois da resposta; correção geral no PR 7). A tela agora usa o pedido devolvido. O diálogo de exclusão fecha antes de trocar de página (um modal aberto deixava a página seguinte sem cliques).
+
+### Adicionado
 - Fase 6, PR 4 (D2): exclusão da conta na API e no worker. `POST /v1/me/delete` pede a senha, o código da verificação em duas etapas (se ativa) e a palavra "EXCLUIR"; grava um recibo pseudônimo (`deletion_receipts`, migração 0017), destrói a chave da pessoa, apaga a conta com tudo em cascata, inclusive a atividade, e encerra as sessões. Depois, o worker apaga a pasta da pessoa nos buckets (`health_body.delete_account_objects`), os contadores dela somem do Redis e um e-mail confirma a exclusão.
 
 ### Adicionado

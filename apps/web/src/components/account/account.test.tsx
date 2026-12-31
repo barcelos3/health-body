@@ -464,6 +464,88 @@ describe("exportar os dados (Fase 6, PR 3)", () => {
   });
 });
 
+describe("excluir a conta (Fase 6, PR 5)", () => {
+  beforeEach(() => {
+    pathname = "/perfil/privacidade";
+    routes["GET /api/v1/me/consents"] = () => json(200, { consents: [], history: [], health_data_retained_until: null });
+    routes["GET /api/v1/me/audit"] = () => json(200, { items: [], next_before: null });
+    routes["GET /api/v1/me/exports"] = () => json(200, { items: [], next_allowed_at: null });
+    HTMLDialogElement.prototype.showModal = function () {
+      this.setAttribute("open", "");
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.removeAttribute("open");
+    };
+  });
+
+  async function openStep2() {
+    inShell(<PrivacyPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Excluir conta e dados" }));
+    const dialog = await screen.findByRole("dialog", { name: "Excluir sua conta e todos os dados?" });
+    expect(within(dialog).getByText(/Não dá para desfazer/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Cópias de segurança guardam o resto por até 30 dias/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Continuar" }));
+    return screen.findByRole("dialog", { name: "Confirme a exclusão da conta" });
+  }
+
+  it("dois passos: erros nos campos, senha errada e exclusão leva a /conta-excluida", async () => {
+    routes["POST /api/v1/me/delete"] = (body) =>
+      (body as { password: string }).password === PASSWORD_FIXTURE
+        ? new Response(null, { status: 204 })
+        : json(400, { code: "invalid_current_password" });
+    const dialog = await openStep2();
+    expect(within(dialog).queryByLabelText("Código do app autenticador")).toBeNull(); // sem MFA, sem código
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir conta para sempre" }));
+    expect(await within(dialog).findByText("Digite a sua senha.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Digite EXCLUIR para confirmar.")).toBeInTheDocument();
+    expect(sent("POST", "/api/v1/me/delete")).toBeUndefined();
+    type("Sua senha", "errada");
+    type("Digite EXCLUIR para confirmar", "excluir");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir conta para sempre" }));
+    expect(await within(dialog).findByText("Senha incorreta.")).toBeInTheDocument();
+    type("Sua senha", PASSWORD_FIXTURE);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir conta para sempre" }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/conta-excluida"));
+    expect(calls.filter((c) => c.path === "/api/v1/me/delete").at(-1)?.body).toEqual({
+      password: PASSWORD_FIXTURE,
+      confirmation: "EXCLUIR",
+    });
+  });
+
+  it("com a verificação em duas etapas pede o código; aceita código de recuperação", async () => {
+    routes["GET /api/v1/me"] = () => json(200, { ...ME, mfa_enabled: true, mfa_recovery_codes_left: 9 });
+    let first = true;
+    routes["POST /api/v1/me/delete"] = () => (first ? ((first = false), json(400, { code: "invalid_code" })) : new Response(null, { status: 204 }));
+    const dialog = await openStep2();
+    type("Sua senha", PASSWORD_FIXTURE);
+    type("Digite EXCLUIR para confirmar", "EXCLUIR");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir conta para sempre" }));
+    expect(await within(dialog).findByText(/Digite o código do app/)).toBeInTheDocument();
+    type("Código do app autenticador", "482 913");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir conta para sempre" }));
+    expect(await within(dialog).findByText("Código incorreto. Confira no app.")).toBeInTheDocument();
+    expect(sent("POST", "/api/v1/me/delete")?.body).toMatchObject({ code: "482913" });
+    type("Código do app autenticador", "abcd-efgh-ijkl");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Excluir conta para sempre" }));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/conta-excluida"));
+    expect(calls.filter((c) => c.path === "/api/v1/me/delete").at(-1)?.body).toMatchObject({ recovery_code: "abcd-efgh-ijkl" });
+  });
+
+  it("exportar antes fecha a exclusão e abre a exportação; voltar e cancelar não excluem", async () => {
+    inShell(<PrivacyPage />);
+    const start = await screen.findByRole("button", { name: "Exportar meus dados" });
+    await waitFor(() => expect(start).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Excluir conta e dados" }));
+    const dialog = await screen.findByRole("dialog", { name: "Excluir sua conta e todos os dados?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Continuar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Voltar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Exportar meus dados antes" }));
+    expect(await screen.findByRole("dialog", { name: "Exportar todos os seus dados?" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: /Excluir sua conta/ })).toBeNull();
+    expect(sent("POST", "/api/v1/me/delete")).toBeUndefined();
+  });
+});
+
 describe("ativar verificação em duas etapas", () => {
   it("mostra QR e chave, ativa com o código e exige confirmar que guardou os códigos", async () => {
     routes["POST /api/v1/auth/mfa/enroll"] = () =>
