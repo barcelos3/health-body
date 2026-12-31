@@ -192,7 +192,7 @@ def mfa_change_email(settings: Settings, to: str, event: str) -> EmailMessage:
 
 def export_ready_email(settings: Settings, to: str, hours: int) -> EmailMessage:
     """Aviso de exportação pronta (Fase 6, D1). Nenhum dado da pessoa nem link de download: baixar exige entrar."""
-    link = f"{settings.web_base_url}/privacidade"
+    link = f"{settings.web_base_url}/perfil/privacidade"
     lines = [
         "A exportação dos seus dados no Health Body está pronta.",
         f"Para baixar, entre na sua conta e abra Privacidade. O arquivo fica disponível por {hours} horas.",

@@ -5,6 +5,12 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 ## [Não lançado]
 
 ### Adicionado
+- Fase 6, PR 3 (D1): exportar os dados em Privacidade. "Exportar meus dados" pede a senha num diálogo, mostra "Preparando" e consulta a lista até ficar pronta; "Baixar exportação (ZIP)" usa o link de uso único; a expirada pede outra e a falha explica o motivo. "Relatório para a consulta (PDF)" leva a `/relatorio`. A atividade da conta nomeia o pedido e o download da exportação. e2e da exportação (desktop e celular, com axe).
+
+### Corrigido
+- O e-mail "Sua exportação está pronta" apontava para `/privacidade`; agora leva a `/perfil/privacidade`.
+
+### Adicionado
 - Fase 6, PR 2 (D1): exportação dos dados na API e no worker. `POST /v1/me/exports` pede com a senha (um por hora, um em andamento); o worker monta um ZIP com `dados.json` (formato em `packages/contracts/export.schema.json`), os PDFs originais e um `LEIA-ME.txt`, cifra com a chave da pessoa, guarda por 24 horas no bucket `hb-exports` e avisa por e-mail sem nenhum dado; o download é por link de uso único e fica na atividade da conta. A varredura apaga as vencidas e reenfileira as paradas. Migração 0016 (`exports`); o worker passa a ler as colunas sem segredo da conta, o perfil e a atividade, sempre da pessoa declarada.
 
 ### Adicionado

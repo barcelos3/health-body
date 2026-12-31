@@ -11,6 +11,8 @@ export type Consents = S["ConsentsOut"];
 export type ConsentType = S["ConsentState"]["type"];
 export type SessionItem = S["SessionOut"];
 export type AuditItem = S["AuditEntry"];
+export type ExportItem = S["ExportOut"];
+export type Exports = S["ExportsOut"];
 export type MfaFactor = { code: string } | { recovery_code: string };
 
 export const updateMe = (display_name: string) => call(api.PATCH("/v1/me", { body: { display_name } }));
@@ -34,6 +36,12 @@ export const endOtherSessions = () => call(api.DELETE("/v1/me/sessions"));
 
 export const getAudit = (before?: number, limit = 10) =>
   call(api.GET("/v1/me/audit", { params: { query: { limit, ...(before ? { before } : {}) } } }));
+
+// Fase 6 (D1): exportação dos dados. O pedido pede a senha; o download é por link de uso único, como o do PDF.
+export const getExports = () => call(api.GET("/v1/me/exports"));
+export const requestExport = (password: string) => call(api.POST("/v1/me/exports", { body: { password } }));
+export const exportLink = (id: string) =>
+  call(api.POST("/v1/me/exports/{export_id}/link", { params: { path: { export_id: id } } }));
 
 export const enrollMfa = () => call(api.POST("/v1/auth/mfa/enroll"));
 export const activateMfa = (code: string, password: string) =>

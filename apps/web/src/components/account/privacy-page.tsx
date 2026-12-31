@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Card } from "@/components/account/account-shell";
+import { YourDataCard } from "@/components/account/export-data";
 import { InsightsConsentDialog } from "@/components/analysis/insights-consent-dialog";
 import { ConsentLink, consentVersion, type ConsentKind } from "@/components/consent/consent-text";
 import { Alert, Button } from "@/components/ui/controls";
@@ -77,6 +78,8 @@ export const AUDIT_LABELS: Record<string, string> = {
   session_ended: "Sessão encerrada",
   sessions_ended_others: "Saída dos outros dispositivos",
   health_data_purged: "Dados de saúde apagados no fim do prazo de 30 dias",
+  export_requested: "Exportação dos dados pedida",
+  export_downloaded: "Exportação dos dados baixada",
   password_reset_requested: "Pedido de nova senha",
   password_reset: "Senha redefinida pelo e-mail",
   password_changed: "Senha alterada",
@@ -307,30 +310,6 @@ function ConsentsCard({ onChange }: { onChange: () => void }) {
   );
 }
 
-function YourDataCard() {
-  return (
-    <Card title="Seus dados" description="Você tem direito a uma cópia e à exclusão dos seus dados (LGPD).">
-      <div className="flex flex-wrap gap-2">
-        <Button variant="outline" disabled>
-          <Icon name="file-json" size={16} />
-          Exportar meus dados (JSON)
-        </Button>
-        <Button variant="outline" disabled>
-          <Icon name="download" size={16} />
-          Exportar relatório (PDF)
-        </Button>
-        <Button variant="danger" disabled>
-          <Icon name="trash-2" size={16} />
-          Excluir conta e dados
-        </Button>
-      </div>
-      <p className="text-xs text-fg-muted">
-        Exportação e exclusão chegam numa próxima etapa do app.
-      </p>
-    </Card>
-  );
-}
-
 function ActivityCard() {
   const [items, setItems] = useState<AuditItem[] | null>(null);
   const [next, setNext] = useState<number | null>(null);
@@ -382,12 +361,13 @@ function ActivityCard() {
 }
 
 export function PrivacyPage() {
-  // Mudou um consentimento: a atividade é carregada de novo (a revogação aparece na hora).
+  // Mudou um consentimento ou houve exportação: a atividade é carregada de novo (o evento aparece na hora).
   const [version, setVersion] = useState(0);
+  const refresh = useCallback(() => setVersion((v) => v + 1), []);
   return (
     <>
-      <ConsentsCard onChange={() => setVersion((v) => v + 1)} />
-      <YourDataCard />
+      <ConsentsCard onChange={refresh} />
+      <YourDataCard onChange={refresh} />
       <ActivityCard key={version} />
     </>
   );
